@@ -21,14 +21,21 @@
      根本 instantiate 不了。支援的是 Chrome 97+／Firefox 102+／Safari 16.4+，
      而這一頁本來就是「用電腦開」的，可以接受。
      ★ 引擎載不到會走 getSim() 的逾時與錯誤訊息，是**看得見**的失敗，
-     不是靜默的——這是刻意的，否則按了執行沒反應沒人查得出原因。 -->
+     不是靜默的——這是刻意的，否則按了執行沒反應沒人查得出原因。
+     ★★ connect-src 一定要有 `data:`（2026-11-29 補上）。內嵌的那包 wasm
+     不是自己解 base64，是拿 `fetch('data:application/octet-stream;base64,…')`
+     去讀——而 fetch 一個 data: 網址也算「連線」，歸 connect-src 管。
+     少了它的症狀：按「執行模擬」右下角跳「both async and sync fetching of the wasm failed」，
+     Console 只寫 `Failed to fetch`，**完全看不出是 CSP 擋的**（要掛
+     securitypolicyviolation 才看得到 `connect-src data`）。正式站壞了一陣子才發現。
+     data: 只能讀網址本身帶的那段字，不能把東西送出去，所以放行它不會開出外流的口。 -->
 <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
     script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://unpkg.com;
     style-src 'self' 'unsafe-inline';
     font-src 'self' data:;
     img-src 'self' data: blob:;
-    connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.gstatic.com https://apis.google.com https://eeblackcat-c605d.firebaseapp.com https://cdn.jsdelivr.net https://unpkg.com https://blackcat-quote.cctsai03.workers.dev;
+    connect-src 'self' data: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.gstatic.com https://apis.google.com https://eeblackcat-c605d.firebaseapp.com https://cdn.jsdelivr.net https://unpkg.com https://blackcat-quote.cctsai03.workers.dev;
     frame-src https://eeblackcat-c605d.firebaseapp.com https://accounts.google.com https://apis.google.com;
     worker-src 'self' blob:;
     base-uri 'self';

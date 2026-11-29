@@ -3600,7 +3600,7 @@
                      所以「我聽成什麼」一定要在按下去之前就寫出來。 -->
                 <div class="mb-5">
                     <div class="flex gap-2">
-                        <input type="text" id="quickPlanInput" maxlength="80" placeholder="一行新增：明天下午三點 交報告"
+                        <input type="text" id="quickPlanInput" autocomplete="off" maxlength="80" placeholder="一行新增：明天下午三點 交報告"
                                class="flex-1 min-w-0 px-4 py-3 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold" aria-label="一行新增：明天下午三點 交報告">
                         <button id="quickPlanBtn" class="shrink-0 px-4 py-3 bg-slate-800 text-white rounded-2xl font-bold text-sm hover:bg-slate-900 transition">新增</button>
                     </div>
@@ -3734,8 +3734,12 @@
         <div id="page-evaluation" class="page-section hidden">
             <div id="evaluationHero" class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 shadow-2xl relative overflow-hidden border-4 border-slate-800 transition-all duration-300">
                 <div class="relative">
+                    <!-- ★ autocomplete="off" 與 name（2026-11-29）：沒有的話 Chrome 會把這一格
+                         當成登入視窗的帳號欄，一打開評價頁就把使用者的信箱預填在搜尋框裡
+                         （灰色預覽字，看起來像有人搜過他）。type 刻意留 text 不用 search：
+                         search 會多長一顆瀏覽器自己的 ×，跟右邊那顆 #searchClear 重複。 -->
                     <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 w-5 h-5"></i>
-                    <input type="text" id="searchInput" placeholder="搜尋課程、教授或是悄悄話..."
+                    <input type="text" id="searchInput" name="course-search" autocomplete="off" placeholder="搜尋課程、教授或是悄悄話..."
                         class="w-full pl-12 pr-12 py-4 rounded-3xl bg-slate-800 text-white border-2 border-slate-700 focus:outline-none focus:border-emerald-500 shadow-inner text-lg transition-all placeholder:text-slate-500" aria-label="搜尋課程、教授或是悄悄話...">
                     <button id="searchClear" data-action="clear-search" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors">
                         <i data-lucide="x" class="w-5 h-5 pointer-events-none"></i>
@@ -4267,9 +4271,10 @@
                         <h3 class="font-black text-slate-700">解題過程</h3>
                         <span id="solveResultEngine" class="ml-auto text-xs font-bold text-slate-400"></span>
                     </div>
-                    <!-- ⚠️ 這一格只准用 textContent 填，不要改成 innerHTML。
+                    <!-- ⚠️ 這一格只准用 textContent，或 innerHTML = mathHTML(…) 填（2026-11-29 起為了排算式）。
                          裡面是模型產生的字，模型會照著使用者照片上的內容講話——
-                         等於「別人打的字」，是 CLAUDE.md 第四條那個落點。 -->
+                         等於「別人打的字」，是 CLAUDE.md 第四條那個落點。mathHTML 會把算式以外
+                         每一個字跳脫；直接塞模型的字進 innerHTML 就是 XSS。 -->
                     <div id="solveAnswer" class="text-sm text-slate-700 leading-relaxed" style="white-space: pre-wrap;"></div>
                     <p class="text-xs text-amber-600 mt-4 flex items-start gap-1.5">
                         <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>
@@ -4422,7 +4427,7 @@
                      所以 flex-1 在窄螢幕上**縮不下去**，被擠出容器的是右邊那顆
                      shrink-0 的「查字典」。桌機看不出來，只有手機會。 -->
                 <div class="flex gap-2 mb-5 max-w-md">
-                    <input id="cambridgeQuickInput" type="text" placeholder="查任一單字…" class="flex-1 min-w-0 px-4 py-2 rounded-xl bg-white border-2 border-slate-200 focus:outline-none focus:border-emerald-500 text-sm" aria-label="查任一單字…">
+                    <input id="cambridgeQuickInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="查任一單字…" class="flex-1 min-w-0 px-4 py-2 rounded-xl bg-white border-2 border-slate-200 focus:outline-none focus:border-emerald-500 text-sm" aria-label="查任一單字…">
                     <button data-action="cambridge-quick" class="px-4 py-2 bg-emerald-500 text-white rounded-xl font-bold text-sm hover:bg-emerald-400 transition-colors flex items-center gap-1 shrink-0"><i data-lucide="book-open" class="w-4 h-4 pointer-events-none"></i> 查字典</button>
                 </div>
                 <!-- 資料夾麵包屑：在資料夾裡才顯示 -->
@@ -6516,6 +6521,7 @@
         let solveImage = '';      // 縮圖後的 data: URL，''＝還沒選圖
         let solveBusy = false;    // 正在算，用來擋連按（連按＝重複扣配額）
         let solveLastEngine = ''; // 上一次真的是誰算的，顯示給使用者看
+        let solveTick = null;     // 「已經等了 N 秒」那個計時器（見 runSolve）
         /* 從自學單元按「這題不會」帶過來的脈絡（2026-10-09）：{ courseId, unitId, course, unit, bank }，null＝沒有。
            ★ 也在狀態區：renderSolve() 會讀它，而 renderSolve 在啟動時就被 switchStudySub 跑到。
            離開解題分頁就清掉（switchStudySub），不然下一次問別科的題目，AI 還以為你在學那一章。 */
@@ -8242,6 +8248,18 @@
          *    2026-08-26 之前那七十六筆技術版原文封存在 docs/更新紀錄-技術版.md。
          * ========================================================== */
         const CHANGELOG = [
+            {
+                date: '2026-11-29',
+                title: '電路模擬器、查字典又能用了，解題看得到算式',
+                items: [
+                    ['電路模擬器又跑得動了', '有一陣子在電路小黑貓按「執行模擬」，右下角只會跳出一串英文的錯誤，波形出不來。現在修好了，按下去就有結果。'],
+                    ['查字典按了有反應', '英文分頁上面那格「查字典」，打完字按按鈕或 Enter 之前都沒有反應。現在會跳出英英小卡。'],
+                    ['搜尋框不會自己出現你的信箱', '打開彰師電子的課程評價，搜尋框裡有時候會自己出現你的學校信箱，看起來像有人搜過你。現在不會了。'],
+                    ['提醒的開關寫對地方了', '計劃和倒數那兩行黃色的提醒字，以前叫你去課表的右上角找開關，可是那顆按鈕早就搬走了。現在寫的是「右上角齒輪的設定 › 通知」。'],
+                    ['解題：等多久看得到', '按「開始解題」之後會顯示已經等了幾秒。等太久（兩分半）會直接告訴你，不會一直卡在「正在讀你的題目」；這時候再按一次，通常馬上就有答案，也不會多扣一次。'],
+                    ['解題：算式排好了', '回答裡的分數、次方、根號會排成課本上那種樣子，不再是 e^(-t) 這種要自己腦補的寫法。沒附照片、只打字問的題目，也不會再說「我從圖上讀到」。'],
+                ]
+            },
             {
                 date: '2026-11-26',
                 title: '進站的大廳重畫了',
@@ -11243,7 +11261,7 @@
             const note = $('planReminderNote');
             if (note) note.textContent = classReminderOn
                 ?'到時間會用通知提醒你，App 關著也會響。拖曳可以把計劃搬到別的區塊（手機長按一下再拖）。'
-                :'⚠️ 還沒開「提醒」，所以只有畫面上的倒數，不會有通知。到課表右上角開啟。';
+                :'⚠️ 還沒開「提醒」，所以只有畫面上的倒數，不會有通知。到右上角齒輪的「設定 › 通知」開啟。';
 
             const now = Date.now();
             const buckets = {};
@@ -12005,7 +12023,7 @@
             const note = $('countdownReminderNote');
             if (note) note.textContent = classReminderOn
                 ?`勾了提醒的倒數會在當天早上 ${COUNTDOWN_HOUR} 點通知你。`
-                :'⚠️ 還沒開「提醒」，所以勾了也不會通知。到課表右上角開啟。';
+                :'⚠️ 還沒開「提醒」，所以勾了也不會通知。到右上角齒輪的「設定 › 通知」開啟。';
 
             if (userCountdowns.length === 0) {
                 box.innerHTML = '<div class="col-span-full text-center py-8 text-slate-400 font-medium">還沒有倒數。按上面的「新增倒數」加一個，例如開學、比賽、生日。</div>';
@@ -14784,21 +14802,22 @@
            ⚠️ 改這裡就要去改 worker.js，不要只改一邊再把測試改綠。 */
         const SOLVE_PROMPT =
 '你是一位大學助教，面對的是台灣的大學生。用繁體中文回答。\n' +
-'學生會上傳一張題目的照片，可能再加一句話說他卡在哪裡。\n' +
+'學生會上傳一張題目的照片，或直接把題目打成文字，可能再加一句話說他卡在哪裡。\n' +
 '科目不限：數學、物理、電路、化學、程式都可能。\n\n' +
 '★ 最重要的一條：先把題目讀出來再開始算。\n' +
-'第一步一定是複述你從圖上看到的已知條件與所求，並且照抄數字與單位。\n' +
+'第一步一定是複述你讀到的已知條件與所求（有照片就照圖，沒有照片就照學生打的字），並且照抄數字與單位。\n' +
 '這一步不是廢話——你看錯一個數字，後面整串推導都會是錯的，\n' +
-'而錯得很有道理，學生看不出來。讓他能一眼對照圖片檢查你有沒有看錯。\n' +
+'而錯得很有道理，學生看不出來。讓他能一眼對照題目檢查你有沒有看錯。\n' +
 '★ 圖片看不清楚、或關鍵數字糊掉時，直接說看不清楚哪一個，\n' +
 '不要猜一個數字填進去。猜錯比不答更糟。\n\n' +
 '請照這個結構寫，不要用 Markdown 標題、不要用星號粗體：\n' +
-'1. 我從圖上讀到的題目（已知、所求，照抄數字與單位）\n' +
+'1. 我讀到的題目（已知、所求，照抄數字與單位）\n' +
 '2. 這題在考什麼觀念，用哪個方法最快\n' +
 '3. 推導步驟——每一步寫出式子再代入數字，不要跳步\n' +
 '4. 答案（含單位）\n' +
 '5. 一句話的檢查：換個角度驗算，或看極限情況合不合理\n\n' +
-'數學式用一般文字寫（像 I = V / R、R_eq = 4.7 kΩ），不要用 LaTeX。\n' +
+'數學式用 LaTeX：夾在句子裡的寫成 \\( I = \\frac{V}{R} \\)，自己一行的寫成 \\[ ... \\]。\n' +
+'不要用 $ 符號當界定符；單位寫在算式外面或用 \\mathrm{kΩ}。\n' +
 '全部控制在 600 字以內。';
 
         /* 縮圖的長邊。1024 是「OCR 還讀得清楚」與「4B 模型在 6GB 顯示卡上
@@ -14994,6 +15013,7 @@
                 method:'POST',
                 headers: {'Content-Type':'application/json' },
                 body: JSON.stringify({ model: cfg.model, stream: false, messages }),
+                signal: solveTimeout(SOLVE_LOCAL_MS),
             });
             if (!r.ok) throw new Error('local ' + r.status);
             const j = await r.json();
@@ -15007,17 +15027,45 @@
         async function solveCallCloud(text) {
             const tok = auth.currentUser ? await auth.currentUser.getIdToken() :'';
             if (!tok) { const e = new Error('login'); e.code ='login'; throw e; }
-            const r = await fetch(`${QUOTE_API}/ai/ask`, {
-                method:'POST',
-                headers: {'Content-Type':'application/json','Authorization':`Bearer ${tok}` },
-                body: JSON.stringify({ text, image: solveImage }),
-            });
+            let r;
+            try {
+                r = await fetch(`${QUOTE_API}/ai/ask`, {
+                    method:'POST',
+                    headers: {'Content-Type':'application/json','Authorization':`Bearer ${tok}` },
+                    body: JSON.stringify({ text, image: solveImage }),
+                    signal: solveTimeout(SOLVE_CLOUD_MS),
+                });
+            } catch (e) {
+                /* 逾時跟斷線要分開講：逾時的那一次 Worker 多半還是算完了、而且存進了快取，
+                   再按一次通常馬上就有答案、也不會再扣一次——這句話值得讓使用者知道。 */
+                const err = new Error('net');
+                err.code = (e && (e.name ==='TimeoutError' || e.name ==='AbortError')) ?'timeout' :'cloud';
+                throw err;
+            }
             if (r.status === 401) { const e = new Error('login'); e.code ='login'; throw e; }
             if (r.status === 429) { const e = new Error('quota'); e.code ='quota'; throw e; }
             const j = await r.json().catch(() => null);
             if (!j || !j.ok || !j.text) { const e = new Error('cloud'); e.code ='cloud'; throw e; }
             solveLastEngine ='雲端 · ' + (j.model ||'');
             return j.text;
+        }
+
+        /* 等多久就放棄（2026-11-29）。原本沒有上限：雲端那邊卡住的話，畫面會永遠停在
+           「正在讀你的題目…」，按鈕也一直是灰的，只能重新整理。
+           ★ 雲端給 150 秒：正式站上一題純文字的工數題實測就要 60 秒上下，
+             帶照片、模型排隊的時候更久，訂太緊會把「快好了」的那一次砍掉。
+           ★ 本地給 120 秒：自己電腦跑的模型第一次要先載進記憶體，比雲端慢是正常的；
+             逾時之後會照原本的規則退回雲端。 */
+        const SOLVE_CLOUD_MS = 150000;
+        const SOLVE_LOCAL_MS = 120000;
+        /* AbortSignal.timeout 是 Safari 16 才有的；舊一點的 iPad 沒有它，就退回手動的計時器。
+           ⚠️ 不能因為沒有它就整個不送出——那樣舊 iPad 會變成「按了沒反應」。 */
+        function solveTimeout(ms) {
+            if (typeof AbortSignal !=='undefined' && AbortSignal.timeout) return AbortSignal.timeout(ms);
+            if (typeof AbortController ==='undefined') return undefined;
+            const c = new AbortController();
+            setTimeout(() => c.abort(), ms);
+            return c.signal;
         }
 
         async function runSolve() {
@@ -15034,6 +15082,13 @@
             // ⚠️ textContent 不是 innerHTML，理由見這一格 HTML 上面的註解
             ans.textContent ='正在讀你的題目…';
             $('solveResultEngine').textContent ='';
+            /* 「已經等了幾秒」：一題常常要半分鐘以上，畫面一動不動的話看起來就像當掉了。 */
+            const t0 = Date.now();
+            clearInterval(solveTick);
+            solveTick = setInterval(() => {
+                const sec = Math.round((Date.now() - t0) / 1000);
+                ans.textContent = `正在讀你的題目…（已經 ${sec} 秒，通常要 30～60 秒）`;
+            }, 1000);
 
             const cfg = solveCfg();
             let out ='', err = null;
@@ -15055,6 +15110,8 @@
                 catch (e) { err = e.code ||'cloud'; }
             }
 
+            clearInterval(solveTick);
+            solveTick = null;
             solveBusy = false;
             $('solveRunBtn').disabled = false;
 
@@ -15062,12 +15119,19 @@
                 ans.textContent =
                     err ==='login' ?'要先登入才能用雲端的解題。或者在「模型設定」裡填你自己跑的模型，那個不必登入。'
                   : err ==='quota' ?'今天的解題次數用完了，明天再來。想不受限的話可以在「模型設定」裡接自己跑的模型。'
+                  : err ==='timeout' ?'等太久了，雲端可能在塞車。再按一次「開始解題」——剛剛那一題多半已經算好了，通常馬上就有答案，也不會再扣一次。'
                   :'雲端模型暫時不可用，等一下再試一次。';
                 icons();
                 return;
             }
 
-            ans.textContent = out;
+            /* ★ 算式排版（2026-11-29）。提示詞要模型把式子寫成 \( \) 與 \[ \]，
+               這裡交給跟測驗題目同一套的 mathHTML（算式以外每一個字都跳脫、
+               算式本身只進 data-tex 屬性）＋ renderMath（KaTeX，trust:false）。
+               ⚠️ 只准走 mathHTML 這一條進 innerHTML——模型的字等於別人打的字
+               （CLAUDE.md 第四條），直接塞 out 就是 XSS 的落點。 */
+            ans.innerHTML = mathHTML(out);
+            renderMath(ans);
             $('solveResultEngine').textContent = solveLastEngine;
             icons();
         }
@@ -24765,6 +24829,11 @@
             document.addEventListener('click', (e) => {
                 const w = e.target.closest('.lw');
                 if (w) { lookupWord(w); return; }
+                /* ★ 「查字典」那顆按鈕要排除（2026-11-29）。它的小卡是在同一下點擊裡
+                   由 data-action 那邊生出來的，接著這裡又收到同一下點擊——按鈕不在小卡裡，
+                   於是被當成「點外面」當場關掉。症狀是按了（或按 Enter）完全沒反應，
+                   Console 也乾乾淨淨，正式站上壞了一陣子沒人發現。 */
+                if (e.target.closest('[data-action="cambridge-quick"]')) return;
                 if (!e.target.closest('.word-popup')) document.querySelectorAll('.word-popup').forEach(p => p.remove());
             });
             document.addEventListener('keydown', (e) => {
