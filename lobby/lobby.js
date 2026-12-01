@@ -131,6 +131,17 @@
         if (/^(jumpup|jumpdown|land|run|fall|hang)$/.test(n)) return;
         CAT[n] = [CAT[n][0], CAT[n][1] * SLOW]; SLOWED[n] = SLOW;
     });
+    /* 2026-11-30：只有 3D 貓會做的 8 個動作（Antigravity 做的 v2.2 cat.glb：招手、喵叫、吐舌、踩奶、
+       嚇一跳、扭屁股、翻肚皮、揮爪）。數字是動作檔的秒數，跟 glb 一樣（tests/lobby.mjs 會比）。
+       ★ 不放進 CAT：CAT 的每一項都要有 cat-<名字>.webp 序列圖，這 8 個沒有。
+         所以只在 3D 貓真的蓋在格子上（is3d）的時候才抽得到；序列圖模式完全不會輪到它們。
+       ★ 一樣放慢 1.45 倍（GB：「每個動作都做太快」）；嚇一跳是反射動作，慢了就不像嚇到，不放慢。 */
+    var CAT3 = { wave: 2.5, meow: 2, blep: 3, knead: 2.667, startle: 2.333, wiggle: 2.5, roll: 3.5, bat: 2 };
+    Object.keys(CAT3).forEach(function (n) {
+        if (n === 'startle') return;
+        CAT3[n] = CAT3[n] * SLOW; SLOWED[n] = SLOW;
+    });
+    function durOf(n) { return CAT[n] ? CAT[n][1] : (CAT3[n] || 1); }
     /* 大廳一開就要用到的三個先抓，其他等角落那隻貓要用時才抓（全部約 1.3MB，不該讓每個進站的人都扛）。 */
     var preloaded = {};
     function preload(names) {
@@ -157,6 +168,8 @@
          為了那兩秒多抓 1.2MB、還跟那一頁自己的載入搶頻寬，不划算——那裡就用序列圖。
        ★ 減少動態、省電模式、沒有 module 支援：不載，序列圖照舊。 */
     var C3 = null, c3want = null, c3started = false;
+    /* 這個格子現在是不是真的由 3D 貓在畫（lobby3d.js follow 時加 is3d）。只有 3D 才有的動作要先問這個。 */
+    function is3d(e) { return !!(C3 && e && e.classList && e.classList.contains('is3d')); }
     function want3d(e, z) {
         c3want = e ? { e: e, z: z } : null;
         if (!C3) return;
@@ -233,10 +246,34 @@
         return true;
     }
 
+    /* ---- 整站要先登入（2026-12-02，GB：「要先登入才能使用，登出返回登入大廳」）----
+       這支比 Firebase 早跑，不知道誰登入了，只能讀主站寫的一格：`blackcat-authed`（'1' 已登入）。
+       ★ 這一格只是「要不要擋」的提示，不是安全界線：資料本來就由 firestore.rules 擋。
+         所以它過期了也不會漏資料，最多是「已登入卻被送回大廳一次」或反過來——主站一跑完登入就會改正它。
+       ★ 自動化測試（navigator.webdriver）不擋，否則每一支開頁面的測試都會被送回大廳；
+         要測擋人那一段的加 ?gate。 */
+    var AUTH_KEY = 'blackcat-authed';
+    function authed() { try { return localStorage.getItem(AUTH_KEY) === '1'; } catch (e) { return true; } }
+    var gateOn = (function () {
+        try { if (new URLSearchParams(location.search).has('gate')) return true; } catch (e) {}
+        return !(W.navigator && W.navigator.webdriver);
+    })();
+    /* 主站以外的三頁（錯題本、電路、文書）：沒登入就送回主站的大廳。
+       ★ 用 replace：上一頁不該回到一頁進不去的地方，按了又被送回來。 */
+    var MAIN_URL = PAGE === 'ncue' ? 'ncue.html' : './';
+    if (gateOn && !authed() && PAGE && PAGE !== 'cat' && PAGE !== 'ncue') {
+        try { location.replace(MAIN_URL + '?lobby'); } catch (e) {}
+        return;
+    }
+
     var hand = readHand();
     var mode = 'none';
+    var gated = false;   // 這一次大廳是因為「還沒登入」才出現的
     if (hand && hand.to === PAGE && signOf(PAGE)) mode = 'arrive';
     else if (PAGE === 'cat' && wantLobby()) mode = 'lobby';
+    /* 主站（小黑貓、彰師電子）沒登入：一律停在大廳，連重新整理、從站內連回來也一樣。
+       ★ 彰師電子也走這條：兩個產品共用同一個登入，大廳就是入口。 */
+    if (mode === 'none' && gateOn && !authed() && (PAGE === 'cat' || PAGE === 'ncue')) { mode = 'lobby'; gated = true; }
 
     /* ======================================================
      * 大廳本體
@@ -264,9 +301,10 @@
        萬一 3D 沒上場（不支援 WebGL2），序列圖就借這幾張。data-sprite 還是寫原本的名字，3D 那邊才認得。 */
     var ALIAS = { crawl: 'walk', crouch: 'loaf', pounce: 'jumpdown', held: 'hang' };
     function setSprite(e, name, once, reverse, spd) {
-        var src = ALIAS[name] || name, a = CAT[src];
+        var src = ALIAS[name] || name, a = CAT[src], img = src;
+        if (!a && CAT3[src]) { img = 'idle'; a = [CAT.idle[0], CAT3[src]]; }   // 只有 3D 的動作：底下的序列圖墊坐姿
         spd = spd || 1;     // 播放時間的倍數（>1 是慢一點）；3D 貓也照這個速度播
-        e.style.backgroundImage = 'url(' + DIR + 'cat-' + src + '.webp)';
+        e.style.backgroundImage = 'url(' + DIR + 'cat-' + img + '.webp)';
         e.style.setProperty('--frames', a[0]);
         e.style.setProperty('--dur', (a[1] * spd).toFixed(3) + 's');
         var sp3 = spd * (SLOWED[src] || 1);   // 3D 的動作檔是原速，要乘上 SLOW 才跟序列圖、計時對得上
@@ -312,7 +350,7 @@
         load3d();
         lay = pickLayout();
         /* 交棒過來的那一頁一開始就是隧道裡（下墜影片的第一格），不是街上。 */
-        H.style.setProperty('--lb-bg', 'url(' + (mode === 'arrive' ? fallPoster(hand && hand.lay) : DIR + SCENE[lay].src) + ')');
+        H.style.setProperty('--lb-bg', bgUrl(mode === 'arrive' ? fallPoster(hand && hand.lay) : DIR + SCENE[lay].src));
         H.classList.add('lobby-on');
         whenBody(build);
     }
@@ -388,6 +426,7 @@
 
         hud = el('div', 'lb-hud', root);
         hud.textContent = mode === 'arrive' ? '下墜中' : '選一個洞跳下去';
+        if (mode === 'lobby') buildActs();
 
         D.body.appendChild(root);
         H.classList.add('lobby-built');
@@ -594,13 +633,23 @@
     /* 使用者還在挑的時候，街上的貓不要一直同一個動作：坐一下、東張西望、舔舔爪子。 */
     function streetLife() {
         setTimeout(function () { preload(['look', 'groom']); }, 2500);
-        var seq = ['look', 'idle', 'groom', 'idle'], k = 0;
+        var seq = ['look', 'idle', 'groom', 'idle'], k = 0, wait = 6500;
+        /* 3D 貓在的話，坐著的空檔偶爾跟你打招呼：招手、喵一聲、吐舌頭、揮爪（都從坐姿開始、回到坐姿）。 */
+        var HI = ['wave', 'meow', 'blep', 'bat'];
         (function next() {
             setTimeout(function () {
                 if (picked || done || !catEl || catEl.parentNode !== scene) return;
-                setSprite(catEl, seq[k++ % seq.length]);
+                var n = seq[k++ % seq.length];
+                if (n === 'idle' && is3d(catEl) && Math.random() < 0.6) {
+                    n = HI[Math.floor(Math.random() * HI.length)];
+                    setSprite(catEl, n, true);
+                    wait = CAT3[n] * 1000 + 2500;
+                } else {
+                    setSprite(catEl, n);
+                    wait = k % 2 ? CAT.look[1] * 2000 : 6500;
+                }
                 next();
-            }, k % 2 ? CAT.look[1] * 2000 : 6500);
+            }, wait);
         })();
     }
 
@@ -637,7 +686,7 @@
         if (nl !== lay && mode !== 'arrive' && !picked) {   // 手機轉向：換一張圖
             lay = nl;
             bgImg.src = DIR + SCENE[lay].src;
-            H.style.setProperty('--lb-bg', 'url(' + DIR + SCENE[lay].src + ')');
+            H.style.setProperty('--lb-bg', bgUrl(DIR + SCENE[lay].src));
         }
         var m = mapper(), S = SCENE[lay];
         SIGNS.forEach(function (s) {
@@ -673,12 +722,48 @@
         try { var l = D.createElement('link'); l.rel = 'prefetch'; l.href = href; D.head.appendChild(l); } catch (e) {}
     }
 
+    /* ---- 大廳的登入與設定（2026-12-02）----
+       右上角兩顆：登入／登出、設定。沒登入時洞是鎖住的，畫面中間多一顆大的「登入」。
+       ★ 真正的登入視窗是主站的（#adminModal），這裡只發事件請主站打開；
+         主站還沒跑起來就先記著（W.__lbWantLogin），主站起來時看到會補開。
+       ★ 設定要先登入：設定頁裡的東西（貓咪、暱稱、通知）都是帳號的。 */
+    var actsEl = null, loginBig = null;
+    function buildActs() {
+        actsEl = el('div', 'lb-acts', root);
+        var b1 = el('button', 'lb-act lb-act-auth', actsEl); b1.type = 'button';
+        var b2 = el('button', 'lb-act lb-act-set', actsEl); b2.type = 'button'; b2.textContent = '設定';
+        b1.addEventListener('click', function () { if (authed()) W.dispatchEvent(new Event('blackcat:logout-request')); else askLogin(); });
+        b2.addEventListener('click', function () {
+            if (!authed()) { askLogin(); return; }
+            W.__lbGoto = 'settings';
+            W.dispatchEvent(new CustomEvent('blackcat:goto', { detail: { tab: 'settings' } }));
+            if (PAGE === 'cat' || PAGE === 'ncue') fadeOut();
+        });
+        loginBig = el('button', 'lb-login', root); loginBig.type = 'button';
+        loginBig.textContent = '登入';
+        loginBig.addEventListener('click', askLogin);
+        paintAuth();
+    }
+    function paintAuth() {
+        var on = !gateOn || authed();
+        if (actsEl) actsEl.querySelector('.lb-act-auth').textContent = on ? '登出' : '登入';
+        if (loginBig) loginBig.hidden = on;
+        if (root) root.classList.toggle('lb-locked', !on);
+        if (hud && !picked && mode === 'lobby') hud.textContent = on ? '選一個洞跳下去' : '先登入，才能跳下去';
+    }
+    function askLogin() {
+        W.__lbWantLogin = true;
+        W.dispatchEvent(new Event('blackcat:login-request'));
+    }
+    W.addEventListener('blackcat:auth', function () { paintAuth(); });
+
     /* ---- 點了一個洞（2026-10-22，取代「鏡頭飛進店裡」）----
        貓跑到洞口、跳進去；畫面往洞裡衝下去，接著是所有產品共用的下墜隧道（影片循環，載多久掉多久），貓在畫面中間一起掉。
        選小黑貓：這一頁載好就從隧道底掉出去、揭開首頁，貓再從主頁上方掉下來（Companion.enter）。
        選別的：掉一下就換頁（交棒），新的那一頁一開始就是同一條隧道、同一隻貓；載好時貓旁邊裂開一道次元裂縫，貓被吸進去，再揭開那一頁。 */
     function pick(k) {
         if (picked || done) return;
+        if (gateOn && !authed()) { askLogin(); return; }
         var s = signOf(k);
         if (!s || (s[3] && touch)) return;
         picked = true;
@@ -792,6 +877,10 @@
        不用算到 191 格（整支只有開頭一格是完整的圖，後面每一格都要靠前面的算出來）。 */
     var FALL_LOOP = 2;
     function fallSrc(l, av1) { return DIR + 'fall-' + (l || lay) + (av1 ? '.av1' : '') + '.mp4'; }
+    /* 2026-11-30：--lb-bg 一定要寫絕對網址。url() 放在 CSS 變數裡時，相對路徑是照「用到 var() 的那張樣式表」
+       （/lobby/lobby.css）去解析的，'lobby/street-wide.webp' 會變成 /lobby/lobby/street-wide.webp → 404
+       （訊號干擾的 .lb-slice 切片整個載不到）。用 <a> 讓瀏覽器照目前頁面換成絕對網址，舊瀏覽器也支援。 */
+    function bgUrl(p) { var a = D.createElement('a'); a.href = p; return 'url("' + a.href + '")'; }
     function fallPoster(l) { return DIR + 'fall-' + (l || lay) + '.webp'; }
     function fallVideo(l) {
         if (fallEl) return fallEl;
@@ -1329,21 +1418,30 @@
             ['walk', 16, function () { stroll(); }],
             ['crawl', 14, function () { crawl(); }],
             ['lie', 10, function () { liedown(); }],
-            ['loaf', 10, function () { loaf(); }]
+            ['loaf', 10, function () { loaf(); }],
+            /* 第四欄 1＝只有 3D 貓會做（CAT3），序列圖模式抽不到。 */
+            ['wave', 5, function () { onceAct('wave'); }, 1],
+            ['meow', 6, function () { onceAct('meow'); }, 1],
+            ['blep', 5, function () { onceAct('blep'); }, 1],
+            ['bat', 5, function () { onceAct('bat'); }, 1],
+            ['knead', 5, function () { loopAct('knead', 1, 2); }, 1]
         ];
         function speed() { return 0.85 + Math.random() * 0.35; }
         function loopAct(name, lo, hi) {
             var k = speed(); state = name; play(name, false, false, k);
-            later(function () { sit(); }, CAT[name][1] * 1000 * k * (lo + Math.floor(Math.random() * (hi - lo + 1))));
+            later(function () { sit(); }, durOf(name) * 1000 * k * (lo + Math.floor(Math.random() * (hi - lo + 1))));
         }
         function onceAct(name) {
             state = name; play(name, true);
-            later(function () { sit(1500 + Math.random() * 4000); }, CAT[name][1] * 1000);
+            later(function () { sit(1500 + Math.random() * 4000); }, durOf(name) * 1000);
         }
         function choose() {
             if (still()) return;
             preload(['look', 'groom', 'walk', 'run', 'stand', 'jumpup', 'jumpdown', 'land', 'lie', 'liedown', 'sleep', 'wash', 'scratch', 'tilt', 'stretch', 'yawn', 'meerkat', 'loaf', 'loafdown'].filter(function (n) { return CAT[n]; }));
-            var pool = ACTS.filter(function (a) { return (a[0] === 'hop' || a[0] === 'crawl' || CAT[a[0]]) && (a[0] !== 'loaf' || CAT.loafdown); });
+            var pool = ACTS.filter(function (a) {
+                if (a[3]) return !!CAT3[a[0]] && is3d(btn);
+                return (a[0] === 'hop' || a[0] === 'crawl' || CAT[a[0]]) && (a[0] !== 'loaf' || CAT.loafdown);
+            });
             var tot = 0, w = pool.map(function (a) { var x = a[1] * (recent.indexOf(a[0]) >= 0 ? 0.25 : 1); tot += x; return x; });
             var r = Math.random() * tot, i = 0;
             while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
@@ -1428,8 +1526,11 @@
             state = 'stand'; play('stand', true);
             later(function () {
                 walkTo(to, CRAWL, function () {
-                    state = 'crouch'; play('crouch');
-                    later(function () { pounce(land); }, 650 + Math.random() * 500);
+                    /* 3D 貓有真的「扭屁股」（wiggle）就用它，扭完一輪再撲；序列圖照舊用 crouch（借趴姿）。
+                       state 一樣叫 crouch：其他地方（被摸、捲動）只認這個名字。 */
+                    var wg = is3d(btn);
+                    state = 'crouch'; play(wg ? 'wiggle' : 'crouch');
+                    later(function () { pounce(land); }, wg ? CAT3.wiggle * 1000 : 650 + Math.random() * 500);
                 });
             }, CAT.stand[1] * 1000);
         }
@@ -1445,11 +1546,18 @@
             state = 'liedown'; play('liedown', true);
             later(function () {
                 state = 'lie'; play('lie');
-                later(function () {
+                function rest() {
                     if (Math.random() < 0.5) {
                         state = 'sleep'; play('sleep');
                         later(getUp, 12000 + Math.random() * 14000);
                     } else getUp();
+                }
+                later(function () {
+                    /* 3D 貓趴著的時候偶爾翻肚皮撒嬌（roll 從趴姿開始、翻回趴姿），翻完再決定睡不睡。 */
+                    if (is3d(btn) && Math.random() < 0.35) {
+                        state = 'roll'; play('roll', true);
+                        later(function () { state = 'lie'; play('lie'); later(rest, 1500); }, CAT3.roll * 1000);
+                    } else rest();
                 }, CAT.lie[1] * 1000 * (2 + Math.floor(Math.random() * 3)));
             }, CAT.liedown[1] * 1000);
         }
@@ -1460,7 +1568,7 @@
         /* 捲動停下來：在地板上的話，多半跳回畫面中間的方框（使用者要「盡量出現在畫面中」）。睡著、趴著就讓牠待著。 */
         function afterScroll() {
             if (!btn || !shown || air || mv || still() || cur) return;
-            if (!/^(sit|look|groom|wash|tilt|yawn|land)$/.test(state) || Math.random() > 0.8) return;
+            if (!/^(sit|look|groom|wash|tilt|yawn|land|wave|meow|blep|bat|knead)$/.test(state) || Math.random() > 0.8) return;
             var t = best(null, lastX, lastY);
             if (t) hop(t, true);
         }
@@ -1596,12 +1704,21 @@
             bubbleT = setTimeout(function () { if (btn) btn.classList.remove('talk'); }, 1600);
             if (still() || air) return;
             /* 摸牠：坐著就跳一下；躺著、睡著就起來；走到一半（或正要走去邊邊跳）就停下來坐好。 */
-            if (/^(sit|look|groom|wash|tilt|yawn)$/.test(state)) {
-                state = 'land'; play('land', true); later(function () { sit(); }, CAT.land[1] * 1000 + 60);
+            if (/^(sit|look|groom|wash|tilt|yawn|wave|meow|blep|bat|knead)$/.test(state)) {
+                /* 3D 貓偶爾被摸到嚇一跳：炸毛拱背跳起來，落地是四腳站著，再倒著播 stand 坐回去。 */
+                if (is3d(btn) && Math.random() < 0.25) {
+                    state = 'startle'; play('startle', true);
+                    later(function () {
+                        state = 'stand'; play('stand', true, true);
+                        later(function () { sit(); }, CAT.stand[1] * 1000);
+                    }, CAT3.startle * 1000);
+                } else {
+                    state = 'land'; play('land', true); later(function () { sit(); }, CAT.land[1] * 1000 + 60);
+                }
             }
             /* 站起來張望（meerkat）的時候被摸：只冒對話泡泡、讓牠自己看完坐回去。
                不能接 land（那是從坐姿跳的，站著的時候切過去會瞬間縮回坐姿），倒著播 meerkat 也不行（倒著是從坐姿開始又站起來一次）。 */
-            else if (state === 'lie' || state === 'sleep') getUp();
+            else if (state === 'lie' || state === 'sleep' || state === 'roll') getUp();
             else if (state === 'walk' || state === 'run') {
                 mv = null;
                 state = 'stand'; play('stand', true, true); later(function () { sit(); }, CAT.stand[1] * 1000);
@@ -1701,6 +1818,8 @@
 
     /* 設定頁用的開關（主站的 setLobbyCat 會叫這兩個）。 */
     W.BlackcatLobby = {
+        showing: function () { return !!root && !done; },
+        gated: function () { return gated; },
         catStays: catStays,
         catAct: function (n) { Companion.act(n); },
         setCatStay: function (on) {

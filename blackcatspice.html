@@ -522,6 +522,20 @@ textarea{width:100%;min-height:150px;resize:vertical;background:var(--paper);col
 #measTbl td:first-child { display:flex; align-items:center; gap:6px; }
 #measTbl td i { width:9px; height:9px; border-radius:2px; flex:none; }
 
+/* ---------- 麵包板接線圖（2026-11-30）----------
+   整個畫面蓋住的面板：麵包板圖要寬（830 孔板 63 行），塞在側邊欄裡孔小到看不清楚。
+   面板裡面的樣式全部在 bb/bb-view.js 自己的 .bb-root 底下，這裡只管外框。 */
+#bbPanel { position:fixed; inset:0; z-index:9000; display:flex; flex-direction:column;
+           background:var(--paper); color:var(--ink); }
+#bbPanel[hidden] { display:none; }
+#bbPanel .bbp-head { display:flex; align-items:center; gap:12px; padding:8px 14px;
+                     border-bottom:1px solid var(--rule); background:var(--paper-raised); }
+#bbPanel .bbp-head b { font-size:16px; }
+#bbPanel .bbp-note { color:var(--ink-3); font-size:13px; }
+#bbPanel .bbp-head .btn { margin-left:auto; }
+#bbHost { flex:1; min-height:0; overflow:auto; }
+#bbHost .bbp-err { padding:24px; color:var(--bad); }
+
 </style>
 </head>
 <body>
@@ -594,6 +608,7 @@ textarea{width:100%;min-height:150px;resize:vertical;background:var(--paper);col
     <span class="tsep"></span>
     <button class="btn pop-btn" id="btnSim" aria-haspopup="true">模擬設定 ▾</button>
     <button class="btn pop-btn" id="btnNet" aria-haspopup="true">netlist ▾</button>
+    <button class="btn" id="bbBtn" title="把電路圖換成真實零件插在麵包板上的樣子，每一支腳插哪個孔都會標出來">麵包板</button>
     <button class="btn pop-btn" id="btnProb" aria-haspopup="true">題目 ▾</button>
     <button class="btn pop-btn" id="btnMine" aria-haspopup="true">存檔／分享 ▾</button>
     <button class="btn pop-btn" id="btnKeys" aria-haspopup="true">熱鍵與操作 ▾</button>
@@ -601,6 +616,16 @@ textarea{width:100%;min-height:150px;resize:vertical;background:var(--paper);col
 
   </div>
 </header>
+
+<!-- 麵包板接線圖（2026-11-30）：按工具列的「麵包板」打開，內容由 bb/bb-view.js 畫 -->
+<div id="bbPanel" role="dialog" aria-modal="true" aria-label="麵包板接線圖" tabindex="-1" hidden>
+  <div class="bbp-head">
+    <b>麵包板接線圖</b>
+    <span class="bbp-note" id="bbNote"></span>
+    <button class="btn" id="bbClose">關閉 <small>Esc</small></button>
+  </div>
+  <div id="bbHost"></div>
+</div>
 
 
 <!-- 元件盤 -->
@@ -6002,6 +6027,86 @@ if (q){
    **「A 路徑做了初始化，B、C 路徑沒有」**，而開發時走的幾乎永遠是 A。 */
 buildPalette();
 fitTabButtons();      // 裡面會順便 fillExamples()
+/* ==========================================================
+   麵包板接線圖（2026-11-30）
+
+   學生畫完電路圖，到實驗課還是要自己把零件插到麵包板上——「圖上這條線＝板子上哪個孔」
+   正是最容易插錯、而且插錯不會有任何提示的那一步。這裡把目前分頁的電路交給
+   bb/bb-view.js（Antigravity 做的模組，原型在 C:\D\BlackCat\anti\），
+   它會擺零件、拉跳線、自己從孔位重算一次連通（LVS），再一步一步告訴你每支腳插哪個孔。
+
+   ★ 模組用 import() 才抓（約 120KB）：大多數人只是來算題目，不該每次開頁都扛著。
+   ★ 類比分頁一律用「理想模式」的接法產生 netlist：現實模式會自動插寄生電阻、電容和
+     X 開頭的隱藏節點，那些不是真的零件，插到麵包板上反而是錯的。realMode 只在這一瞬間借用，
+     finally 一定還原（不還原的話，下一次模擬會悄悄變成理想模式，沒有任何提示）。
+   ★ FPGA 分頁不是 netlist（它有自己的求解器），直接把元件與每支腳的節點交過去。
+     接腳順序照 LOGIC 的 pins：IN 一支（輸出）、OUT 一支（輸入）、NOT 兩支、其他閘「A, B, Y」。
+   ★ 面板開著的時候按鍵不能漏到後面的畫布：Delete 會刪掉後面選取的元件，方向鍵會移動它們。
+   ========================================================== */
+let bbApi = null, bbBusy = false;
+/* ★ 數位邏輯分頁的開關（2026-11-30 關、12-01 開）：第一版模組只登記「有接東西的腳」，74HC 沒用到的
+   那幾支腳其實也插在板子上，擺件程式把別的零件、接地線插進同一排——輸出短路到地、燈號亮錯，
+   而它自己的驗證看不到。修好後（14 支腳全登記、沒用到的輸出給獨立的 NC 網路）才打開。
+   tests/breadboard.mjs 在 true 時會把麵包板上的插法照 datasheet 真的跑一次真值表，任何一組錯就紅；
+   之後模組再出這類問題，把這裡改回 false 就能先擋住數位分頁、類比照常。 */
+const BB_LOGIC = true;
+const isDarkNow = () => document.documentElement.classList.contains('dark');
+function bbInput(){
+    if (isLogic()){
+        const nd = buildNodes(), used = {};
+        const NAMES = { IN:['OUT'], OUT:['IN'], NOT:['A','Y'] };
+        const logic = sch.parts.filter(p => LOGIC[p.type]).map(p => {
+            const pre = LOGIC[p.type].pre;
+            return { ref: p.ref || (pre + (used[pre] = (used[pre] || 0) + 1)), type: p.type, val: p.val,
+                     pins: pinsOf(p).map(([x, y], i) => ({ name: (NAMES[p.type] || ['A','B','Y'])[i], net: nd.nameOf(nd.key(x, y)) })) };
+        });
+        return { netlist: '', logic };
+    }
+    const was = realMode; realMode = false;
+    try { return { netlist: toNetlist().text, logic: null }; }
+    finally { realMode = was; }
+}
+async function openBB(){
+    if (bbBusy) return;
+    bbBusy = true; closePop();
+    const panel = $('bbPanel'), host = $('bbHost');
+    panel.hidden = false; panel.focus();
+    $('bbNote').textContent = isLogic() ? '數位邏輯：每顆 74HC 晶片都接 +5V，輸入開關和燈號自動加電阻'
+                            : tab === 'real' ? '現實分頁自動加的寄生元件不是真的零件，這裡照理想接法畫' : '';
+    if (isLogic() && !BB_LOGIC){
+        if (bbApi){ bbApi.destroy(); bbApi = null; }
+        host.textContent = '';
+        const d = document.createElement('div'); d.className = 'bbp-err';
+        d.textContent = '數位邏輯分頁的麵包板圖還在修正中（晶片上沒用到的腳位會跟別的線插在同一排），暫時只開放類比的電路（理想、現實分頁）。';
+        host.appendChild(d); bbBusy = false; return;
+    }
+    try {
+        const inp = bbInput();
+        const { mountBreadboard } = await import('./bb/bb-view.js');
+        if (panel.hidden) return;                       // 等下載的時候已經被關掉了
+        if (bbApi) bbApi.destroy();
+        bbApi = mountBreadboard(host, inp.netlist, { dark: isDarkNow(), logic: inp.logic, stepMode: true });
+        const r = host.querySelector('.bb-root'); if (r) r.focus();
+    } catch (e) {
+        host.textContent = '';
+        const d = document.createElement('div'); d.className = 'bbp-err';
+        d.textContent = '麵包板圖載入失敗：' + ((e && e.message) || e) + '（重新整理再試一次；離線時第一次打開也會失敗）';
+        host.appendChild(d);
+    } finally { bbBusy = false; }
+}
+function closeBB(){
+    $('bbPanel').hidden = true;
+    if (bbApi){ bbApi.destroy(); bbApi = null; }
+    $('bbHost').textContent = '';
+}
+$('bbBtn').onclick = openBB;
+$('bbClose').onclick = closeBB;
+$('bbPanel').addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeBB();
+    e.stopPropagation();                                // 不讓後面畫布的熱鍵接到
+});
+$('themeBtn').addEventListener('click', () => { if (bbApi) bbApi.setDark(isDarkNow()); });
+
 applyMode();          // 不論走哪條路都要把模式說明填上
 drawPlot();
 </script>

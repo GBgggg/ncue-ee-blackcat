@@ -2799,9 +2799,22 @@
         html.city-wall.nav-bottom #cityHud { display: grid; }
         /* 手機、平板：面板在牆頂上面一點，正好是貓走路的地方。city.js 會把它搬到 <body> 底下（不在 #navDock 裡），
            z-index 28 比貓（3D 畫布 29、按鈕 30）低：貓走過去在面板前面，不會被擋住。 */
-        @media (max-width: 1023.98px) { html.city-wall.nav-bottom #cityHud { position: fixed; z-index: 28; top: auto; left: 10px;
-                bottom: calc(var(--wall-h) + var(--ledge-h) + 8px + env(safe-area-inset-bottom, 0px)); padding: 4px 10px 4px 8px; column-gap: 8px; }
-            #cityHud .big { font-size: 22px; } }
+        /* 2026-11-30（GB 選的）：原本是一塊 150×40 的面板，浮在牆頂上方，會壓住英文單字、設定頁按鈕、課程卡片。
+           改成一條單行的細字條，嵌在女兒牆頂面（#cityLedge 那一條水泥）上：完全不佔內容區，貓照樣從它前面走過去（z-index 比貓低）。 */
+        @media (max-width: 1023.98px) {
+            html.city-wall.nav-bottom #cityHud { display: flex; position: fixed; z-index: 28; top: auto; left: 0; right: 0;
+                bottom: calc(var(--wall-h) + env(safe-area-inset-bottom, 0px)); height: var(--ledge-h);
+                padding: 0 10px; column-gap: 0; gap: 8px; align-items: center; justify-content: flex-start;
+                clip-path: none; box-shadow: none; background: linear-gradient(90deg, rgba(4, 14, 24, .55), rgba(4, 14, 24, 0) 70%);
+                font-size: 9px; line-height: 1; letter-spacing: .3px; --hud: #7cc4ff; }
+            html.dark.city-wall.nav-bottom #cityHud { --hud: #5ff6ff; }
+            #cityHud::before { display: none; }
+            #cityHud .big { grid-row: auto; font-size: 11px; gap: 1px; }
+            #cityHud .big small { font-size: 8px; }
+            #cityHud .row { gap: 6px; opacity: .9; }
+            #cityHud .chev { flex-direction: row; width: auto; gap: 1px; font-size: 7px; line-height: 1; }
+            #cityHud.ding { animation: cityDingThin .7s var(--ease); }
+            @keyframes cityDingThin { 40% { color: #fff; } } }
         html.kb-open #cityHud { display: none !important; }
 
         /* ---- 白天的分頁大標題（測驗、專屬單字庫、歡迎來到…）：直接疊在白天的城市上，深色字跟後面的大樓糊在一起
@@ -3491,7 +3504,7 @@
             <div id="home-guest-hero" class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800 block">
                 <div class="relative z-10">
                     <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">
-                        ！歡迎來到小黑貓的領地 
+                        歡迎來到小黑貓的領地！
                     </h2>
                 </div>
             </div>
@@ -3825,7 +3838,7 @@
                                  <i data-lucide="pen-tool" class="text-emerald-300 w-8 h-8"></i>
                             </div>
                             <div class="relative z-10 flex justify-between items-center mb-6">
-                                <h3 class="text-lg font-bold flex items-center gap-2 text-slate-900">的評價站</h3>
+                                <h3 class="text-lg font-bold flex items-center gap-2 text-slate-900">寫下你的評價</h3>
                                 <span id="reviewStepIndicator" class="text-xs font-black bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full hidden">1 / 5</span>
                             </div>
                             <div id="reviewWizardBody" class="flex-1 flex flex-col justify-center relative z-10">
@@ -3903,6 +3916,14 @@
                 </div>
                 <span id="dataCount" class="text-xs font-bold text-slate-400 whitespace-nowrap"></span>
             </div>
+            <!-- 課程資料夾（2026-12-02）：外面先是一門課一個資料夾，點進去才是那門課的四區。
+                 ★ 四區混在一起的時候，一門課的考古跟另一門課的講義排在一起，GB 說「太雜太亂」。
+                 ★ 有打字搜尋時不分資料夾：跨課找東西時，先猜它在哪門課是多一步。 -->
+            <div id="dataFolderBar" class="hidden flex items-center gap-2 mb-4">
+                <button type="button" data-action="data-folder-up" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center gap-1"><i data-lucide="arrow-left" class="w-3.5 h-3.5 pointer-events-none"></i> 所有課程</button>
+                <span id="dataFolderName" class="font-black text-slate-800 truncate"></span>
+            </div>
+            <div id="dataFolders" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6"></div>
             <div class="space-y-6" id="materialsSection">
                 <div class="bg-slate-50/50 p-4 rounded-3xl border border-slate-200">
                     <h4 class="text-sm font-black text-slate-600 mb-3 flex items-center gap-2 uppercase tracking-widest">
@@ -3941,8 +3962,8 @@
         <div id="page-account-admin" class="page-section hidden">
             <div class="bg-fuchsia-600 rounded-[2rem] p-5 md:p-8 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-fuchsia-400">
                 <div class="relative z-10">
-                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">帳號權限管理 ✨</h2>
-                    <p class="text-fuchsia-100 font-bold text-sm mt-2">只有星族可以管理部族。為夥伴們指派合適的階位吧！</p>
+                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">星族 ✨</h2>
+                    <p class="text-fuchsia-100 font-bold text-sm mt-2">只有星族看得到這一頁：指派階位、看使用資料、發放貓咪。名冊上每個人底下那一列是他的貓咪，亮的是已經有的，點一下發放或收回。</p>
                 </div>
             </div>
             <!-- ★ 搜尋框刻意放在 #usersListContainer **外面**。
@@ -4071,6 +4092,13 @@
                     <p class="text-[11px] text-slate-400 font-medium mt-2 leading-relaxed">黑貓的 3D 模型改自 guillaume bolis 的〈<a href="https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c" target="_blank" rel="noopener" class="underline">3d modelling my cat: Fripouille</a>〉，以 <a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener" class="underline">CC BY 4.0</a> 授權；這裡改成黑色、重新綁骨架，加上毛和動作。
                     跳上的動作參考 VLAD PRO 的影片〈<a href="https://commons.wikimedia.org/wiki/File:35_%D1%83%D0%B4%D0%B8%D0%B2%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D1%85_%D1%82%D1%80%D1%8E%D0%BA%D0%BE%D0%B2_%D0%BE%D1%82_%D0%91%D0%B5%D0%BD%D0%B3%D0%B0%D0%BB%D1%8C%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%BA%D0%BE%D1%82%D0%B0_(%D0%B1%D0%B5%D0%B7_%D0%B7%D0%B2%D1%83%D0%BA%D0%B0).webm" target="_blank" rel="noopener" class="underline">35 удивительных трюков от Бенгальского кота</a>〉、
                     跳下的動作參考 Mary Qin 的影片〈<a href="https://commons.wikimedia.org/wiki/File:Cat_jumping_backwards.webm" target="_blank" rel="noopener" class="underline">Cat jumping backwards</a>〉（都是 <a href="https://creativecommons.org/licenses/by/3.0/deed.zh-hant" target="_blank" rel="noopener" class="underline">CC BY 3.0</a>），量了貓在每一格的關節角度。</p>
+                </section>
+
+                <!-- 我的貓咪（2026-12-02）：大廳、掉下來、主頁角落都是這一隻。 -->
+                <section id="settingsCatsBox" class="bg-white rounded-[2rem] p-5 md:p-6 shadow-sm border-2 border-slate-100">
+                    <h3 class="text-lg font-black text-slate-900 mb-1 flex items-center gap-2"><i data-lucide="cat" class="w-5 h-5 text-emerald-500"></i> 我的貓咪</h3>
+                    <p id="myCatsNote" class="text-xs text-slate-400 font-medium mb-4">登入後才能換貓咪。</p>
+                    <div id="myCatsList" class="flex flex-wrap gap-2"></div>
                 </section>
 
                 <!-- 通知 -->
@@ -4471,7 +4499,8 @@
         <div id="page-finance" class="page-section hidden">
             <div id="financeLoginHint" class="bg-white rounded-[2rem] p-8 text-center text-slate-400 font-medium border-2 border-dashed border-slate-200 hidden">
                 <i data-lucide="lock" class="w-8 h-8 mx-auto mb-3 text-slate-300"></i>
-                登入後才能使用理財功能資料只有你自己看得到
+                <p class="mb-4">登入後才能使用理財功能，資料只有你自己看得到。</p>
+                <button data-action="settings-login" class="px-4 py-2 rounded-xl text-sm font-black bg-emerald-500 text-white hover:bg-emerald-600 transition">登入 / 註冊</button>
             </div>
             <div id="financeContent" class="hidden">
                 <div class="flex gap-2 mb-6">
@@ -6703,6 +6732,20 @@
            所以下面每一處都留了歸屬註記。 */
         let currentUserTier = 0;                          // 0 訪客 1 一般 2 會員 3 管理員
         let currentUserTierField = null;                  // 文件上的原始值（可能不存在）
+        /* ★ 貓咪（2026-12-02）：預設黑貓，其他九隻要由星族發放。
+           `cats` 是「擁有」（只有星族寫得動，見 firestore.rules 的 users），
+           `cat` 是「現在用哪一隻」（本人只能選黑貓或 cats 裡有的）。
+           ★ 這張表的 id 也是檔名（lobby/cats/cat_<id>.glb）跟規則裡那張白名單——
+             三處要一致，tests/cats.mjs 會比對。漏改的症狀是發放了但規則拒絕，
+             或選了之後 3D 抓不到檔案、退回黑貓，畫面上都不會報錯。 */
+        const CAT_KINDS = [
+            ['black','黑貓'], ['white','白貓'], ['yellow','黃貓'], ['orange','橘貓'], ['calico','三花貓'],
+            ['ragdoll','布偶貓'], ['siamese','暹羅貓'], ['mainecoon','緬因貓'], ['cheetah','獵豹'], ['pallas','兔猻']
+        ];
+        const CAT_NAME = Object.fromEntries(CAT_KINDS);
+        let userCats = [];          // 擁有的（不含黑貓：黑貓人人都有）
+        let userCat = 'black';      // 現在用的
+        let dataCourse = null;      // 資料分頁目前點進哪個課程資料夾（null＝最外層）
         const TIER_LEVELS = { '管理員':3, '會員':2, '一般':1 };
         /* 跟 firestore.rules 的 tier() 是同一套換算，包含「舊帳號沒有 tier 欄位」
            的後備：星族(5)→管理員、巫醫(4)／族長(3)→會員、戰士(2)／見習生(1)→一般、
@@ -8249,6 +8292,41 @@
          * ========================================================== */
         const CHANGELOG = [
             {
+                date: '2026-12-02',
+                title: '要先登入才能用、貓咪可以換、資料分課程資料夾',
+                items: [
+                    ['先登入才能進站', '打開網站會先停在夜街的大廳，沒登入的話洞是鎖住的，畫面中間有一顆「登入」。登入之後才能選一個洞跳下去。錯題本、電路、文書這幾頁沒登入也會被送回大廳。'],
+                    ['大廳多了登入和設定', '大廳右上角有「登入／登出」和「設定」兩顆鈕。按設定會直接打開設定頁。在任何地方登出，都會回到大廳。'],
+                    ['貓咪可以換了', '設定頁多了「我的貓咪」。一開始每個人都有黑貓，其他貓咪（白貓、橘貓、三花、布偶、暹羅、緬因、獵豹、兔猻……）要由星族發放，拿到之後就可以在這裡切換。'],
+                    ['星族頁可以發放貓咪', '原本的「帳號權限管理」改名「星族」：除了指派階位、看使用資料，名冊上每個人底下多一排貓咪，亮的是他已經有的，點一下就發放或收回。'],
+                    ['資料先分課程資料夾', '資料頁外面先是一門課一個資料夾，點進去才是那門課的見習生、戰士、族長、巫醫資料，不會再全部混在一起。直接打字搜尋時還是會跨課找。'],
+                ]
+            },
+            {
+                date: '2026-11-30',
+                title: '電路小黑貓：畫好的電路一鍵變成麵包板接線圖',
+                items: [
+                    ['看得到零件插在麵包板上的樣子', '在電路小黑貓畫好電路之後，按上面的「麵包板」，會把你的電路換成真的電阻、電容、晶片插在麵包板上的樣子，連線、電源、示波器和三用電表的夾子要夾哪裡都畫出來。'],
+                    ['一步一步告訴你每一支腳插哪個孔', '打開「逐步接孔提示」，每一步只出現一顆零件，上面寫著「左腳插 c15、右腳插 c18」，板子上那幾個孔也會亮起來。照著插，就不用自己對照電路圖找位置。'],
+                    ['幫你擋掉會燒東西的接法', '數位邏輯的晶片一律接 5V；燈號會自動串一顆限流電阻、輸入開關會自動加電阻；運算放大器沒有接正負電源時會提醒你。電路太大、一塊板子放不下時，會告訴你要換多大的板子，不會畫出一張錯的圖。'],
+                    ['同一種閘放進同一顆晶片', '數位邏輯分頁的電路用到好幾個 AND（或 NAND、OR……）時，會像實驗課一樣塞進同一顆 74HC 晶片，告訴你每個閘用的是晶片上的哪幾支腳；沒用到的閘，輸入腳會提醒你接地。'],
+                ]
+            },
+            {
+                date: '2026-11-30',
+                title: '黑貓換了新身體，還學會八個新動作',
+                items: [
+                    ['黑貓變得更細緻', '臉、眼睛、鼻子和嘴巴都重做過，打哈欠的時候舌頭會乖乖收在嘴裡，不會整條掛到下巴外面。身體反而比以前輕，舊電腦和手機也跑得動。'],
+                    ['八個新動作', '黑貓現在會招手、喵喵叫、吐舌頭、揮爪子、踩奶；被你摸的時候偶爾會嚇一跳炸毛；趴著的時候會翻肚皮撒嬌；撲過去之前會先壓低身體扭屁股。這些動作只有 3D 的黑貓會做。'],
+                    ['手機版的樓層字條不擋路了', '手機畫面左下角那塊顯示樓層的方框，以前會蓋住英文單字、設定頁的按鈕和課程卡片。現在縮成一條細細的字，貼在下面那道牆的牆頂上。'],
+                    ['文書小黑貓打得開了', '有一陣子從選單點「文書小黑貓」，整頁是空白的。現在可以正常打開。'],
+                    ['大廳的訊號干擾有畫面了', '大廳畫面閃一下訊號干擾的時候，那幾條錯開的街景以前是黑的，現在看得到。'],
+                    ['幾個字修好了', '首頁的大標題「歡迎來到小黑貓的領地！」驚嘆號跑到最前面去了，已經放回最後；彰師電子右邊寫評價的那張卡，標題只剩「的評價站」，現在是「寫下你的評價」。'],
+                    ['沒登入時知道要去哪裡登入', '理財頁沒登入時多了「登入 / 註冊」按鈕；錯題本在手機上沒登入時，會告訴你要先回小黑貓主頁登入。'],
+                    ['大廳的「用電腦開」看得清楚了', '用手機開大廳時，只能在電腦上用的那幾個洞下面會寫「用電腦開」，以前那行字暗到幾乎看不見，現在墊了一塊底。'],
+                ]
+            },
+            {
                 date: '2026-11-29',
                 title: '電路模擬器、查字典又能用了，解題看得到算式',
                 items: [
@@ -9735,7 +9813,7 @@
                    放進去只會把四個常用分頁往旁邊擠，而且它對絕大多數人是隱藏的，
                    於是同一個站在不同人眼裡分頁數不一樣，置中排版也跟著跳。
                    預設 hidden，由 updateAdminUI 依「是不是星族」打開。 */
-                `<button type="button" id="logoAccountAdmin" class="logo-menu-item hidden" data-go="account-admin" role="menuitem">帳號權限管理<small>指派階位</small></button>` +
+                `<button type="button" id="logoAccountAdmin" class="logo-menu-item hidden" data-go="account-admin" role="menuitem">星族<small>階級・使用資料・發放貓咪</small></button>` +
                 `<button type="button" class="logo-menu-item" data-go="about" role="menuitem">關於<small>更新紀錄與說明</small></button>`;
         }
 
@@ -9899,6 +9977,7 @@
             /* 資料頁同理：離開再回來時不該還留著上次的關鍵字。 */
             if (tab ==='data') {
                 setVals({ dataSearch:'' });
+                dataCourse = null;
                 renderMaterials();
             }
             if (tab ==='evaluation') {
@@ -13562,6 +13641,19 @@
             paint($('matSrcFileBtn'), materialSourceIsFile);
         }
 
+        /* 一筆資料屬於哪個資料夾：有 courseId 用 courseId，舊資料只有課名就用課名。
+           ★ 不能只用 courseName：同名不同老師的兩門課會被併成一個資料夾。 */
+        function dataFolderKey(m) { return m.courseId ? 'id:' + m.courseId : 'name:' + String(m.courseName || '未分類'); }
+        function dataFoldersOf(lists) {
+            const map = new Map();
+            for (const list of lists) for (const m of (list || [])) {
+                const k = dataFolderKey(m);
+                const f = map.get(k) || { id: k, name: String(m.courseName || '未分類'), n: 0 };
+                f.n++; map.set(k, f);
+            }
+            return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+        }
+
         function renderMaterials() {
             /* 資料頁的元素在彰師電子那一份才有。★ 直接讀 .value 的話，
                小黑貓那一頁一進來就 null.value，整個模組掛掉、畫面全白。 */
@@ -13574,8 +13666,31 @@
                篩選走的話，使用者會看到一份被過濾過的清單而畫面上
                沒有任何東西說明——看起來就是「資料不見了」。 */
             const q = (getVal('dataSearch') ||'').trim().toLowerCase();
-            const hit = (m) => !q || [m.courseName, m.title]
-                .some(v => String(v ||'').toLowerCase().includes(q));
+            /* 課程資料夾：沒在搜尋、也還沒點進哪一門課 → 只畫資料夾，四區收起來。 */
+            const folders = dataFoldersOf([state.matNovice, state.matWarrior, state.matLeader, state.matMedic]);
+            if (dataCourse && !folders.some(f => f.id === dataCourse)) dataCourse = null;   // 那門課的資料都被刪光了
+            const atRoot = !q && !dataCourse;
+            const fBox = $('dataFolders'), bar = $('dataFolderBar'), sect = $('materialsSection');
+            if (fBox) {
+                fBox.classList.toggle('hidden', !atRoot);
+                fBox.innerHTML = !atRoot ? '' : (folders.length
+                    ? folders.map(f => `<button type="button" data-action="data-folder" data-course="${escapeHTML(f.id)}"
+                        class="text-left p-4 bg-white rounded-2xl border-2 border-slate-100 hover:border-emerald-400 transition-colors">
+                        <i data-lucide="folder" class="w-6 h-6 text-emerald-500 mb-2 pointer-events-none"></i>
+                        <div class="font-black text-slate-800 text-sm leading-snug break-words">${escapeHTML(f.name)}</div>
+                        <div class="text-[11px] font-bold text-slate-400 mt-1">${f.n} 份</div></button>`).join('')
+                    : `<div class="col-span-full text-center py-10 text-slate-400 font-medium bg-white rounded-2xl border border-slate-100">${currentUserLevel < 1 ? '登入之後就看得到見習生資料' : '目前沒有資料。'}</div>`);
+            }
+            if (sect) sect.classList.toggle('hidden', atRoot);
+            if (bar) {
+                bar.classList.toggle('hidden', !dataCourse || !!q);
+                bar.classList.toggle('flex', !!dataCourse && !q);
+                const f = folders.find(x => x.id === dataCourse);
+                if ($('dataFolderName')) $('dataFolderName').textContent = f ? f.name : '';
+            }
+            const hit = (m) => (q
+                ? [m.courseName, m.title].some(v => String(v ||'').toLowerCase().includes(q))
+                : (!dataCourse || dataFolderKey(m) === dataCourse));
 
             // 🔒 不再由前端過濾階級：階級不足的使用者根本不會訂閱該集合，
             //    state.matLeader 會是空陣列，就算改 currentUserLevel 也變不出資料。
@@ -14648,7 +14763,7 @@
             if (SUB_META[k]) return SUB_META[k].label;
             for (const list of Object.values(PRODUCT_TABS))
                 for (const [key, label] of list) if (key === k) return label;
-            return ({'settings':'設定','about':'關於','account-admin':'帳號權限管理' })[k] || k;
+            return ({'settings':'設定','about':'關於','account-admin':'星族' })[k] || k;
         }
         /* ★ 英文分頁沒有自己的 page-section。
            克漏字住在 #page-self-study、單字庫住在 #page-quiz。
@@ -22621,7 +22736,8 @@
                 return;
             }
             container.innerHTML = list.map(u => `
-                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                <div class="flex items-center justify-between">
                     <div class="flex flex-col min-w-0">
                         <span class="font-bold text-slate-800 text-sm truncate">${escapeHTML(u.email)}</span>
                         <span class="text-xs text-slate-400 truncate">${escapeHTML(u.displayName ||'無名小貓')}・${new Date(u.createdAt).toLocaleDateString()} 加入</span>
@@ -22637,7 +22753,25 @@
                         ${ROLES.map(r => `<option value="${r}" ${u.role === r ?'selected' :''}>${r}</option>`).join('')}
                     </select>
                 </div>
+                ${starclanCatsHTML(u)}
+                </div>
             `).join('');
+        }
+
+        /* 名冊上每個人底下那一列貓咪（2026-12-02）：亮的是他有的，點一下發放／收回。
+           ★ 黑貓不列：人人都有，也收不回來。正在用的那隻標一個 ★。 */
+        function starclanCatsHTML(u) {
+            if (u.role === '星族') return `<div class="mt-2 text-[11px] font-black text-slate-400">貓咪：星族每一隻都可以用${u.cat && u.cat !== 'black' ? `（現在用${escapeHTML(CAT_NAME[u.cat] || '')}）` : ''}</div>`;
+            const have = sanitizeCats(u.cats);
+            return `<div class="flex flex-wrap items-center gap-1.5 mt-2" aria-label="${escapeHTML(u.displayName || u.email)} 的貓咪">
+                <span class="text-[11px] font-black text-slate-400 mr-1">貓咪 ${have.length + 1}/${CAT_KINDS.length}</span>
+                ${CAT_KINDS.filter(k => k[0] !== 'black').map(([id, name]) => {
+                    const on = have.includes(id);
+                    return `<button type="button" data-action="toggle-user-cat" data-uid="${escapeHTML(u.uid)}" data-cat="${id}" aria-pressed="${on}"
+                        title="${on ? '點一下收回' : '點一下發放'}"
+                        class="px-2 py-0.5 rounded-lg text-[11px] font-black border transition-colors ${on ? 'bg-fuchsia-500 text-white border-fuchsia-500' : 'bg-white text-slate-400 border-slate-200 hover:border-fuchsia-300'}">${u.cat === id ? '★' : ''}${escapeHTML(name)}</button>`;
+                }).join('')}
+            </div>`;
         }
 
         async function changeUserRole(uid, newRole) {
@@ -23326,6 +23460,65 @@
                 btn.classList.toggle('text-slate-400', !on);
             });
         }
+        /* ==== 貓咪（2026-12-02）====
+           ★ 選哪一隻寫兩個地方：帳號（換裝置也一樣），以及 localStorage 的 `blackcat-cat`。
+             後者是給 lobby/lobby.js 的——那支是普通 script，比 Firebase 早跑，
+             大廳要在登入跑完之前就決定畫哪一隻，只能讀這一格。
+           ★ 換了就發 `blackcat:cat`，大廳、角落、下墜的 3D 貓都聽這一個（lobby3d.js 重新載模型）。 */
+        function sanitizeCats(list) {
+            const ok = new Set(CAT_KINDS.map(k => k[0]));
+            return Array.isArray(list) ? [...new Set(list.filter(c => typeof c === 'string' && ok.has(c) && c !== 'black'))] : [];
+        }
+        function applyUserCat() {
+            let prev = null;
+            try { prev = localStorage.getItem('blackcat-cat'); localStorage.setItem('blackcat-cat', userCat); } catch (e) {}
+            if (prev !== userCat) window.dispatchEvent(new CustomEvent('blackcat:cat', { detail: { cat: userCat } }));
+            renderMyCats();
+        }
+        function renderMyCats() {
+            const box = $('myCatsList');
+            if (!box) return;
+            const signed = currentUserLevel > 0;
+            const note = $('myCatsNote');
+            if (note) note.textContent = signed
+                ? (isAdmin ? '星族：每一隻都可以用。' : `你有 ${userCats.length + 1} 隻。其他貓咪要由星族發放。`)
+                : '登入後才能換貓咪。';
+            /* 星族自己不必發給自己：九隻全有（規則同一條，見 firestore.rules）。 */
+            const owned = isAdmin ? CAT_KINDS.map(k => k[0]) : ['black', ...CAT_KINDS.map(k => k[0]).filter(c => userCats.includes(c))];
+            box.innerHTML = CAT_KINDS.map(([id, name]) => {
+                const have = owned.includes(id), on = id === userCat;
+                return `<button type="button" data-action="pick-cat" data-cat="${id}" ${have && signed ? '' : 'disabled'}
+                    aria-pressed="${on}" class="mycat-opt px-3 py-2 rounded-xl text-xs font-black border-2 transition-colors
+                    ${on ? 'bg-emerald-500 text-white border-emerald-500' : have ? 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400' : 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'}"
+                    >${have ? '' : '🔒 '}${escapeHTML(name)}</button>`;
+            }).join('');
+        }
+        async function pickCat(id) {
+            if (!(currentUserLevel > 0) || !auth.currentUser) return showToast('登入後才能換貓咪');
+            if (id !== 'black' && !isAdmin && !userCats.includes(id)) return showToast('還沒有這隻貓咪');
+            if (id === userCat) return;
+            const prev = userCat;
+            userCat = id; applyUserCat();
+            try { await updateDoc(doc(db, PATHS.users, auth.currentUser.uid), { cat: id }); showToast(`換成${CAT_NAME[id]}了`); }
+            catch (e) { userCat = prev; applyUserCat(); showToast('換貓咪失敗，請稍後再試'); }
+        }
+        /* 星族發放／收回。★ 寫的是別人的文件，規則只放行星族（見 firestore.rules）。
+           收回的那隻如果正好是他在用的，一起把 cat 改回黑貓——
+           不改的話他的文件會留一個「用著一隻沒有的貓」，規則下次就不讓他改任何設定。 */
+        async function toggleUserCat(uid, cat) {
+            const u = (state.allUsers || []).find(x => x.uid === uid);
+            if (!u || !isAdmin || !CAT_NAME[cat] || cat === 'black') return;
+            const have = sanitizeCats(u.cats);
+            const give = !have.includes(cat);
+            const next = give ? [...have, cat] : have.filter(c => c !== cat);
+            const patch = { cats: next };
+            if (!give && u.cat === cat) patch.cat = 'black';
+            try {
+                await updateDoc(doc(db, PATHS.users, uid), patch);
+                showToast(give ? `已發放${CAT_NAME[cat]}給 ${u.displayName || u.email}` : `已收回 ${u.displayName || u.email} 的${CAT_NAME[cat]}`);
+            } catch (e) { showToast('權限不足或更新失敗…'); }
+        }
+
         function setLobbyCat(mode) {
             const stay = mode !== 'away';
             if (window.BlackcatLobby) window.BlackcatLobby.setCatStay(stay);
@@ -23439,9 +23632,37 @@
            結束後都要告訴載入畫面「登入這關有回音了」。
            裡面有兩個提早 return 的錯誤分支，直接把 markSettled 寫在函式尾巴
            會漏掉，所以用 try/finally 包起來。 */
+        /* ==== 整站要先登入（2026-12-02）====
+           ★ `blackcat-authed` 是給 lobby/lobby.js 的一格提示（那支比 Firebase 早跑），
+             真正的界線是 firestore.rules。
+           ★ 訪客（沒登入或匿名）而大廳又不在畫面上——例如本機以為登入了、其實已經過期——
+             就送回大廳。Google 整頁跳轉登入還在路上（googleHopInFlight）時不送：那一刻 user 是 null 是正常的。
+           ★ 自動化測試不送（同 lobby.js 的 gateOn），否則每一支開主站的測試都會被丟去大廳。 */
+        const LOBBY_URL = (PRODUCT_META[PRODUCT].href || './') + '?lobby';
+        const gateOn = (() => { try { if (new URLSearchParams(location.search).has('gate')) return true; } catch (e) {} return !navigator.webdriver; })();
+        function noteGate(user) {
+            const inn = !!(user && !user.isAnonymous);
+            try { localStorage.setItem('blackcat-authed', inn ? '1' : '0'); } catch (e) {}
+            window.dispatchEvent(new CustomEvent('blackcat:auth', { detail: { in: inn } }));
+            if (inn || !gateOn || googleHopInFlight) return;
+            const L = window.BlackcatLobby;
+            if (L && L.showing && L.showing()) return;
+            location.replace(LOBBY_URL);
+        }
+        /* 登出一律回到大廳（GB：「登出返回登入大廳」）。
+           ★ 先寄出使用時間再登出（usageBeat 那條規矩），寫掉提示，再整頁換回大廳：
+             不換頁的話畫面還停在剛剛那個人的內容上。 */
+        async function logoutToLobby() {
+            try { usageBeat(true); } catch (e) {}
+            try { await signOut(auth); } catch (e) {}
+            try { localStorage.setItem('blackcat-authed', '0'); } catch (e) {}
+            location.replace(LOBBY_URL);
+        }
+
         async function handleAuthState(user) {
             try { await applyAuthState(user); }
             finally {
+                noteGate(user);
                 noteAuthApplied(user ? user.uid : null);   // 裡面會 markSettled('auth')
                 /* 主程式起來前就按了「登入」（見 #adminBtn 底下那支小 script）：
                    現在知道是訪客還是已登入了，替他補按一次。只補一次。 */
@@ -23489,6 +23710,7 @@
                         applySlotTimes([], [], {});
                         scheduleLoaded = true;   // 新帳號本來就沒有課表，不是讀不到
                         usageAdopt(null);        // 新帳號：三份鏡像都是空的（見 9.9）
+                        userCats = []; userCat = 'black';
                     } else {
                         const data = userSnap.data();
                         currentUserRole = data.role ||'見習生';
@@ -23507,6 +23729,8 @@
                            ★ 一定要接，不接就不准寫——本機空的直接寫下去
                              會把雲端的累計清成 0，而畫面上什麼都不會說。 */
                         usageAdopt(data);
+                        userCats = sanitizeCats(data.cats);
+                        userCat = (data.cat && CAT_NAME[data.cat] && (data.cat === 'black' || userCats.includes(data.cat) || data.role === '星族')) ? data.cat : 'black';
                     }
                 } catch (e) {
                     console.error('建立使用者資料失敗:', e);
@@ -23516,6 +23740,7 @@
                 currentUserLevel = ROLE_LEVELS[currentUserRole] || 1;
                 currentUserTier = tierOf(currentUserTierField, currentUserLevel);
                 isAdmin = (currentUserLevel === 5);
+                applyUserCat();
 
                 $('home-guest-hero').classList.add('hidden');
                 $('home-user-hero').classList.remove('hidden');
@@ -23665,6 +23890,9 @@
                 currentUserLevel = 0;
                 currentUserTier = 0;
                 currentUserTierField = null;
+                /* 貓咪跟著帳號走：登出就回到黑貓（大廳那隻也一起換回來）。 */
+                userCats = []; userCat = 'black';
+                applyUserCat();
                 /* ⚠️ 投稿狀態要跟著清。留著的話，登出之後那幾張「等管理員看過」
                    的卡片還掛在詳解頁上——而它們屬於剛剛登出的那個人。
                    已核准的詳解不用清，那本來就是公開的。 */
@@ -24457,6 +24685,10 @@
 'set-theme': (t) => setTheme(t.dataset.theme),
             'set-fx': (t) => setFx(t.dataset.fx),
             'set-lobbycat': (t) => setLobbyCat(t.dataset.cat),
+            'pick-cat': (t) => pickCat(t.dataset.cat),
+            'data-folder': (t) => { dataCourse = t.dataset.course; renderMaterials(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+            'data-folder-up': () => { dataCourse = null; renderMaterials(); },
+            'toggle-user-cat': (t) => toggleUserCat(t.dataset.uid, t.dataset.cat),
 'set-schedule-mode': (t) => { scheduleEditMode = (t.dataset.mode ==='edit'); renderSchedule(); },
 'toggle-class-reminder': () => toggleClassReminder(),
 'edit-plan':   (t) => openPlanModal(t.dataset.id),
@@ -24527,7 +24759,7 @@
 'promote-verify':  () => sendPromoteVerify(),
 'promote-decide':  (t) => decidePromote(t.dataset.uid, t.dataset.ok ==='1'),
 'welcome-agree':   () => welcomeAgree(),
-'welcome-logout':  async () => { closeModal('welcomeModal'); welcomeNeeded = false; await signOut(auth); showToast('已登出。之後想用的時候再登入就好'); },
+'welcome-logout':  async () => { closeModal('welcomeModal'); welcomeNeeded = false; await logoutToLobby(); },
 'welcome-tour':    () => tourStart(),
 'welcome-done':    () => closeModal('welcomeModal'),
 'open-terms':      () => openTerms(),
@@ -24541,11 +24773,9 @@
 'tour-do':         () => tourDo(),
 'account-logout': async () => {
                 $('accountMenu').classList.add('hidden');
-                /* ★ 要在 signOut **之前**寄。登出之後 auth.currentUser 是 null，
-                   usageSave 會直接返回，最後那一段就安靜地不見了（見 9.9）。 */
-                usageBeat(true);
-                await signOut(auth);
-                showToast("掰掰，期待再見到你！");
+                /* ★ 使用時間要在 signOut **之前**寄（usageBeat 在 logoutToLobby 裡面第一行）。
+                   登出之後 auth.currentUser 是 null，usageSave 會直接返回（見 9.9）。 */
+                await logoutToLobby();
             }
         };
 
@@ -25330,6 +25560,18 @@
                擋住訪客自動匿名登入去搶（見狀態區那個變數的註解）。 */
             consumeGoogleHop();
             onAuthStateChanged(auth, handleAuthState);
+            /* 大廳的登入、登出、設定（2026-12-02）：lobby.js 是普通 script，碰不到這裡，只能發事件。
+               主程式起來之前就按了的，lobby.js 會記在 window 上，這裡補做一次。 */
+            window.addEventListener('blackcat:login-request', () => {
+                if (auth.currentUser && !auth.currentUser.isAnonymous) return;
+                openModal('adminModal');
+            });
+            window.addEventListener('blackcat:logout-request', () => logoutToLobby());
+            window.addEventListener('blackcat:goto', (e) => {
+                const tab = e.detail && e.detail.tab;
+                if (tab && (auth.currentUser && !auth.currentUser.isAnonymous)) switchTab(tab);
+            });
+            if (window.__lbWantLogin) { window.__lbWantLogin = false; openModal('adminModal'); }
             /* 走整頁跳轉的 Google 登入，結果要在開站時領一次。
                ★ 不 catch 的話，跳轉回來遇到帳號衝突會變成沒人接的 rejection：
                畫面上是「登入沒成功，也沒有任何訊息」。 */

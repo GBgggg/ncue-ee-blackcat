@@ -468,7 +468,7 @@ html.dark .sheet{box-shadow:0 1px 3px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4)}
   <div id="listCol">
     <div id="listHead">
       <b>我的錯題本</b>
-      <button id="btnNew" class="btn tiny" title="開一本空的">＋ 新的一本</button>
+      <button id="btnNew" class="btn tiny" title="開一本空的" disabled>＋ 新的一本</button>
     </div>
     <div id="bookList"></div>
   </div>
@@ -1158,7 +1158,7 @@ function renderAll() {
 function renderList() {
     const box = $('bookList');
     const inUse = !!(auth && auth.currentUser && !auth.currentUser.isAnonymous);
-    if (!inUse) { box.innerHTML = '<div class="hint">登入後這裡會列出你的錯題本。</div>'; return; }
+    if (!inUse) { box.innerHTML = '<div class="hint">登入後這裡會列出你的錯題本。<br>請先到<a href="./">小黑貓主頁</a>登入，再回到這一頁。</div>'; return; }
     if (!booksLoaded) { box.innerHTML = '<div class="hint">讀取中…</div>'; return; }
     const list = [...books].sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0));
     if (!list.length) { box.innerHTML = '<div class="hint">還沒有錯題本。做完測驗在結算頁按「排成錯題本」，或按上面「＋ 新的一本」。</div>'; return; }

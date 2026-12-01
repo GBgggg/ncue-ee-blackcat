@@ -108,9 +108,11 @@ html.lobby-on, html.lobby-on body { overflow: hidden !important; }
 .lb-label .lb-off { display: none; }
 @media (pointer: coarse) and (hover: none) {
     .lb-hole.desk-only { cursor: default; }
-    .lb-label.desk-only { cursor: default; filter: saturate(0.15) brightness(0.6); }
-    .lb-label.desk-only .lb-name { animation: none; opacity: 0.5; }
-    .lb-label.desk-only .lb-off { display: block; font: 0.36em/1 var(--lb-mono); letter-spacing: 0.1em; color: #8a8fa3; }
+    /* 只把招牌名字調暗；「用電腦開」不能跟著暗，不然整行融進柏油路看不到（2026-11-30）。
+       底下墊一顆半透明黑色小膠囊讓它讀得到——不用 text-shadow（GB 要求字上不疊任何影子）。 */
+    .lb-label.desk-only { cursor: default; }
+    .lb-label.desk-only .lb-name { animation: none; opacity: 0.5; filter: saturate(0.15) brightness(0.6); }
+    .lb-label.desk-only .lb-off { display: block; font: 0.36em/1 var(--lb-mono); letter-spacing: 0.1em; color: #cbd5e1; background: rgba(0, 0, 0, 0.6); padding: 0.25em 0.5em; border-radius: 999px; width: max-content; margin: 0.3em auto 0; }
 }
 #lobby.picked .lb-hole, #lobby.picked .lb-label { pointer-events: none; }
 .lb-label.chosen .lb-name { animation: lbBlink 0.27s steps(1, end) 3; color: #fff; }
@@ -312,3 +314,33 @@ html.fx-lite #bcCat { animation: none; }
     .lb-slice { display: none; }
     #lobby.fade { opacity: 0; transition: opacity 0.27s cubic-bezier(0.4, 0, 1, 1); }
 }
+
+/* ---- 大廳的登入與設定（2026-12-02）----
+   右上角兩顆小鈕＋沒登入時畫面中間一顆大的「登入」。字是霓虹青、底是半透明黑，跟頂上那行提示同一套。
+   ★ 沒有 text-shadow：GB 不要字有陰影，發光改用外框的 box-shadow。 */
+.lb-acts {
+    position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top));
+    display: flex; gap: 8px; z-index: 3;
+}
+.lb-act {
+    font-family: var(--lb-mono); font-size: 13px; letter-spacing: 0.12em; color: #00f0ff;
+    background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(0, 240, 255, 0.6); border-radius: 999px;
+    padding: 6px 14px; cursor: pointer; box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+.lb-act:hover, .lb-act:focus-visible { background: rgba(0, 240, 255, 0.18); outline: none; }
+.lb-login {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
+    font-family: var(--lb-mono); font-size: 20px; letter-spacing: 0.3em; color: #fff;
+    background: rgba(255, 42, 109, 0.85); border: 2px solid #ff2a6d; border-radius: 16px;
+    padding: 14px 34px; cursor: pointer; box-shadow: 0 0 28px rgba(255, 42, 109, 0.6);
+}
+.lb-login:hover, .lb-login:focus-visible { background: #ff2a6d; outline: none; }
+.lb-login[hidden] { display: none; }
+/* 沒登入：洞看得到但點了只會叫出登入，浮字變暗一點，看得出「現在還不能跳」。 */
+#lobby.lb-locked .lb-label { opacity: 0.45; }
+#lobby.picked .lb-acts, #lobby.picked .lb-login, #lobby.falling .lb-acts { display: none; }
+/* 主站的登入視窗、第一次登入那一頁、吐司要蓋在大廳上面（大廳是 2147483001）。 */
+html.lobby-on #adminModal, html.lobby-on #welcomeModal, html.lobby-on #termsModal { z-index: 2147483005 !important; }
+html.lobby-on #toast, html.lobby-on .toast { z-index: 2147483006 !important; }
+/* 窄螢幕：右上角兩顆鈕會壓到頂上那行提示，往下挪一行。 */
+@media (max-width: 560px) { .lb-acts { top: calc(max(14px, env(safe-area-inset-top)) + 26px); } }

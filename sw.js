@@ -11,7 +11,7 @@
  */
 /* 改了 CORE 就要改版本號，否則 install 時 addAll 的清單不會重跑，
    新加的檔案永遠不會進預快取。 */
-const CACHE = 'blackcat-v211';
+const CACHE = 'blackcat-v215';
 /* ★★ 推播金鑰的快取。下面 activate 那段會刪掉「不是這一版 CACHE」的
    所有快取，**這個一定要排除掉**——洗掉的話，頁面下次訂閱會帶一把新鑰匙
    上去，Worker 認得是舊的那把於是回 403，症狀是
@@ -50,6 +50,9 @@ const CORE = ['./', './index.html', './logomain.jpg', './manifest.json',
                  ★ 即時 3D 的貓（lobby/lobby3d.js、lobby/cat.glb、vendor/three/，合計約 1.4MB）也不進：
                    3D 是加分，離線抓不到時 lobby.js 就留在序列圖貓，不會壞。 */
               './lobby/lobby.js', './lobby/lobby.css',
+              /* ★ 電路小黑貓的麵包板接線圖（2026-11-30，合計約 120KB）。按「麵包板」才用 import() 抓，
+                 但不進 CORE 的話，離線時第一次按就是一行「載入失敗」——電路圖畫得出來、麵包板出不來。 */
+              './bb/bb-core.js', './bb/bb-view.js',
               /* ★ 城市背景（2026-11-25）：主站與彰師電子的 <head> 載它（背景圖層、電梯、牆上的分頁）。
                  不進 CORE 的話離線時分頁列會退回原本的位置——不會壞，但跟線上長得不一樣。
                  ★ 背景圖（lobby/city/*.webp，夜／日 × 電腦／手機約 7MB，每個人只用其中一套約 2MB）**刻意不進**：

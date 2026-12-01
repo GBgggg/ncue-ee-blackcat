@@ -43,7 +43,9 @@ const TUMBLE_C = 0.17;
    坐著的那幾個照序列圖（Blender 裡轉 200°＝往右偏 20°）；走路與跳改成真的側身。 */
 const FACE = { idle: 0, look: 0, groom: 0, lie: 12, liedown: 6, sleep: 12, land: 0, stand: 0, walk: 80, jumpup: 90, jumpdown: 90, hang: 0,
                tilt: 0, wash: 0, scratch: 0, stretch: 70, loafdown: 4, loaf: 6, run: 85, fall: 30, yawn: 0, meerkat: 0,
-               crawl: 82, crouch: 82, pounce: 90, held: 165 };
+               crawl: 82, crouch: 82, pounce: 90, held: 165,
+               /* 2026-11-30：只有 3D 才有的 8 個動作（lobby.js 的 CAT3），角度照 Antigravity 做動作時的建議。 */
+               wave: 0, meow: 0, blep: 0, bat: 0, knead: 65, startle: 85, wiggle: 82, roll: 20 };
 /* 2026-11-26：主頁那隻貓的三個新動作，glb 裡沒有專屬的動作檔，用現成的拼：
    - crawl（匍匐前進）：走路的動作檔慢放，再疊一部分「趴著」的姿勢（POSE 的權重）→ 身體壓低、腳半彎著一步一步往前蹭。
    - crouch（撲之前蹲低、屁股左右扭）：走路停在第一格，疊更多「趴著」，臀部自己左右扭。
@@ -53,7 +55,8 @@ const CLIP = { crawl: 'walk', crouch: 'walk', pounce: 'jumpdown', held: 'hang' }
 const POSE = { crawl: 0.8, crouch: 1.5 };
 /* 坐著的尾巴：哪些動作要擺（權重）、每一節繞貓的垂直軸轉幾弧度、往哪邊（-1＝貓的左邊）。
    值是在測試頁從正上方看調的：-1 搭這組數字，尾巴從屁股往左側平伸、尾端那一勾被抵掉；轉更多會整條塞到身體底下看不到。 */
-const TAILWRAP = { idle: 1, look: 1, groom: 1, wash: 1, scratch: 0.6, tilt: 1, yawn: 1, land: 0.5, loaf: 1, sleep: 1, lie: 0.7 };
+const TAILWRAP = { idle: 1, look: 1, groom: 1, wash: 1, scratch: 0.6, tilt: 1, yawn: 1, land: 0.5, loaf: 1, sleep: 1, lie: 0.7,
+                   wave: 1, meow: 1, blep: 1, bat: 1 };
 const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
@@ -339,7 +342,7 @@ class Cat3D {
             /* 省電：角落那隻安靜坐著（沒在走、沒在跳、游標也沒在動）時改成每秒 30 格。
                大廳裡、或牠在動的時候維持 60 格——遊戲感就是靠這個。 */
             this.odd = !this.odd;
-            const calm = this.el.id === 'bcCat' && !/walk|run|stand|jump|land|liedown|loafdown|stretch|scratch|meerkat|crawl|crouch|pounce|held/.test(s.name) && performance.now() - this.look.t > 3000;
+            const calm = this.el.id === 'bcCat' && !/walk|run|stand|jump|land|liedown|loafdown|stretch|scratch|meerkat|crawl|crouch|pounce|held|knead|startle|wiggle|roll/.test(s.name) && performance.now() - this.look.t > 3000;
             if (calm && this.odd) return;
             this.draw(s, Math.min(this.clock.getDelta(), 0.08));
         };
