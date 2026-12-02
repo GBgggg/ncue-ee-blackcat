@@ -11,13 +11,13 @@
   "lang": "zh-Hant",
   "icons": [
     {
-      "src": "logomain.jpg",
+      "src": "logodoc.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "logomain.jpg",
+      "src": "logodoc.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "maskable"

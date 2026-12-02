@@ -1503,7 +1503,7 @@
             /* ★ 同時要 min-width 與 max-width。只有 min-width 的話，
                手機上內容一長就往右頂出畫面——跟帳號選單那次同一個毛病，
                而且一樣不會出現捲軸，只是有一塊看不到。 */
-            min-width: 232px; max-width: calc(100vw - 2rem);
+            min-width: 268px; max-width: calc(100vw - 2rem);   /* 2026-12-02 232→268：每項前面多了一個 logo */
             border-radius: 14px; overflow: hidden;
             /* ★ 用 --panel 不是 --paper-raised。浮在內容上的東西一定要不透明——
                卡片改成半透明（0.92，為了讓背景那張畫透上來）之後，
@@ -1536,6 +1536,19 @@
            徽章排到名字前面的話那一段會抓到空字串，
            而錯誤訊息會寫成「選單漏了筆記小黑貓」，跟真正的原因差很遠。 */
         .logo-menu-item.has-beta { padding-right: 74px; }
+        /* ★ 產品 logo（2026-12-02 GB：「選單裡切換產品的那幾項也要 logo」）：五個產品各一張，顏色跟大廳的洞一樣。
+           用 ::before 背景圖、靠 data-p 選：產品名仍是 <a> 裡第一段純文字，
+           tests/brand.mjs、logomenu.mjs 用「> 後面到 < 之前」抓名稱，塞一個 <img> 進去會抓不到。 */
+        .logo-menu-item[data-p] { padding-left: 56px; }
+        .logo-menu-item[data-p]::before {
+            content: ''; position: absolute; left: 14px; top: 50%; width: 32px; height: 32px; transform: translateY(-50%);
+            border-radius: 50%; background: #0d1222 center / cover no-repeat;
+        }
+        .logo-menu-item[data-p="cat"]::before { background-image: url(logomain.jpg); }
+        .logo-menu-item[data-p="ncue"]::before { background-image: url(logoncueee.jpg); }
+        .logo-menu-item[data-p="md"]::before { background-image: url(logomd.jpg); }
+        .logo-menu-item[data-p="spice"]::before { background-image: url(logospice.jpg); }
+        .logo-menu-item[data-p="doc"]::before { background-image: url(logodoc.jpg); }
         .beta-tag {
             position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
             padding: 2px 7px; border-radius: 999px;
@@ -8293,10 +8306,30 @@
         const CHANGELOG = [
             {
                 date: '2026-12-02',
+                title: '五個子站換上新 logo',
+                items: [
+                    ['一家人的霓虹黑貓', '小黑貓、彰師電子、錯題本、電路、文書五個地方換成同一隻黑貓的新 logo，各自一個霓虹色：小黑貓黃、彰師電子粉紅、錯題本青、文書橘、電路綠，項圈上的小墜飾也不一樣。'],
+                    ['左上選單也看得到 logo', '按左上角 logo 打開的選單，每個產品前面都有自己那張小 logo，切換之前就看得出要去哪裡。'],
+                    ['分頁的小圖示也跟著分開', '以前錯題本、電路、文書的瀏覽器分頁圖示都是主站那張，現在一眼看得出是哪一個；文書小黑貓「加到主畫面」的圖示也換成自己的。'],
+                ]
+            },
+            {
+                date: '2026-12-02',
+                title: '換了貓咪，大廳、主頁、掉下去的那隻都會跟著換',
+                items: [
+                    ['十隻貓都是 3D 的', '黑貓、白貓、黃貓、橘貓、三花貓、布偶貓、暹羅貓、緬因貓、獵豹、兔猻，每一隻都有自己的毛色和毛長，動作跟黑貓一樣多。'],
+                    ['在設定換貓，畫面上的貓當場換', '大廳那隻、主頁角落那隻、跳進洞裡掉下去的那隻，都是你選的那一隻；換的時候會先把新的載好再換，中間不會空一格。'],
+                    ['手機的貓跟電腦一樣精細', '以前手機的貓毛比較少一點（省電），現在跟電腦一樣。'],
+                    ['等貓的時候轉圈圈', '大廳會等你的貓（3D）載好才出現，等的時候是開站那隻繞著 logo 跑的貓；選了黑貓以外的貓、跳進錯題本、電路、文書時，也會先轉圈等牠到，再一起掉下去。最多等十秒，網路太慢就先進去。'],
+                    ['裝置太舊時的退路', '瀏覽器畫不了 3D（或開了省電、減少動態）的時候，會退回原本的黑貓動畫。'],
+                ]
+            },
+            {
+                date: '2026-12-02',
                 title: '要先登入才能用、貓咪可以換、資料分課程資料夾',
                 items: [
                     ['先登入才能進站', '打開網站會先停在夜街的大廳，沒登入的話洞是鎖住的，畫面中間有一顆「登入」。登入之後才能選一個洞跳下去。錯題本、電路、文書這幾頁沒登入也會被送回大廳。'],
-                    ['大廳多了登入和設定', '大廳右上角有「登入／登出」和「設定」兩顆鈕。按設定會直接打開設定頁。在任何地方登出，都會回到大廳。'],
+                    ['大廳多了登入和設定', '大廳右上角有「登入／登出」和「設定」兩顆鈕。按設定會直接打開設定頁（第一版按下去會掉在主頁，因為那一刻登入還沒跑完；現在會等登入確定再切過去）。在任何地方登出，都會回到大廳。'],
                     ['貓咪可以換了', '設定頁多了「我的貓咪」。一開始每個人都有黑貓，其他貓咪（白貓、橘貓、三花、布偶、暹羅、緬因、獵豹、兔猻……）要由星族發放，拿到之後就可以在這裡切換。'],
                     ['星族頁可以發放貓咪', '原本的「帳號權限管理」改名「星族」：除了指派階位、看使用資料，名冊上每個人底下多一排貓咪，亮的是他已經有的，點一下就發放或收回。'],
                     ['資料先分課程資料夾', '資料頁外面先是一門課一個資料夾，點進去才是那門課的見習生、戰士、族長、巫醫資料，不會再全部混在一起。直接打字搜尋時還是會跨課找。'],
@@ -9805,8 +9838,8 @@
                    而且使用者需要看得出自己在哪一個產品裡。
                    ★ 「在哪裡」2026-09-21 起是**框**（見 .logo-menu-item.is-here），
                      不再是說明後面那五個字。aria-current 留著，那是講給讀螢幕的人聽的。 */
-                ? `<span class="logo-menu-item is-here${BETA.has(k) ?' has-beta' :''}" role="menuitem" aria-current="page">${name}${betaTag(k)}<small>${sub}</small></span>`
-                : `<a class="logo-menu-item${deskOnly ?' desktop-only' :''}${BETA.has(k) ?' has-beta' :''}" href="${href}" role="menuitem">${name}${betaTag(k)}<small>${sub}</small></a>`
+                ? `<span class="logo-menu-item is-here${BETA.has(k) ?' has-beta' :''}" role="menuitem" aria-current="page" data-p="${k}">${name}${betaTag(k)}<small>${sub}</small></span>`
+                : `<a class="logo-menu-item${deskOnly ?' desktop-only' :''}${BETA.has(k) ?' has-beta' :''}" href="${href}" role="menuitem" data-p="${k}">${name}${betaTag(k)}<small>${sub}</small></a>`
             ).join('') +
                 /* ★ 帳號權限管理跟「關於」是同一類：**不佔分頁列的位置**。
                    分頁列是每天都會點的東西，而指派階位是一個月用一次的工具；
@@ -23640,8 +23673,17 @@
            ★ 自動化測試不送（同 lobby.js 的 gateOn），否則每一支開主站的測試都會被丟去大廳。 */
         const LOBBY_URL = (PRODUCT_META[PRODUCT].href || './') + '?lobby';
         const gateOn = (() => { try { if (new URLSearchParams(location.search).has('gate')) return true; } catch (e) {} return !navigator.webdriver; })();
+        let gateIn = false;   // noteGate 確定過「已登入」
+        function lbGotoFlush() {
+            const tab = window.__lbGoto;
+            if (!tab || !gateIn) return;
+            window.__lbGoto = null;
+            switchTab(tab);
+        }
         function noteGate(user) {
             const inn = !!(user && !user.isAnonymous);
+            gateIn = inn;
+            if (inn) lbGotoFlush();
             try { localStorage.setItem('blackcat-authed', inn ? '1' : '0'); } catch (e) {}
             window.dispatchEvent(new CustomEvent('blackcat:auth', { detail: { in: inn } }));
             if (inn || !gateOn || googleHopInFlight) return;
@@ -25567,11 +25609,15 @@
                 openModal('adminModal');
             });
             window.addEventListener('blackcat:logout-request', () => logoutToLobby());
+            /* ★ 大廳的「設定」：那一下常常比登入跑完還早（甚至比這支模組還早），
+                 當下 auth.currentUser 還是 null，直接 switchTab 會被擋掉、只剩大廳收起來 → 掉在主頁。
+                 所以只記下來，等 noteGate 確定已登入時才切（見 lbGotoFlush）。 */
             window.addEventListener('blackcat:goto', (e) => {
                 const tab = e.detail && e.detail.tab;
-                if (tab && (auth.currentUser && !auth.currentUser.isAnonymous)) switchTab(tab);
+                if (tab) { window.__lbGoto = tab; lbGotoFlush(); }
             });
             if (window.__lbWantLogin) { window.__lbWantLogin = false; openModal('adminModal'); }
+            lbGotoFlush();
             /* 走整頁跳轉的 Google 登入，結果要在開站時領一次。
                ★ 不 catch 的話，跳轉回來遇到帳號衝突會變成沒人接的 rejection：
                畫面上是「登入沒成功，也沒有任何訊息」。 */

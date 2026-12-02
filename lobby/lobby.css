@@ -344,3 +344,39 @@ html.lobby-on #adminModal, html.lobby-on #welcomeModal, html.lobby-on #termsModa
 html.lobby-on #toast, html.lobby-on .toast { z-index: 2147483006 !important; }
 /* 窄螢幕：右上角兩顆鈕會壓到頂上那行提示，往下挪一行。 */
 @media (max-width: 560px) { .lb-acts { top: calc(max(14px, env(safe-area-inset-top)) + 26px); } }
+
+/* ---- 等 3D 貓的轉圈畫面（2026-12-02）：主站開站畫面那隻繞著 logo 跑的貓，夜色版 ----
+   蓋在大廳（2147483001）、3D 貓（2147483002）之上，登入視窗（2147483005）之下。 */
+.lbs {
+    position: fixed; inset: 0; z-index: 2147483004;
+    display: flex; align-items: center; justify-content: center;
+    background: #07060c; transition: opacity 0.35s ease-in;
+}
+.lbs.out { opacity: 0; pointer-events: none; }
+html.lb-wait #lobby { visibility: hidden; }
+.lbs-stage { position: relative; width: min(326px, 84vw); height: min(326px, 84vw); }
+.lbs-logo {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 79.75%; height: 79.75%; border-radius: 50%; object-fit: cover;
+    box-shadow: 0 0 0 2px #00f0ff, 0 0 36px rgba(0, 240, 255, 0.35);
+}
+.lbs-orbit { position: absolute; inset: 0; animation: lbsSpin 4.26s linear infinite; line-height: 0; }
+@keyframes lbsSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.lbs-svg { color: #0f0d16; overflow: visible; position: absolute; inset: 0; width: 100%; height: 100%; }
+.lbs-cat { fill: currentColor; stroke: rgba(255, 228, 198, 0.92); stroke-width: 1.2; stroke-linejoin: round; }
+.lbs-cat .lbs-cf { opacity: 0; animation: lbsFrames 0.417s steps(1, end) infinite; }
+.lbs-cat .lbs-cf:nth-child(1) { animation-delay: 0s; }
+.lbs-cat .lbs-cf:nth-child(2) { animation-delay: 0.042s; }
+.lbs-cat .lbs-cf:nth-child(3) { animation-delay: 0.083s; }
+.lbs-cat .lbs-cf:nth-child(4) { animation-delay: 0.125s; }
+.lbs-cat .lbs-cf:nth-child(5) { animation-delay: 0.167s; }
+.lbs-cat .lbs-cf:nth-child(6) { animation-delay: 0.208s; }
+.lbs-cat .lbs-cf:nth-child(7) { animation-delay: 0.25s; }
+.lbs-cat .lbs-cf:nth-child(8) { animation-delay: 0.292s; }
+.lbs-cat .lbs-cf:nth-child(9) { animation-delay: 0.333s; }
+.lbs-cat .lbs-cf:nth-child(10) { animation-delay: 0.375s; }
+@keyframes lbsFrames { 0% { opacity: 1; } 10% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .lbs-orbit, .lbs-cat .lbs-cf { animation: none !important; }
+    .lbs-cat .lbs-cf:nth-child(1) { opacity: 1; }
+}

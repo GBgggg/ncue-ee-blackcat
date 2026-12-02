@@ -12,7 +12,7 @@
      為什麼這樣做見 lobby/lobby.js 檔頭，tests/lobby.mjs 比對五頁。 -->
 <link rel="stylesheet" href="lobby/lobby.css">
 <script src="lobby/lobby.js" data-page="md"></script>
-<link rel="icon" href="logomain.jpg">
+<link rel="icon" href="logomd.jpg">
 <meta name="description" content="錯題本小黑貓：測驗答錯的題目自動排成筆記紙，可以拖、可以調留白，匯出到 GoodNotes 之後題目還能搬。只有你自己看得到。">
 
 <!-- ★ CSP：第二層防線。這一頁的第一層是「每一個字都跳脫」（題目文字全部走 escapeHTML，
@@ -168,7 +168,7 @@ html.dark .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.5)}
           transition:transform var(--dur-base) var(--ease)}
 #logoBtn[aria-expanded="true"] #logoChev{transform:rotate(180deg);opacity:1}
 #logoMenu{position:absolute;left:0;top:100%;margin-top:8px;z-index:80;
-          min-width:232px;border-radius:14px;overflow:hidden;background:var(--paper-raised);
+          min-width:268px;border-radius:14px;overflow:hidden;background:var(--paper-raised);
           border:1px solid var(--rule);box-shadow:0 10px 28px rgba(26,24,21,.22)}
 #logoMenu.hidden{display:none}
 .logo-menu-item{position:relative;
@@ -187,6 +187,14 @@ html.dark .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.5)}
 /* beta 徽章：絕對定位貼右緣，不排進 flex 流（直接塞進 flex-column 會自成一列）。
    四個檔案（publicnew／ncue／blackcatmd／blackcatspice）要一致。 */
 .logo-menu-item.has-beta{padding-right:74px}
+/* 產品 logo（2026-12-02）：跟主站同一套（::before＋data-p），理由見 publicnew.html 的 .logo-menu-item[data-p]。 */
+.logo-menu-item[data-p]{padding-left:56px}
+.logo-menu-item[data-p]::before{content:'';position:absolute;left:14px;top:50%;width:32px;height:32px;transform:translateY(-50%);border-radius:50%;background:#0d1222 center/cover no-repeat}
+.logo-menu-item[data-p="cat"]::before{background-image:url(logomain.jpg)}
+.logo-menu-item[data-p="ncue"]::before{background-image:url(logoncueee.jpg)}
+.logo-menu-item[data-p="md"]::before{background-image:url(logomd.jpg)}
+.logo-menu-item[data-p="spice"]::before{background-image:url(logospice.jpg)}
+.logo-menu-item[data-p="doc"]::before{background-image:url(logodoc.jpg)}
 .beta-tag{position:absolute;right:15px;top:50%;transform:translateY(-50%);
           padding:2px 7px;border-radius:999px;
           font-size:11.5px;font-weight:900;letter-spacing:.08em;line-height:1.4;
@@ -444,17 +452,17 @@ html.dark .sheet{box-shadow:0 1px 3px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4)}
     <div id="logoWrap">
       <div id="logoBtn" role="button" tabindex="0"
            aria-haspopup="true" aria-expanded="false" aria-controls="logoMenu">
-        <img src="logomain.jpg" alt="">
+        <img src="logomd.jpg" alt="">
         <div class="htitle">錯題本小黑貓<small>BLACKCAT NOTEBOOK</small></div>
         <span id="logoChev" aria-hidden="true">&#9662;</span>
       </div>
       <div id="logoMenu" class="hidden" role="menu" aria-labelledby="logoBtn">
-        <a class="logo-menu-item" href="./" role="menuitem">小黑貓<small>主頁、學習、理財</small></a>
-        <a class="logo-menu-item" href="ncue.html" role="menuitem">彰師電子小黑貓<small>課程評價、教材、消息</small></a>
-        <span class="logo-menu-item is-here has-beta" role="menuitem" aria-current="page">
+        <a class="logo-menu-item" href="./" role="menuitem" data-p="cat">小黑貓<small>主頁、學習、理財</small></a>
+        <a class="logo-menu-item" href="ncue.html" role="menuitem" data-p="ncue">彰師電子小黑貓<small>課程評價、教材、消息</small></a>
+        <span class="logo-menu-item is-here has-beta" role="menuitem" aria-current="page" data-p="md">
           錯題本小黑貓<span class="beta-tag">beta</span><small>答錯的題目排成筆記</small></span>
-        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，用電腦開</small></a>
-        <a class="logo-menu-item has-beta" href="blackcatdoc.html" role="menuitem">文書小黑貓<span class="beta-tag">beta</span><small>開 Word 檔、寫報告，用電腦開</small></a>
+        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem" data-p="spice">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，用電腦開</small></a>
+        <a class="logo-menu-item has-beta" href="blackcatdoc.html" role="menuitem" data-p="doc">文書小黑貓<span class="beta-tag">beta</span><small>開 Word 檔、寫報告，用電腦開</small></a>
       </div>
     </div>
     <div class="hbar-right">

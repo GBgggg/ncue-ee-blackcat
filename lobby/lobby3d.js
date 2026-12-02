@@ -22,7 +22,9 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 
 /* 毛的層數：手機少一點（每一層都是整隻貓再畫一次）。 */
-const SHELLS = matchMedia('(pointer: coarse)').matches ? 10 : 16;
+/* ★ 2026-12-02 GB：手機的貓也要跟電腦一樣精細（原本手機 10 層）。代價是手機多畫六層毛，
+     舊手機可能掉幀；要退回去改這一行就好。 */
+const SHELLS = 16;
 const FUR_LEN = 0.007;            // 公尺（2026-10-16 從 19mm 剪成 11.5mm；2026-11-26 再剪成 7mm，理由見 furMaterial 裡「毛邊」那段）
 const FRAME_M = 0.8;              // 序列圖一格代表 0.8m 見方
 const GROUND = 0.025;             // 序列圖裡地面在格子底往上 2.5% 的地方（Blender 的 CatCam 量的）
@@ -61,13 +63,15 @@ const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
 
-function furMaterial(skinned, h) {
+function furMaterial(skinned, h, baseMap, furLen) {
     /* 鏡面反射壓低（specularIntensity）：毛層從側面看全是「掠射角」，標準材質在那裡反光接近 100%，
-       背後的粉紅燈會把趴著的貓整片背照成紅的。 */
-    const m = new THREE.MeshPhysicalMaterial({ color: 0x0d0c10, roughness: 0.8, metalness: 0, specularIntensity: 0.15 });
+       背後的粉紅燈會把趴著的貓整片背照成紅的。
+       ★ 2026-12-02 十種貓：有毛皮貼圖（baseMap）的用貼圖，黑貓（cat.glb 沒有貼圖）維持原本的近黑色；
+         毛長每隻不同，寫在模型的 CatRig.extras.furLen（Antigravity 的 lobby3d_patch.md），沒有就用 FUR_LEN。 */
+    const m = new THREE.MeshPhysicalMaterial({ color: baseMap ? 0xffffff : 0x0d0c10, map: baseMap || null, roughness: 0.8, metalness: 0, specularIntensity: 0.15 });
     m.onBeforeCompile = (sh) => {
         sh.uniforms.uH = { value: h };
-        sh.uniforms.uLen = { value: FUR_LEN };
+        sh.uniforms.uLen = { value: furLen || FUR_LEN };
         sh.uniforms.uPink = { value: PINK };
         sh.uniforms.uCyan = { value: CYAN };
         sh.uniforms.uRim = RIM;
@@ -76,7 +80,7 @@ function furMaterial(skinned, h) {
             .replace('#include <common>', `#include <common>
                 attribute vec4 color;
                 uniform float uH; uniform float uLen;
-                varying vec3 vRest; varying float vL; varying vec3 vHair;`)
+                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV;`)
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
                 {
                     // 頂點顏色存的是 Blender 座標（Z 朝上）的梳毛方向，換成 glTF 的 Y 朝上
@@ -90,16 +94,22 @@ function furMaterial(skinned, h) {
                     vRest = position; vL = color.a;
                     // 這一層的毛往哪裡長（上面那條位移對 uH 微分），轉到鏡頭座標給光澤用
                     vHair = normalMatrix * (normalize(objectNormal) * 0.8 + comb * (0.25 + 2.0 * uH));
+                    // 這裡的法線跟視線差多少（輪廓上趨近 0），給片段著色器丟掉輪廓外層用
+                    vNV = abs(normalize((modelViewMatrix * vec4(objectNormal, 0.0)).xyz).z);
                 }`);
         sh.fragmentShader = sh.fragmentShader
             .replace('#include <common>', `#include <common>
                 uniform vec3 uPink; uniform vec3 uCyan; uniform float uH; uniform float uRim; uniform float uSheen;
-                varying vec3 vRest; varying float vL; varying vec3 vHair;
+                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV;
                 float furR = 0.5;   // 這一根毛的亂數（光澤用它讓每根毛亮的位置差一點，才是一絲一絲的，不是一整片塑膠反光）
                 float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
             .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
                 if (uH > 0.0) {
                     if (vL < 0.02) discard;                       // 內耳之類不長毛的地方
+                    /* ★ 輪廓上的外層直接丟掉（2026-12-02，十種貓）：長毛品種（緬因、布偶、兔猻）的毛長到 14mm，
+                         側面輪廓上一層層殼會疊成看得出來的階梯直紋。越接近輪廓（vNV→0）只留越內層的毛。
+                         一樣是硬切不用半透明（理由見下面 cov 那段）。 */
+                    if (uH > mix(0.3, 1.0, smoothstep(0.12, 0.5, vNV))) discard;
                     // 一根毛＝一個小格子；越外層留下來的毛越少、越細
                     /* ★ 毛邊（2026-11-26 GB：「黑貓身上毛邊」）。以前一根毛的格子是 1.9mm，貓在手機上一公尺才一兩百 px，
                          一根毛比一個像素還細；外層又只留零星幾根，畫出來是一圈亂跳的雜點、整隻貓像沾了灰，輪廓毛毛躁躁。
@@ -148,7 +158,7 @@ function furMaterial(skinned, h) {
                 #endif
                 #include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => 'catfur' + (skinned ? 's' : 'm') + (h > 0 ? 'h' : 'b');
+    m.customProgramCacheKey = () => 'catfur' + (skinned ? 's' : 'm') + (baseMap ? 't' : 'k') + (h > 0 ? 'h' : 'b');
     return m;
 }
 
@@ -229,7 +239,7 @@ class Cat3D {
         this.onPointer = (e) => { this.look.x = e.clientX; this.look.y = e.clientY; this.look.t = performance.now(); };
         window.addEventListener('pointermove', this.onPointer, { passive: true });
         window.addEventListener('pointerdown', this.onPointer, { passive: true });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.el) this.loop(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.el && !this.dead) this.loop(); });
         r.compile(this.scene, this.camera);
     }
 
@@ -240,10 +250,13 @@ class Cat3D {
             // 耳朵有內側（W_EarInner，不長毛）與外側（W_Skin）兩塊；只有外側長毛
             else if (o.isMesh && o.material && o.material.name === 'W_Skin' && o.geometry.attributes.color && /Ear/.test(o.name + (o.parent && o.parent.name))) ears.push(o);
         });
+        const rig = root.getObjectByName('CatRig');
+        const furLen = (rig && rig.userData && rig.userData.furLen) || FUR_LEN;
         for (const b of bodies) {
-            b.material = furMaterial(true, 0);
+            const map = (b.material && b.material.map) || null;
+            b.material = furMaterial(true, 0, map, furLen);
             for (let i = 1; i <= SHELLS; i++) {
-                const s = new THREE.SkinnedMesh(b.geometry, furMaterial(true, i / SHELLS));
+                const s = new THREE.SkinnedMesh(b.geometry, furMaterial(true, i / SHELLS, map, furLen));
                 s.name = b.name + '_fur' + i;
                 s.bind(b.skeleton, b.bindMatrix); s.frustumCulled = false; s.renderOrder = i;
                 s.position.copy(b.position); s.quaternion.copy(b.quaternion); s.scale.copy(b.scale);
@@ -251,9 +264,10 @@ class Cat3D {
             }
         }
         for (const e of ears) {
-            e.material = furMaterial(false, 0);
+            const map = (e.material && e.material.map) || null;
+            e.material = furMaterial(false, 0, map, furLen);
             for (let i = 1; i <= SHELLS / 2; i++) {
-                const s = new THREE.Mesh(e.geometry, furMaterial(false, i / (SHELLS / 2)));
+                const s = new THREE.Mesh(e.geometry, furMaterial(false, i / (SHELLS / 2), map, furLen));
                 s.frustumCulled = false; s.renderOrder = i; e.add(s);
             }
         }
@@ -274,6 +288,22 @@ class Cat3D {
         if (this.el) this.el.classList.remove('is3d');
         this.el = null;
         if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
+    }
+
+    /* 換貓（2026-12-02）：舊的那隻要整個收掉——每隻貓有自己的 WebGL 畫布，
+       不收的話換幾次就會撞到瀏覽器的 WebGL 上限（Chrome 大約 16 個），最舊的那個會被強制關掉。 */
+    destroy() {
+        this.detach();
+        this.dead = true;
+        window.removeEventListener('pointermove', this.onPointer);
+        window.removeEventListener('pointerdown', this.onPointer);
+        this.scene.traverse((o) => {
+            if (o.geometry) o.geometry.dispose();
+            const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+            for (const m of ms) { if (m.map) m.map.dispose(); m.dispose(); }
+        });
+        this.renderer.dispose();
+        try { this.renderer.forceContextLoss(); } catch (e) {}
     }
 
     play(name, once, reverse, spd) {
@@ -581,7 +611,14 @@ class Cat3D {
     }
 }
 
-async function init() {
+/* 十種貓（2026-12-02）：黑貓是 lobby/cat.glb，其他九隻在 lobby/cats/cat_<id>.glb。
+   ★ 這張白名單跟主站的 CAT_KINDS、規則的 catIds() 是同一張（tests/cats.mjs 比對）；
+     id 不在表上就當黑貓，不拿 localStorage 裡的字串去拼網址。 */
+const CAT_FILES = ['white', 'yellow', 'orange', 'calico', 'ragdoll', 'siamese', 'mainecoon', 'cheetah', 'pallas'];
+function catUrl(id) {
+    return new URL(CAT_FILES.includes(id) ? `cats/cat_${id}.glb` : 'cat.glb', import.meta.url).href;
+}
+async function init(cat) {
     const probe = document.createElement('canvas').getContext('webgl2');
     if (!probe) throw new Error('no webgl2');
     const loader = new GLTFLoader();
@@ -589,9 +626,11 @@ async function init() {
          但主站的 CSP connect-src 沒有 blob:（img-src 有）→ 貼圖載不到、眼睛一片白。
          換成用 <img> 載的 TextureLoader，走 img-src，不用為這個放寬 CSP。 */
     loader.register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'blackcat_img_texture' }; });
-    const gltf = await loader.loadAsync(new URL('cat.glb', import.meta.url).href);
-    return new Cat3D(gltf);
+    const gltf = await loader.loadAsync(catUrl(cat));
+    const c = new Cat3D(gltf);
+    c.kind = CAT_FILES.includes(cat) ? cat : 'black';
+    return c;
 }
 
-window.__blackcat3d = { init, RIM };
+window.__blackcat3d = { init, RIM, CAT_FILES };
 window.dispatchEvent(new Event('blackcat:3d'));

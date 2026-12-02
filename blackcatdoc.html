@@ -11,7 +11,7 @@
      為什麼這樣做見 lobby/lobby.js 檔頭，tests/lobby.mjs 比對五頁。 -->
 <link rel="stylesheet" href="lobby/lobby.css">
 <script src="lobby/lobby.js" data-page="doc"></script>
-<link rel="icon" href="logomain.jpg">
+<link rel="icon" href="logodoc.jpg">
 <!-- 裝成 App（2026-10-14）：自己的 manifest，跟主站的 manifest.json 分開（不同的 id、start_url），
      裝起來是獨立的「文書小黑貓」視窗，打開就沒有瀏覽器的分頁列和網址列。 -->
 <link rel="manifest" href="blackcatdoc.webmanifest">
@@ -107,7 +107,7 @@ header{flex:none;background:var(--paper-raised);padding:env(safe-area-inset-top,
           transition:transform var(--dur-base) var(--ease)}
 #logoBtn[aria-expanded="true"] #logoChev{transform:rotate(180deg);opacity:1}
 #logoMenu{position:absolute;left:0;top:100%;margin-top:8px;z-index:80;
-          min-width:232px;border-radius:14px;overflow:hidden;background:var(--paper-raised);
+          min-width:268px;border-radius:14px;overflow:hidden;background:var(--paper-raised);
           border:1px solid var(--rule);box-shadow:0 10px 28px rgba(26,24,21,.22)}
 #logoMenu.hidden{display:none}
 .logo-menu-item{position:relative;
@@ -122,6 +122,14 @@ header{flex:none;background:var(--paper-raised);padding:env(safe-area-inset-top,
                         outline-offset:-2px;border-radius:10px}
 .logo-menu-item.is-here:hover{background:transparent}
 .logo-menu-item.has-beta{padding-right:74px}
+/* 產品 logo（2026-12-02）：跟主站同一套（::before＋data-p），理由見 publicnew.html 的 .logo-menu-item[data-p]。 */
+.logo-menu-item[data-p]{padding-left:56px}
+.logo-menu-item[data-p]::before{content:'';position:absolute;left:14px;top:50%;width:32px;height:32px;transform:translateY(-50%);border-radius:50%;background:#0d1222 center/cover no-repeat}
+.logo-menu-item[data-p="cat"]::before{background-image:url(logomain.jpg)}
+.logo-menu-item[data-p="ncue"]::before{background-image:url(logoncueee.jpg)}
+.logo-menu-item[data-p="md"]::before{background-image:url(logomd.jpg)}
+.logo-menu-item[data-p="spice"]::before{background-image:url(logospice.jpg)}
+.logo-menu-item[data-p="doc"]::before{background-image:url(logodoc.jpg)}
 .beta-tag{position:absolute;right:15px;top:50%;transform:translateY(-50%);
           padding:2px 7px;border-radius:999px;
           font-size:11.5px;font-weight:900;letter-spacing:.08em;line-height:1.4;
@@ -176,7 +184,7 @@ body.doc-focus header{display:none}
      觸控裝置上打中文和點小按鈕都撐不住，與其做一個難用的版本不如講清楚。 -->
 <div id="gate" hidden>
   <div class="gate-card">
-    <img src="logomain.jpg" alt="">
+    <img src="logodoc.jpg" alt="">
     <h1>文書小黑貓需要電腦</h1>
     <p>它是一套完整的文書編輯器，工具列、選字、拖曳圖片都是給滑鼠和鍵盤設計的。
        手機上點不準，也放不下整排工具。</p>
@@ -192,16 +200,16 @@ body.doc-focus header{display:none}
     <div id="logoWrap">
       <div id="logoBtn" role="button" tabindex="0"
            aria-haspopup="true" aria-expanded="false" aria-controls="logoMenu">
-        <img src="logomain.jpg" alt="">
+        <img src="logodoc.jpg" alt="">
         <div class="htitle">文書小黑貓<small>BLACKCAT DOCS</small></div>
         <span id="logoChev" aria-hidden="true">&#9662;</span>
       </div>
       <div id="logoMenu" class="hidden" role="menu" aria-labelledby="logoBtn">
-        <a class="logo-menu-item" href="./" role="menuitem">小黑貓<small>主頁、學習、理財</small></a>
-        <a class="logo-menu-item" href="ncue.html" role="menuitem">彰師電子小黑貓<small>課程評價、教材、消息</small></a>
-        <a class="logo-menu-item has-beta" href="blackcatmd.html" role="menuitem">錯題本小黑貓<span class="beta-tag">beta</span><small>答錯的題目排成筆記</small></a>
-        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，用電腦開</small></a>
-        <span class="logo-menu-item is-here has-beta" role="menuitem" aria-current="page">
+        <a class="logo-menu-item" href="./" role="menuitem" data-p="cat">小黑貓<small>主頁、學習、理財</small></a>
+        <a class="logo-menu-item" href="ncue.html" role="menuitem" data-p="ncue">彰師電子小黑貓<small>課程評價、教材、消息</small></a>
+        <a class="logo-menu-item has-beta" href="blackcatmd.html" role="menuitem" data-p="md">錯題本小黑貓<span class="beta-tag">beta</span><small>答錯的題目排成筆記</small></a>
+        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem" data-p="spice">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，用電腦開</small></a>
+        <span class="logo-menu-item is-here has-beta" role="menuitem" aria-current="page" data-p="doc">
           文書小黑貓<span class="beta-tag">beta</span><small>開 Word 檔、寫報告，用電腦開</small></span>
       </div>
     </div>

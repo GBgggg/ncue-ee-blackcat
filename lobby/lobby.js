@@ -175,22 +175,84 @@
         if (!C3) return;
         if (e) C3.follow(e, z); else C3.detach();
     }
+    /* 現在用哪一隻（2026-12-02）：主站在設定裡換了會寫 localStorage 的 blackcat-cat，並發 blackcat:cat。
+       ★ 序列圖只有黑貓：3D 載不起來（沒有 WebGL2、省電、減少動態）時，不管選哪隻都畫黑貓。 */
+    function curCat() { try { return localStorage.getItem('blackcat-cat') || 'black'; } catch (e) { return 'black'; } }
     function load3d() {
-        if (c3started || !HOMES[PAGE] || reduce || H.classList.contains('fx-lite')) return;
+        /* 錯題本、電路、文書三頁原本不載 3D（見上面）。但選了別隻貓的人，
+           掉進那幾頁的那一下要是黑色序列圖就穿幫了（GB：「掉落的那一隻也要換」），所以那時候也載。 */
+        var here = HOMES[PAGE] || (mode === 'arrive' && curCat() !== 'black');
+        if (c3started) return;
+        if (!here || reduce || H.classList.contains('fx-lite')) { c3settle(); return; }
         c3started = true;
         try {
             var sc = D.createElement('script');
-            if (!('noModule' in sc)) return;   // 不認得 module 的瀏覽器
+            if (!('noModule' in sc)) { c3settle(); return; }   // 不認得 module 的瀏覽器
             W.addEventListener('blackcat:3d', function () {
-                W.__blackcat3d.init().then(function (c) {
+                W.__blackcat3d.init(curCat()).then(function (c) {
                     C3 = c;
                     if (c3want && c3want.e.isConnected && !H.classList.contains('fx-lite')) C3.follow(c3want.e, c3want.z);
-                }, function () { /* 沒有 WebGL2、檔案抓不到：留在序列圖 */ });
+                    c3settle();
+                }, function () { c3settle(); /* 沒有 WebGL2、檔案抓不到：留在序列圖 */ });
             }, { once: true });
+            sc.onerror = function () { c3settle(); };
             sc.type = 'module';
             sc.src = DIR + 'lobby3d.js';
             D.head.appendChild(sc);
-        } catch (e) { /* 3D 是加分，出任何事都不能拖垮大廳 */ }
+        } catch (e) { c3settle(); /* 3D 是加分，出任何事都不能拖垮大廳 */ }
+    }
+
+    /* 在設定裡換貓：已經有 3D 貓的話，載好新的那隻再把舊的收掉（中間不會空一格）。
+       ★ 連按好幾隻時只認最後一隻：載回來的不是現在要的就直接丟掉。 */
+    W.addEventListener('blackcat:cat', function () {
+        if (!C3 || !W.__blackcat3d) return;
+        var want = curCat();
+        if (C3.kind === want || (!C3.kind && want === 'black')) return;
+        W.__blackcat3d.init(want).then(function (c) {
+            if (curCat() !== want || !C3) { c.destroy(); return; }
+            var old = C3; C3 = c;
+            old.destroy();
+            if (c3want && c3want.e.isConnected && !H.classList.contains('fx-lite')) C3.follow(c3want.e, c3want.z);
+        }, function () {});
+    });
+
+    /* ---- 等 3D 貓的時候：貓咪繞著 logo 跑（2026-12-02，GB 第 5、6 點）----
+       大廳要等選到的那隻 3D 貓載好才出現（不然前一兩秒是黑貓序列圖，再「變身」成別隻）；
+       下墜進錯題本／電路／文書、而且選的不是黑貓時，也先等 3D 貓再開始掉。等的這段用這個轉圈畫面。
+       ★ 貓的剪影跟主站開站畫面（#splash）是同一組路徑（從影片描出來的十格，見 publicnew.html 那段長註解），
+         tests/cats.mjs 比對兩邊一字不差。類別名換成 lbs-*：主站同一頁就有 #splash，不能共用 .cat／.cf。
+       ★ 最多等 SPIN_MAX：3D 抓不到也不能讓人卡在轉圈畫面。 */
+    var SPIN_MAX = 10000;
+    var SPIN_SVG = '<svg class="lbs-svg" viewBox="0 0 326 326" width="326" height="326" aria-hidden="true"> <g class="lbs-cat"> <path class="lbs-cf" d="M199.1 35.8L198.9 34.2L195.4 32.2L190 26.6L189.3 24.9L189.8 24.2L194.6 25.8L196.9 24.9L198.2 23.5L198.3 19L196.6 15.2L196.7 12.6L196.1 11.8L194.8 11.2L192.8 11.5L190.1 12.8L186.9 13L180.4 11.8L177.1 12.8L153.2 9.5L150.5 9.8L148.5 9.1L141.7 9.8L139.2 10.4L132 15.4L126.8 18.2L123.8 21.1L124.5 23.7L125.8 24.1L134.6 20.5L139.8 17.2L142 16.4L140.8 19.4L138 21.8L135.4 22.9L130.4 29.6L130.1 31.5L130.9 33L132.6 33.3L134.5 32.4L133.8 34.7L134.1 35.6L137.5 34.8L139.6 32.2L141.7 30.5L144.6 29.5L151.1 25.7L153.5 25L156.2 24.8L164.6 25.8L171.5 27.6L175.1 28L176.7 30.5L177.7 31.1L181 31.4L181.2 29.5L181.6 29.1L184.9 31.5L194 36.7L197.8 37.7L198.5 37.4Z"/> <path class="lbs-cf" d="M124 19.7L124.6 21.8L125.8 22.3L130.9 20.9L143.3 15.3L142.9 18.1L138.1 20.5L136 24.8L133.8 27.6L133.6 28.9L134.9 30.2L134.6 31.8L135 32.3L138.8 31.5L142.2 28.3L149.1 27.3L154.6 24.8L156.9 24.4L163.3 25L166.9 26.1L168.3 26.9L169.4 29.2L172.8 29.4L174.8 28.4L177.3 28.7L182.8 31.2L186.7 31.9L187 30.9L186.2 28L187.3 25L188.2 24.8L195.3 26L197.4 24.9L198.1 22.3L197.5 18.7L196.4 16.9L195.8 17L195.2 16.2L195 13L193.6 12L191.6 12.1L188.5 13.6L185.8 13.8L182 12.4L179.7 12.2L176.7 12.7L166.9 10.2L161.7 9.7L153.4 8L139.9 9.6L132.2 14.2L126.8 16.9L124.5 18.6Z"/> <path class="lbs-cf" d="M123.5 17.8L124 20L124.8 20.8L130.1 20.4L134.7 19.3L144.5 14.9L144.9 17.7L142.4 17.7L141.1 18.9L140.8 24.1L138.4 28L139 30.3L140.3 30.8L144.4 30.2L146.1 26L153.8 25.2L158.5 22.5L161.1 22.9L161.8 24.2L164.1 24.5L165.5 25.4L163.8 28.9L161.9 31.5L161.6 32.4L162.1 32.7L166.1 32.4L171.1 27.5L172.4 26.8L173.6 27.4L176.6 31.8L180.2 32.4L179.9 28.4L184.1 24.8L187.2 24.3L194.2 25.7L196.5 24.6L197.2 22.5L196.7 18.4L195.6 16.5L194.9 16.5L194.2 15.5L194.1 12.7L193.1 11.7L190.9 11.6L187.9 13.1L184.6 13.4L180.3 11.9L176 11.7L167.3 8.5L161.4 7.8L158.7 6.9L146.2 7.8L140.5 10L133.6 13.6L125.9 15.8L124.1 16.9Z"/> <path class="lbs-cf" d="M123.1 16.7L123.4 18.6L124.2 19.4L132.3 20.4L137.2 19.5L146 15.4L147.7 19.1L145.8 20.1L145.5 21.5L147.4 26.8L148.6 28.4L152.5 28.1L153 24.4L159.4 21.5L159.9 21.7L160.1 23.4L163 23.1L165.4 24.1L165.6 25L164.4 27.8L161.5 28.7L160.3 29.8L160.4 31.8L161.8 32.7L166.2 32.6L168.3 30.4L171.1 30.3L174.4 26.3L179 25.8L185.1 22.6L193.9 23.7L195.5 22.7L196.1 20.4L195.6 16.9L194.5 14.8L193.8 15L193.1 14L193 11.2L192 10.2L189.7 10.1L186.1 11.8L181.3 11.8L175.6 10.3L172.4 8L164.1 5.4L158.3 5.5L155.7 6.2L152.6 5.8L150.8 7.1L146.3 8.7L135.7 13.8L131.6 15L125.7 15L123.6 15.8Z"/> <path class="lbs-cf" d="M122.9 16.7L123.3 18.6L124 19.4L133 21.5L139.2 20L146.9 16.4L148.8 19.1L151.9 21.5L152.2 23.3L151 25.6L151.8 27.3L158.7 31.1L165 31.4L166.7 30.5L171.9 29.8L172.9 28.4L173.8 24.4L179.3 24.8L182.8 22.3L185.7 21.1L191.9 22.3L193.2 22.2L194.9 21.2L195.6 18.6L195.1 15.4L193.2 12.6L193.1 9.8L192.4 8.9L189.7 8.7L186.3 10.4L180 10.9L175.5 9.6L173.4 7.2L166.8 4.4L155.5 4.7L151.4 6.5L144.1 11L136.4 15L132 16.1L127.3 15.2L125.1 15.2L123.4 15.8Z"/> <path class="lbs-cf" d="M123.2 18.1L123.5 19.5L124.4 20.4L129.2 22.3L133.8 23.1L138.7 22.2L147.3 17.9L149.8 20.9L154.7 23.8L156.9 29L158.7 29.7L163.7 32.8L167.2 33L170.4 30.3L171.6 28.4L172.8 29.8L176 30.1L177.1 29.8L178.4 28.3L178.6 25.4L180.7 24.7L185.5 20.5L192.3 21.4L194.2 20.8L195 19.9L195.5 17.4L195 14.2L193.1 11.3L193.3 8.7L192.3 7.7L190 7.7L186.6 9.3L179.1 10.4L175.5 9.4L172.2 6.6L167.1 4.5L157.9 4.6L152.2 7L147.1 10.9L136.4 16.9L131.9 17.6L126.9 16.2L125 16.2L123.7 16.7Z"/> <path class="lbs-cf" d="M195.9 17.6L195.2 14.1L193.9 12L193.2 12.8L192.6 12.1L192.3 9L191.2 8L188.9 7.9L185.9 9.5L179.1 10.7L175.5 10L172.6 8L167 5.8L158.8 5.8L150.9 8.8L147.8 11.6L142.6 15.1L137.1 18.1L132 18.9L127.4 17.4L125.1 17.3L123.8 17.8L123.3 18.9L124.2 21.3L128.9 23.5L133.3 24.5L138.9 23.5L146.9 19.6L149.4 22.8L153.3 25.4L153.4 31L154.2 32.1L155.3 32.5L158.6 32.2L158.1 30.8L159.3 28.2L160.4 29.6L162.6 30.9L167.9 31.1L167.8 30.6L165.5 28.5L165.1 25.6L165.6 24.3L168.4 24.9L168.7 22.3L169.3 21.8L170.3 22.3L171 23.8L171.1 26.6L172.3 28.2L171.3 29.1L171.9 30.2L176.2 30.4L177.2 29.2L178.3 26.3L180.9 28.7L184.6 29.4L184.9 27.7L183.3 23.9L184.5 21.9L186.5 20.5L192.7 21.6L194.3 21.2L195.4 20.1Z"/> <path class="lbs-cf" d="M196.9 18.3L196.2 14.7L195 12.8L194.2 13.3L193.5 12.5L193.3 9.5L191.8 8.4L189.8 8.5L186.5 10.1L181.4 10.8L179.6 10.4L175.1 10.6L166.2 8L161.7 7.9L155.8 8.6L151 10.2L141.6 16.6L136.5 19.2L131.6 20.1L127.4 18.7L125.1 18.5L123.7 19L123.1 20.1L123.6 22L124.3 22.8L128.6 24.8L133 25.7L138.8 24.6L145.6 21.4L147 24.9L146.3 26.6L144.5 28.6L144.3 29.7L144.7 31.1L145.8 31.9L149.8 31.4L155.1 28.4L157.2 29.6L160.8 29.5L163.1 24.3L164.1 23.9L173.1 25.4L179 28.9L179.9 30.2L183 30.7L184.3 29.8L187.1 31.5L190.7 32.3L191.2 32L191.2 31.1L189.7 27.7L188.6 26.4L185.6 24.2L185.4 23.1L186.6 21.5L187.5 21.1L190 21.6L192.3 22.7L195.5 21.8L196.5 20.6Z"/> <path class="lbs-cf" d="M197.7 17.3L196.2 13.8L195.8 13.6L195.3 14.4L194.5 13.4L194.3 10.3L192.8 9.4L191 9.5L187.4 11.1L179.3 11L176.6 11.6L165.8 10.1L156.4 9.9L151.8 10.5L146.2 12.7L134.2 19.2L131.3 19.9L124.5 19.8L123.4 20.6L123 21.9L123.5 23.4L124.4 24.1L128.5 25.2L132.3 25.4L136 24.7L142.2 22.2L141.7 23.6L138 27.2L138.6 31.4L139.2 32.2L145 31.1L148.9 29.5L148.5 31.9L152 31.6L159.5 26.3L166.5 26.2L175.5 27.2L181.3 30L185.2 31.1L186.5 32.3L189 33L191.9 35.4L195.3 36.2L196.2 34.8L195.9 33L194.6 32L192.1 28.7L189.8 27.6L187.6 25.6L187.3 23.9L187.7 22.6L188.5 22.2L193.1 23.7L196.3 23.1L197.7 21.2Z"/> <path class="lbs-cf" d="M198.6 18.4L198.2 17.1L196.5 14.3L196.4 11.5L194.9 10.4L193.1 10.5L189.5 12.1L185.2 12.3L180.2 11.5L177 12.4L167.5 11.2L152.8 10.1L146.5 10.9L144.2 11.7L133.5 18.1L125.4 20.2L123.8 21.3L123.3 22.5L123.8 24.1L124.6 24.8L130.1 24.3L133.7 23.4L141.1 19.8L140.1 21.5L135.9 25.1L132.3 33.5L132.4 34.1L135.8 33.3L140 30.7L141.5 31.8L145.4 31.2L151.1 28.5L154 26.1L156.8 25.3L164.6 25.9L172.2 27.7L179.5 28.6L184.4 31.6L186.6 33.4L190.9 34L193.2 35.6L196.7 36.5L197.5 35.6L197.3 33.6L193.5 29.2L189.2 25.7L188.7 24.1L189.5 23.3L194.1 25L196.7 24.4L198.5 22.2Z"/> </g> </svg>';
+    var spinEl = null;
+    function showSpin() {
+        if (spinEl || !D.body) return;
+        spinEl = el('div', 'lbs');
+        spinEl.id = 'lbSpin';
+        spinEl.setAttribute('role', 'status');
+        spinEl.setAttribute('aria-label', '載入中');
+        var st = el('div', 'lbs-stage', spinEl);
+        var logo = el('img', 'lbs-logo', st);
+        logo.alt = ''; logo.src = DIR + (PAGE === 'ncue' ? '../logoncueee.jpg' : '../logomain.jpg');
+        var orb = el('div', 'lbs-orbit', st);
+        orb.innerHTML = SPIN_SVG;
+        D.body.appendChild(spinEl);
+        H.classList.add('lb-wait');
+    }
+    function hideSpin() {
+        H.classList.remove('lb-wait');
+        if (!spinEl) return;
+        var e = spinEl; spinEl = null;
+        e.classList.add('out');
+        setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 400);
+    }
+    /* 3D 貓「有結果了」（載好、或確定不載／載不起來）。 */
+    var c3settle, c3settled = new Promise(function (r) { c3settle = r; });
+    function waitReady(extra) {
+        return Promise.race([
+            Promise.all([c3settled].concat(extra || [])),
+            new Promise(function (r) { setTimeout(r, SPIN_MAX); })
+        ]);
     }
 
     /* ---- 這一頁「載好了」是什麼時候 ----
@@ -329,6 +391,7 @@
     function finish() {
         if (done) return;
         done = true;
+        hideSpin();
         if (root && root.parentNode) root.parentNode.removeChild(root);
         if (c3want && c3want.e === catEl) want3d(null);
         H.classList.remove('lobby-on', 'lobby-built');
@@ -421,7 +484,8 @@
             if (!(nv && nv.connection && nv.connection.saveData)) setTimeout(function () { if (!done && !picked) { fallVideo(); memPreload(); } }, 1500);
         }
         setSprite(catEl, mode === 'arrive' ? 'fall' : 'idle');
-        if (mode !== 'arrive') want3d(catEl, 2147483002);   // 比整個大廳（2147483001）高一層
+        /* 下墜進來（arrive）原本只用序列圖；選了別隻貓的人也要用 3D，不然掉下來的是黑貓（2026-12-02）。 */
+        if (mode !== 'arrive' || curCat() !== 'black') want3d(catEl, 2147483002);   // 比整個大廳（2147483001）高一層
         if (mode === 'lobby' && !reduce) streetLife();
 
         hud = el('div', 'lb-hud', root);
@@ -435,7 +499,16 @@
         if (rainCv && !reduce) rainStart(rainCv);
 
         /* ★ 不主動把焦點放到洞上：開站時的程式聚焦在 Chrome 會被當成鍵盤焦點，第一個洞一進來就套著一圈虛線框。 */
-        if (mode === 'arrive') arrive(PAGE);
+        if (mode === 'arrive') {
+            /* 選的不是黑貓：等那隻 3D 貓到了再開始掉（等的時候轉圈）。黑貓用序列圖，不用等。 */
+            if (curCat() !== 'black' && c3started) { showSpin(); waitReady().then(function () { hideSpin(); arrive(PAGE); }); }
+            else arrive(PAGE);
+        } else if (mode === 'lobby') {
+            /* 大廳：街景圖跟 3D 貓都到了才露臉（GB：「載入大廳時使用貓咪轉圈圈」）。 */
+            var bgP = new Promise(function (r) { if (bgImg.complete && bgImg.naturalWidth) r(); else { bgImg.addEventListener('load', r, { once: true }); bgImg.addEventListener('error', r, { once: true }); } });
+            showSpin();
+            waitReady([bgP]).then(hideSpin);
+        }
     }
 
     /* 訊號干擾（只在洞口裡面，2026-10-22 第二版）：
