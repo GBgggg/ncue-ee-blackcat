@@ -653,14 +653,16 @@ class Cat3D {
         }
         const calm = /idle|look|groom|lie|sleep|loaf|tilt|wash|scratch|meerkat/.test(s.name);
         if (this.tailTip.length && calm && now > f.tailAt) {
-            f.tail = { t0: now, amp: (s.name === 'sleep' ? 0.12 : 0.25) + Math.random() * 0.35, dir: Math.random() < 0.5 ? -1 : 1, hz: 1.2 + Math.random() * 1.3 };
-            f.tailAt = now + 2000 + Math.random() * 5000;
+            /* 2026-12-02 GB：「尾巴動態太快」。以前 1.2～2.5 Hz（甩一趟 0.2～0.4 秒）、最大 0.6 rad 乘上三節權重合計 2.55 倍，
+               每 2～7 秒抽一次，看起來像在生氣。改成坐著無聊時那種慢慢掃：0.32～0.6 Hz、幅度約三分之一、5～14 秒一次（AG #36 的數字）。 */
+            f.tail = { t0: now, amp: (s.name === 'sleep' ? 0.04 : 0.08) + Math.random() * 0.08, dir: Math.random() < 0.5 ? -1 : 1, hz: 0.32 + Math.random() * 0.28 };
+            f.tailAt = now + 5000 + Math.random() * 9000;
         }
         if (f.tail) {
             const t = (now - f.tail.t0) / 1000;
-            if (t > 2.5) f.tail = null;
+            if (t > 3.5) f.tail = null;
             else {
-                const a = f.tail.dir * f.tail.amp * Math.sin(2 * Math.PI * f.tail.hz * t) * Math.exp(-t * 1.6);
+                const a = f.tail.dir * f.tail.amp * Math.sin(2 * Math.PI * f.tail.hz * t) * Math.exp(-t * 1.0);
                 this.tailTip.forEach((b, i) => b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a * (0.5 + 0.35 * i))));
             }
         }
