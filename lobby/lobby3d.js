@@ -63,12 +63,46 @@ const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
 
-function furMaterial(skinned, h, baseMap, furLen) {
+/* 把同一份幾何複製 n 份接起來，多一個 aH（第 i 份＝i/n）。順序是內層到外層：
+   同一個 draw 裡照索引順序畫，內層先畫，跟以前「每層一個物件、renderOrder＝i」一樣。 */
+function layeredGeometry(g, n) {
+    const out = new THREE.BufferGeometry();
+    const vc = g.attributes.position.count;
+    for (const name in g.attributes) {
+        const a = g.attributes[name];
+        /* 量化過的 glb，屬性可能是交錯排在同一個 buffer 裡（InterleavedBufferAttribute）。
+           ★ 讀原始數值（data.array[stride…]），不用 getX：getX 會把 normalized 的整數換算成小數，存回整數陣列就壞了。 */
+        let one;
+        if (a.isInterleavedBufferAttribute) {
+            const d = a.data, sz = a.itemSize;
+            one = new d.array.constructor(a.count * sz);
+            for (let k = 0; k < a.count; k++) for (let c = 0; c < sz; c++) one[k * sz + c] = d.array[k * d.stride + a.offset + c];
+        } else one = a.array;
+        const arr = new one.constructor(one.length * n);
+        for (let i = 0; i < n; i++) arr.set(one, i * one.length);
+        out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+    }
+    const h = new Float32Array(vc * n);
+    for (let i = 0; i < n; i++) h.fill((i + 1) / n, i * vc, (i + 1) * vc);
+    out.setAttribute('aH', new THREE.BufferAttribute(h, 1));
+    const src = g.index ? g.index.array : null;
+    const ic = src ? src.length : vc;
+    const idx = (vc * n > 65535) ? new Uint32Array(ic * n) : new Uint16Array(ic * n);
+    for (let i = 0; i < n; i++) for (let k = 0; k < ic; k++) idx[i * ic + k] = (src ? src[k] : k) + i * vc;
+    out.setIndex(new THREE.BufferAttribute(idx, 1));
+    return out;
+}
+
+function furMaterial(skinned, h, baseMap, furLen, layers) {
     /* 鏡面反射壓低（specularIntensity）：毛層從側面看全是「掠射角」，標準材質在那裡反光接近 100%，
        背後的粉紅燈會把趴著的貓整片背照成紅的。
        ★ 2026-12-02 十種貓：有毛皮貼圖（baseMap）的用貼圖，黑貓（cat.glb 沒有貼圖）維持原本的近黑色；
          毛長每隻不同，寫在模型的 CatRig.extras.furLen（Antigravity 的 lobby3d_patch.md），沒有就用 FUR_LEN。 */
     const m = new THREE.MeshPhysicalMaterial({ color: baseMap ? 0xffffff : 0x0d0c10, map: baseMap || null, roughness: 0.8, metalness: 0, specularIntensity: 0.15 });
+    /* ★ 省電（2026-12-02）：layers > 0 表示「好幾層殼合成一份幾何」（layeredGeometry），
+         每個頂點帶自己是第幾層（aH，0～1），一次 draw 畫完全部的殼，不用每層各一個 SkinnedMesh。
+         片段著色器裡原本的 uH 全部改讀 vHL（同一個三角形三個頂點的 aH 一樣，內插出來就是那一層）。 */
+    if (layers) m.defines = { FUR_LAYERED: '' };
     m.onBeforeCompile = (sh) => {
         sh.uniforms.uH = { value: h };
         sh.uniforms.uLen = { value: furLen || FUR_LEN };
@@ -80,9 +114,16 @@ function furMaterial(skinned, h, baseMap, furLen) {
             .replace('#include <common>', `#include <common>
                 attribute vec4 color;
                 uniform float uH; uniform float uLen;
-                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV;`)
+                #ifdef FUR_LAYERED
+                    attribute float aH;
+                #endif
+                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV; varying float vHL;`)
             .replace('#include <skinning_vertex>', `#include <skinning_vertex>
                 {
+                    #ifdef FUR_LAYERED
+                        float uH = aH;
+                    #endif
+                    vHL = uH;
                     // 頂點顏色存的是 Blender 座標（Z 朝上）的梳毛方向，換成 glTF 的 Y 朝上
                     vec3 cb = color.rgb * 2.0 - 1.0;
                     vec3 comb = vec3(cb.x, cb.z, -cb.y);
@@ -99,8 +140,9 @@ function furMaterial(skinned, h, baseMap, furLen) {
                 }`);
         sh.fragmentShader = sh.fragmentShader
             .replace('#include <common>', `#include <common>
-                uniform vec3 uPink; uniform vec3 uCyan; uniform float uH; uniform float uRim; uniform float uSheen;
-                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV;
+                uniform vec3 uPink; uniform vec3 uCyan; uniform float uRim; uniform float uSheen;
+                varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV; varying float vHL;
+                #define uH vHL
                 float furR = 0.5;   // 這一根毛的亂數（光澤用它讓每根毛亮的位置差一點，才是一絲一絲的，不是一整片塑膠反光）
                 float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
             .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
@@ -158,7 +200,7 @@ function furMaterial(skinned, h, baseMap, furLen) {
                 #endif
                 #include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => 'catfur' + (skinned ? 's' : 'm') + (baseMap ? 't' : 'k') + (h > 0 ? 'h' : 'b');
+    m.customProgramCacheKey = () => 'catfur' + (skinned ? 's' : 'm') + (baseMap ? 't' : 'k') + (layers ? 'L' : (h > 0 ? 'h' : 'b'));
     return m;
 }
 
@@ -167,6 +209,12 @@ class Cat3D {
         this.canvas = document.createElement('canvas');
         this.canvas.className = 'lb-cat3d';
         this.canvas.setAttribute('aria-hidden', 'true');
+        /* ★ 第一格真的畫出來之前畫布不露臉（2026-12-02 Antigravity 正式站巡檢）：登入完換貓的那一刻，
+             大廳的貓位置閃出一塊約 365×344 的白方塊——新畫布已經掛上去、還沒畫第一格。
+             WebGL 環境被瀏覽器收走（webglcontextlost）時也藏起來，不留一塊空的。 */
+        this.drawn = false;
+        this.canvas.style.visibility = 'hidden';
+        this.canvas.addEventListener('webglcontextlost', () => { this.drawn = false; this.canvas.style.visibility = 'hidden'; });
         const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
         r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         r.outputColorSpace = THREE.SRGBColorSpace;
@@ -185,6 +233,15 @@ class Cat3D {
         this.turn = new THREE.Group(); this.tilt.add(this.turn);
         this.scene.add(this.tilt);
         const root = gltf.scene; this.turn.add(root);
+        /* 體型（2026-12-02）：十種貓照真實肩高做的，獵豹是家貓的 2.7 倍——原樣畫在主頁牆頂會蓋掉兩三節課表、
+           大廳裡也頂到畫布邊。畫面上的大小壓到家貓的 0.95～1.35 倍：看得出獵豹比較大、兔猻比較矮，但不擋東西。
+           bodyScale 在 CatRig 的 extras（Antigravity 寫的）；黑貓沒有，就是 1。 */
+        {
+            const rig = root.getObjectByName('CatRig');
+            const bs = (rig && rig.userData && rig.userData.bodyScale) || 1;
+            const vis = Math.min(1.35, Math.max(0.95, 1 + (bs - 1) * 0.25));
+            this.sizeK = vis / bs;
+        }
         this.mixer = new THREE.AnimationMixer(root);
         this.clips = {};
         for (const c of gltf.animations) this.clips[c.name.replace(/^cat_/, '')] = c;
@@ -255,21 +312,18 @@ class Cat3D {
         for (const b of bodies) {
             const map = (b.material && b.material.map) || null;
             b.material = furMaterial(true, 0, map, furLen);
-            for (let i = 1; i <= SHELLS; i++) {
-                const s = new THREE.SkinnedMesh(b.geometry, furMaterial(true, i / SHELLS, map, furLen));
-                s.name = b.name + '_fur' + i;
-                s.bind(b.skeleton, b.bindMatrix); s.frustumCulled = false; s.renderOrder = i;
-                s.position.copy(b.position); s.quaternion.copy(b.quaternion); s.scale.copy(b.scale);
-                b.parent.add(s);
-            }
+            /* 十六層殼合成一個物件、一次畫完（2026-12-02 省電；以前是十六個 SkinnedMesh、每格十七次 draw）。 */
+            const s = new THREE.SkinnedMesh(layeredGeometry(b.geometry, SHELLS), furMaterial(true, 1, map, furLen, SHELLS));
+            s.name = b.name + '_fur';
+            s.bind(b.skeleton, b.bindMatrix); s.frustumCulled = false; s.renderOrder = 1;
+            s.position.copy(b.position); s.quaternion.copy(b.quaternion); s.scale.copy(b.scale);
+            b.parent.add(s);
         }
         for (const e of ears) {
             const map = (e.material && e.material.map) || null;
             e.material = furMaterial(false, 0, map, furLen);
-            for (let i = 1; i <= SHELLS / 2; i++) {
-                const s = new THREE.Mesh(e.geometry, furMaterial(false, i / (SHELLS / 2), map, furLen));
-                s.frustumCulled = false; s.renderOrder = i; e.add(s);
-            }
+            const s = new THREE.Mesh(layeredGeometry(e.geometry, SHELLS / 2), furMaterial(false, 1, map, furLen, SHELLS / 2));
+            s.frustumCulled = false; s.renderOrder = 1; e.add(s);
         }
     }
 
@@ -369,11 +423,11 @@ class Cat3D {
             requestAnimationFrame(tick);
             const s = this.sync();
             if (!s) { this.canvas.style.visibility = 'hidden'; return; }
-            /* 省電：角落那隻安靜坐著（沒在走、沒在跳、游標也沒在動）時改成每秒 30 格。
+            /* 省電：角落那隻安靜坐著（沒在走、沒在跳、游標也沒在動）時改成每秒 20 格。
                大廳裡、或牠在動的時候維持 60 格——遊戲感就是靠這個。 */
-            this.odd = !this.odd;
+            this.odd = ((this.odd | 0) + 1) % 3;
             const calm = this.el.id === 'bcCat' && !/walk|run|stand|jump|land|liedown|loafdown|stretch|scratch|meerkat|crawl|crouch|pounce|held|knead|startle|wiggle|roll/.test(s.name) && performance.now() - this.look.t > 3000;
-            if (calm && this.odd) return;
+            if (calm && this.odd) return;      // 2026-12-02 省電：從每秒 30 格再降到 20 格（坐著只有呼吸，20 格看不出差別）
             this.draw(s, Math.min(this.clock.getDelta(), 0.08));
         };
         requestAnimationFrame(tick);
@@ -395,10 +449,10 @@ class Cat3D {
            腳要往上挪，不然面向鏡頭時頭會被畫布切掉。 */
         const ox = W / 2, oy = s.ground ? H * (0.86 - 0.3 * Math.max(0, Math.sin(s.tilt) - Math.sin(TILT))) : H * 0.14;
         cv.style.transform = 'translate3d(' + (s.ax - ox).toFixed(1) + 'px,' + (s.ay - oy).toFixed(1) + 'px,0)';
-        cv.style.visibility = '';
+        cv.style.visibility = this.drawn ? '' : 'hidden';
         cv.style.opacity = s.opacity < 1 ? String(s.opacity) : '';
         const cam = this.camera; cam.left = -ox; cam.right = W - ox; cam.top = oy; cam.bottom = oy - H; cam.updateProjectionMatrix();
-        this.tilt.scale.setScalar(F / FRAME_M);
+        this.tilt.scale.setScalar(F / FRAME_M * this.sizeK);
         this.tilt.rotation.x = s.tilt;
         this.tilt.rotation.z = THREE.MathUtils.degToRad(-s.rot);
         // 轉身：慢慢轉過去（走到一半掉頭會看到牠轉身），不是瞬間翻面
@@ -427,6 +481,7 @@ class Cat3D {
         this.fidget(s);
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
+        if (!this.drawn) { this.drawn = true; cv.style.visibility = ''; }
     }
 
     /* 匍匐、蹲低：在主動作上疊「趴著」的姿勢，權重慢慢進出（不會啪一下壓扁）。 */
@@ -484,10 +539,10 @@ class Cat3D {
         const ox = W / 2, oy = H / 2;
         const drift = F * 0.07 * Math.sin(t * 1.75);
         cv.style.transform = 'translate3d(' + (s.ax + drift - ox).toFixed(1) + 'px,' + (s.ay - oy).toFixed(1) + 'px,0)';
-        cv.style.visibility = '';
+        cv.style.visibility = this.drawn ? '' : 'hidden';
         cv.style.opacity = s.opacity < 1 ? String(s.opacity) : '';
         const cam = this.camera; cam.left = -ox; cam.right = W - ox; cam.top = oy; cam.bottom = oy - H; cam.updateProjectionMatrix();
-        const k = F / FRAME_M;
+        const k = F / FRAME_M * this.sizeK;
         this.tilt.scale.setScalar(k);
         this.tilt.rotation.set(0.55 + 0.4 * Math.sin(t * 1.3), 0, 0.5 * Math.sin(t * 0.83 + 1.0));
         this.yaw = THREE.MathUtils.degToRad(FACE.fall) + t * 0.9;
@@ -503,6 +558,7 @@ class Cat3D {
         this.fidget(s);
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
+        if (!this.drawn) { this.drawn = true; cv.style.visibility = ''; }
     }
 
     /* 頭轉向滑鼠／手指：坐著、躺著的時候，最近 3 秒內有動過才轉，不然慢慢轉回來。 */

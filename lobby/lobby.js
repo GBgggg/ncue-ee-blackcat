@@ -44,7 +44,7 @@
         ['cat',   '小黑貓',         './',                 false, '#fcee0a'],
         ['ncue',  '彰師電子小黑貓', 'ncue.html',          false, '#ff2a6d'],
         ['md',    '錯題本小黑貓',   'blackcatmd.html',    false, '#00f0ff'],
-        ['spice', '電路小黑貓',     'blackcatspice.html', true,  '#39ff14'],
+        ['spice', '電路小黑貓',     'blackcatspice.html', false, '#39ff14'],   // 2026-12-02 起手機只能看、不再擋
         ['doc',   '文書小黑貓',     'blackcatdoc.html',   true,  '#ff9a3c']
     ];
     /* 貓可以留下來的產品：只有小黑貓（2026-10-16 深夜起彰師電子也不留），而且只在「主頁」分頁（見 onHome）。
@@ -323,7 +323,33 @@
     /* 主站以外的三頁（錯題本、電路、文書）：沒登入就送回主站的大廳。
        ★ 用 replace：上一頁不該回到一頁進不去的地方，按了又被送回來。 */
     var MAIN_URL = PAGE === 'ncue' ? 'ncue.html' : './';
-    if (gateOn && !authed() && PAGE && PAGE !== 'cat' && PAGE !== 'ncue') {
+    /* ★ 例外（2026-12-02 GB：「分享連結開放唯讀」）：電路小黑貓帶 ?c= 的分享連結，沒登入也能看、能按模擬。
+         模擬器本來就分得清訪客（存檔路徑 PU() 對訪客是 null、AI 講解要登入的 token），
+         所以這裡只是不送走，再在上面掛一條「登入才能存檔、用 AI 講解」的提示。
+         理由：同學把電路傳給別校的人，對方第一眼看到的是登入牆的話，多半就關掉了。 */
+    var shareView = PAGE === 'spice' && (function () { try { return new URLSearchParams(location.search).has('c'); } catch (e) { return false; } })();
+    if (gateOn && !authed() && shareView) {
+        var showShareBar = function () {
+            if (!D.body || D.getElementById('lbShareBar')) return;
+            var bar = el('div', 'lb-sharebar');
+            bar.id = 'lbShareBar';
+            bar.setAttribute('role', 'status');
+            var t = el('span', '', bar);
+            t.textContent = '這是別人分享的電路：沒登入也能看、能跑模擬。要存檔或用 AI 講解，請先登入。';
+            var b = el('button', 'lb-sharebar-btn', bar); b.type = 'button'; b.textContent = '登入';
+            b.addEventListener('click', function () {
+                try { sessionStorage.setItem('blackcat-return', location.pathname.split('/').pop() + location.search + location.hash); } catch (e) {}
+                location.href = MAIN_URL + '?lobby';
+            });
+            var x = el('button', 'lb-sharebar-x', bar); x.type = 'button'; x.setAttribute('aria-label', '關閉'); x.textContent = '×';
+            x.addEventListener('click', function () { bar.remove(); });
+            D.body.appendChild(bar);
+        };
+        try { if (D.body) showShareBar(); else D.addEventListener('DOMContentLoaded', showShareBar); } catch (e) {}
+    } else if (gateOn && !authed() && PAGE && PAGE !== 'cat' && PAGE !== 'ncue') {
+        /* ★ 記住原本要去哪：同學傳來的電路分享連結（blackcatspice.html?c=…）被送回大廳之後，
+             登入完要能回到那個電路，不然連結裡的電路就丟了（主站 noteGate 讀這一格）。 */
+        try { sessionStorage.setItem('blackcat-return', location.pathname.split('/').pop() + location.search + location.hash); } catch (e) {}
         try { location.replace(MAIN_URL + '?lobby'); } catch (e) {}
         return;
     }
@@ -336,6 +362,27 @@
     /* 主站（小黑貓、彰師電子）沒登入：一律停在大廳，連重新整理、從站內連回來也一樣。
        ★ 彰師電子也走這條：兩個產品共用同一個登入，大廳就是入口。 */
     if (mode === 'none' && gateOn && !authed() && (PAGE === 'cat' || PAGE === 'ncue')) { mode = 'lobby'; gated = true; }
+
+    /* ---- 已登入的老用戶跳過大廳，直接回上次那個子站（2026-12-02 GB）----
+       每次從外面打開都要在大廳跳一次洞，過場大約 5 秒。登入過、而且有「上次」的人直接送過去；
+       想回大廳從左上 logo 選單的「大廳」（./?lobby）。
+       ★ 不跳的情況：沒登入（要在大廳登入）、網址帶 ?lobby（明說要大廳）、從沒選過（第一次來先看大廳）、
+         上次是電腦限定的子站而現在是觸控裝置（送過去只會看到「用電腦開」）。
+       ★ 「上次」記在 localStorage 的 blackcat-last：跳洞時記一次，每一頁正常打開時也記一次。 */
+    var LAST_KEY = 'blackcat-last';
+    function remember(k) { try { localStorage.setItem(LAST_KEY, k); } catch (e) {} }
+    var forceLobby = (function () { try { return new URLSearchParams(location.search).has('lobby'); } catch (e) { return false; } })();
+    if (mode === 'lobby' && !gated && !forceLobby && (!gateOn || authed())) {
+        var last = null;
+        try { last = localStorage.getItem(LAST_KEY); } catch (e) {}
+        var sg = null;
+        for (var si = 0; si < SIGNS.length; si++) if (SIGNS[si][0] === last) sg = SIGNS[si];
+        if (sg && !(sg[3] && touch)) {
+            mode = 'none';
+            if (sg[0] !== PAGE) { try { location.replace(sg[2]); } catch (e) {} return; }
+        }
+    }
+    if (mode !== 'lobby' && PAGE) remember(PAGE);
 
     /* ======================================================
      * 大廳本體
@@ -837,6 +884,7 @@
     function pick(k) {
         if (picked || done) return;
         if (gateOn && !authed()) { askLogin(); return; }
+        remember(k);
         var s = signOf(k);
         if (!s || (s[3] && touch)) return;
         picked = true;

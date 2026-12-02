@@ -1549,6 +1549,9 @@
         .logo-menu-item[data-p="md"]::before { background-image: url(logomd.jpg); }
         .logo-menu-item[data-p="spice"]::before { background-image: url(logospice.jpg); }
         .logo-menu-item[data-p="doc"]::before { background-image: url(logodoc.jpg); }
+        /* 大廳那一項：不是產品，沒有 logo，畫一個夜街的洞（黑底＋霓虹青圈）。 */
+        .logo-menu-item[data-p="lobby"]::before { background: radial-gradient(circle, #000 45%, #07060c 46%); box-shadow: 0 0 0 2px #00f0ff inset; }
+        .lobby-go { border-top: 1px solid var(--rule); }
         .beta-tag {
             position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
             padding: 2px 7px; border-radius: 999px;
@@ -4642,7 +4645,7 @@
                         <div class="flex gap-3"><i data-lucide="languages" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">英文：</span>背單字分成「今日測驗」學新字與「錯題複習」把錯過的字排回來，題目從內建一萬多字的例句自動出；查字典跳出英英解釋，可以一層層往下查，看到生字直接收進自己的單字冊。</p></div>
                         <div class="flex gap-3"><i data-lucide="wallet" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">理財：</span>記帳與投資紀錄，按一下會帶入台股與美股的參考價。<span class="font-bold text-slate-800">報價是延遲資料，只供自己記錄，不是投資建議。</span></p></div>
                         <div class="flex gap-3"><i data-lucide="settings" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">設定（右上角 ⚙️）：</span>深色模式、通知、暱稱與密碼都在這裡。<span class="font-bold text-slate-800">通知</span>打開之後，上課前、計劃開始前、以及你勾了提醒的倒數當天早上都會響，關掉 App 也會響。iPhone 要先用 Safari「分享 → 加入主畫面」裝成 App，按下去會有圖解帶你裝。</p></div>
-                        <div class="flex gap-3"><i data-lucide="git-branch" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">左上角 logo：</span>切到另外兩個站——<span class="font-bold text-slate-800">彰師電子小黑貓</span>（課程評價、資料、測驗、消息）與<span class="font-bold text-slate-800">電路小黑貓</span>（電路模擬器，要用電腦開）。</p></div>
+                        <div class="flex gap-3"><i data-lucide="git-branch" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">左上角 logo：</span>切到另外兩個站——<span class="font-bold text-slate-800">彰師電子小黑貓</span>（課程評價、資料、測驗、消息）與<span class="font-bold text-slate-800">電路小黑貓</span>（電路模擬器；手機能看電路、跑模擬，要畫電路用電腦開）。</p></div>
                     </div>
                 </div>
 
@@ -8306,6 +8309,38 @@
         const CHANGELOG = [
             {
                 date: '2026-12-02',
+                title: '手機也能看電路',
+                items: [
+                    ['電路小黑貓不再擋手機', '以前用手機打開電路小黑貓，整頁只有一句「請用電腦開」。現在手機可以看電路、按執行模擬、看波形、數值和解題卡、看麵包板，分享連結也能直接打開。不能做的只有改電路：拉線、放元件、改數值要用電腦（手指點不準格點，這點沒變）。'],
+                    ['手機上怎麼看', '一指拖曳移動畫面、兩指縮放，按「置中」回到整張圖。波形、數值、解題卡從畫面底部升起，一次開一個。'],
+                    ['電腦視窗拉太窄也一樣', '桌機把視窗拉到 820px 以下會變成只能看，拉寬就自動回來可以編輯，不必重新整理。'],
+                ]
+            },
+            {
+                date: '2026-12-02',
+                title: '正式站巡檢抓到的幾個問題',
+                items: [
+                    ['3D 貓比較省電', '貓身上十六層毛以前是十六個物件、每一格畫十六次，現在合成一個物件一次畫完，看起來一模一樣；角落那隻安靜坐著時再從每秒 30 格降到 20 格，手機比較不會熱。'],
+                    ['四隻貓修了坐姿', '兔猻坐著時兩側不再像魟魚翅膀一樣尖出去，變回一顆圓滾滾的毛球；獵豹和布偶貓坐下時後腿不再往外撇；白貓在深色模式下更白、不偏灰。'],
+                    ['獵豹不再大到蓋住課表', '十種貓是照真實體型做的，獵豹是家貓的 2.7 倍，站在主頁牆頂會擋掉兩三節課。現在畫面上的大小壓在家貓的 0.95～1.35 倍：看得出獵豹比較大、兔猻比較矮，但不擋東西。'],
+                    ['登入後換貓不再閃白方塊', '登入完、大廳的貓換成你選的那隻時，偶爾會先閃出一塊白色方框；現在新的貓畫好第一格才出現。'],
+                    ['大廳按「設定」會好好淡出', '以前按了設定，大廳有時候還擋在畫面上；現在會淡出並放開點擊。'],
+                    ['電路小黑貓切到 FPGA 時收起波形視窗', '從類比分頁切到 FPGA，開著的波形視窗和解題卡會先藏起來，切回來再原樣出現。'],
+                    ['其他', '換分頁時回到頁首（不會停在一半）；課程選單不再有空白選項；手機課表上方的「現在：」不會折成兩行。'],
+                ]
+            },
+            {
+                date: '2026-12-02',
+                title: '幾個用起來卡卡的小地方',
+                items: [
+                    ['答錯時的提示不再出現原始碼', '正解裡有算式的題目，答錯時跳出來的提示以前會印出「U_{S}」這種沒排版的字；現在改成只告訴你正解是哪個字母，排好版的正解就在上面亮綠色那一格。'],
+                    ['測驗結算可以按 Esc 關', '結算畫面按 Esc 就會關（跟「回到大廳」那顆一樣）；最後一題答對的「答對了」提示也不會再壓在結算畫面的按鈕上。'],
+                    ['錯題本打開直接是最近那一本', '已經有冊子的話，打開錯題本會直接翻到最近改過的那一本，不用每次先在左邊點一下。'],
+                    ['課程選單分得出重複的課', '同一門課、同一位老師在選單上出現好幾次的（例如不同年級各開一門），後面會補上年級學期，上傳資料時知道該選哪一個；資料頁的課程資料夾也用同一套名字。'],
+                ]
+            },
+            {
+                date: '2026-12-02',
                 title: '五個子站換上新 logo',
                 items: [
                     ['一家人的霓虹黑貓', '小黑貓、彰師電子、錯題本、電路、文書五個地方換成同一隻黑貓的新 logo，各自一個霓虹色：小黑貓黃、彰師電子粉紅、錯題本青、文書橘、電路綠，項圈上的小墜飾也不一樣。'],
@@ -8329,6 +8364,9 @@
                 title: '要先登入才能用、貓咪可以換、資料分課程資料夾',
                 items: [
                     ['先登入才能進站', '打開網站會先停在夜街的大廳，沒登入的話洞是鎖住的，畫面中間有一顆「登入」。登入之後才能選一個洞跳下去。錯題本、電路、文書這幾頁沒登入也會被送回大廳。'],
+                    ['常回來就不用每次跳洞', '登入過的人從外面打開網站，會直接回到上次用的那個地方（錯題本、電路、彰師電子……），不用每次都在大廳跳一次洞。想回大廳換貓、換洞，左上角 logo 選單最下面多了一個「大廳」。'],
+                    ['電路分享連結不用登入也能看', '同學傳來的電路分享連結，沒登入也能直接打開、按模擬看結果；上面會有一條提示，要存檔或用 AI 講解再登入就好。其他頁面還是要先登入。'],
+                    ['分享連結登入後會回去', '沒登入時點了同學傳來的電路分享連結（或錯題本、文書的連結），會先被帶到大廳登入；登入之後會直接回到那個電路，不用再找一次連結。'],
                     ['大廳多了登入和設定', '大廳右上角有「登入／登出」和「設定」兩顆鈕。按設定會直接打開設定頁（第一版按下去會掉在主頁，因為那一刻登入還沒跑完；現在會等登入確定再切過去）。在任何地方登出，都會回到大廳。'],
                     ['貓咪可以換了', '設定頁多了「我的貓咪」。一開始每個人都有黑貓，其他貓咪（白貓、橘貓、三花、布偶、暹羅、緬因、獵豹、兔猻……）要由星族發放，拿到之後就可以在這裡切換。'],
                     ['星族頁可以發放貓咪', '原本的「帳號權限管理」改名「星族」：除了指派階位、看使用資料，名冊上每個人底下多一排貓咪，亮的是他已經有的，點一下就發放或收回。'],
@@ -9803,7 +9841,7 @@
         /* 依 PRODUCT 產生 logo 選單＝產品切換器。三個檔案共用同一段程式碼，
            所以三頁的選單一定長得一樣——這正是不手寫兩份的理由。 */
         function buildLogoMenu(){
-            /* 第五欄＝只在桌機顯示。目前只有電路小黑貓是這樣（觸控裝置硬擋），
+            /* 第五欄＝只在桌機顯示。目前只有文書小黑貓是這樣（觸控裝置硬擋；電路小黑貓 2026-12-02 起手機能看，不再標），
                寫成資料而不是在樣板裡判斷 k === 'spice'，
                是因為將來多一個「要用電腦開」的產品時不必再改樣板。 */
             /* ★ 筆記是第四個產品，不是分頁。原本做成大分頁，改成獨立頁的理由是
@@ -9814,7 +9852,7 @@
                 ['cat',  '小黑貓',         './',                 '主頁、學習、理財'],
                 ['ncue', '彰師電子小黑貓', 'ncue.html',          '課程評價、教材、消息'],
                 ['md',   '錯題本小黑貓',   'blackcatmd.html',    '答錯的題目排成筆記'],
-                ['spice','電路小黑貓',     'blackcatspice.html', '免安裝，用電腦開', true],
+                ['spice','電路小黑貓',     'blackcatspice.html', '免安裝，手機也能看'],   // 2026-12-02 起手機只能看、不再擋（第五欄拿掉）
                 /* ★ 2026-10-13 第五個：文書小黑貓（WordCraft 網頁版，編輯器本體在 doc/）。
                    跟電路同一個判斷：工具列、選字、拖曳都是給滑鼠的，觸控裝置硬擋，所以也標桌機限定。 */
                 ['doc',  '文書小黑貓',     'blackcatdoc.html',   '開 Word 檔、寫報告，用電腦開', true]
@@ -9841,6 +9879,11 @@
                 ? `<span class="logo-menu-item is-here${BETA.has(k) ?' has-beta' :''}" role="menuitem" aria-current="page" data-p="${k}">${name}${betaTag(k)}<small>${sub}</small></span>`
                 : `<a class="logo-menu-item${deskOnly ?' desktop-only' :''}${BETA.has(k) ?' has-beta' :''}" href="${href}" role="menuitem" data-p="${k}">${name}${betaTag(k)}<small>${sub}</small></a>`
             ).join('') +
+                /* 回大廳（2026-12-02）：已登入的老用戶從外面打開會直接回上次那個子站、不經過大廳，
+                   想換洞、看貓就從這裡回去（./?lobby 一定出大廳）。
+                   ★ class 故意把 logo-menu-item 放第二個：tests/brand.mjs、logomenu.mjs 用
+                     class="logo-menu-item… 抓「產品」那幾項，大廳不是產品，不能被抓進去比對。 */
+                `<a class="lobby-go logo-menu-item" href="./?lobby" role="menuitem" data-p="lobby">大廳<small>換貓、登入、選一個洞跳</small></a>` +
                 /* ★ 帳號權限管理跟「關於」是同一類：**不佔分頁列的位置**。
                    分頁列是每天都會點的東西，而指派階位是一個月用一次的工具；
                    放進去只會把四個常用分頁往旁邊擠，而且它對絕大多數人是隱藏的，
@@ -9924,6 +9967,10 @@
                document 的點擊委派 `closest('[data-tab]')`（點哪裡都變成「切分頁」＋整頁 View Transition）、
                `querySelector('[data-tab="home"]')`（找到的是 <html>，不是主頁按鈕）、
                按下去縮 0.97 的 `[data-tab]:active`（整頁跟著縮、fixed 的東西全部跑掉）。所以叫 data-cur-tab。 */
+            /* ★ 換到別的分頁就回到頂端（2026-12-02 Antigravity 正式站巡檢）：在設定捲到底再切回主頁，
+                 主頁停在一半，「歡迎回來」被切掉一截。同一個分頁再點一次不動（那是在原地）。 */
+            const prevTab = document.documentElement.getAttribute('data-cur-tab');
+            if (prevTab && prevTab !== tab && window.scrollY > 0) window.scrollTo(0, 0);
             document.documentElement.setAttribute('data-cur-tab', tab);
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove(...NAV_ACTIVE));
             const btn = document.querySelector(`[data-tab="${tab}"]`);
@@ -10286,7 +10333,7 @@
             const fmt = (c) => { const l = cellLocation(c); return `${escapeHTML(c.courseName)}${l ? ` <span class="text-slate-400">@ ${escapeHTML(l)}</span>` :''}`; };
             let html;
             if (curCourse) {
-                html = `<i data-lucide="radio" class="w-4 h-4 text-emerald-500"></i> 現在：<span class="text-slate-900">${fmt(curCourse)}</span>`;
+                html = `<i data-lucide="radio" class="w-4 h-4 text-emerald-500"></i> <span class="whitespace-nowrap">現在：</span><span class="text-slate-900">${fmt(curCourse)}</span>`;
                 if (nextCourse) html += `<span class="mx-2 text-slate-300">·</span>下一堂 ${fmt(nextCourse)}`;
             } else if (nextCourse) {
                 html = `<i data-lucide="clock" class="w-4 h-4 text-teal-500"></i> 下一堂：<span class="text-slate-900">${fmt(nextCourse)}</span>（第 ${next.label} 節 ${next.timeStr.replace(/<br>/g,'')}）`;
@@ -13681,7 +13728,9 @@
             const map = new Map();
             for (const list of lists) for (const m of (list || [])) {
                 const k = dataFolderKey(m);
-                const f = map.get(k) || { id: k, name: String(m.courseName || '未分類'), n: 0 };
+                /* 課程表裡找得到這門課就用跟選單同一套名字（同名同老師的會補年級學期），找不到才用資料上存的課名。 */
+                const c = m.courseId && (state.courses || []).find(x => x.id === m.courseId);
+                const f = map.get(k) || { id: k, name: c ? courseLabel(c) : String(m.courseName || '未分類'), n: 0 };
                 f.n++; map.set(k, f);
             }
             return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
@@ -21766,7 +21815,12 @@
             showToast(correct ?"答對了"
                 : fill ? `答錯了，正解是 ${fillShow(qData.fill)}`
                 : multi ? `這題拿 ${fmtScore(ratio)} 分，正解是 ${[...want].map(i => KAHOOT_LETTERS[i] || (i + 1)).join('、')}`
-                : `答錯了，正解是「${mathPlain(qData.options[qData.correctIdx])}」`);
+                /* ★ 正解裡有算式就只報字母（2026-12-02）：吐司是純文字，mathPlain 只拿掉 \( \)、
+                     刻意不翻譯式子，於是畫面上出現「正解是「The power emitted by U_{S} increases」」。
+                     排好版的正解上面那一格已經亮綠色了，吐司指個方向就夠。 */
+                : /\\\(|\\\[|\$/.test(String(qData.options[qData.correctIdx] || ''))
+                    ? `答錯了，正解是 ${KAHOOT_LETTERS[qData.correctIdx] || (qData.correctIdx + 1)}`
+                    : `答錯了，正解是「${mathPlain(qData.options[qData.correctIdx])}」`);
 
             currentQIndex++;
             // 進度條當下就推進。答錯時畫面會停住等人按「下一題」，
@@ -21953,6 +22007,8 @@
             renderKahootWrongList();
             renderResultWb();
             renderResultWbn();
+            /* ★ 最後一題答對會跳「答對了」吐司，結算畫面緊接著打開，吐司就壓在結算的按鈕上（2026-11-29 總檢）。開結算時收掉。 */
+            clearTimeout(toastTimer); $('toast').classList.add('hidden');
             $('kahootResultModal').classList.remove('hidden');
             $('kahootResultModal').classList.add('flex');
             icons();
@@ -23147,13 +23203,26 @@
             }
         }
 
+        /* 課名＋老師一模一樣的課（2026-11-29 總檢：機率與統計（陳）、通訊系統分析與模擬（陳）… 選單上各出現兩三次），
+           後面補上年級學期，上傳的人才知道選哪一個；連年級學期都一樣的（真的重複建了），再補「第 n 門」。
+           ★ 不在這裡合併：合併要把評價與資料的 courseId 一起搬，那是資料遷移，要另外做。 */
+        function courseLabel(c, all = state.courses) {
+            const base = `${c.name} (${c.instructor})`;
+            const same = all.filter(x => x.name === c.name && x.instructor === c.instructor);
+            if (same.length < 2) return base;
+            const tag = courseTagText(c);
+            const sameTag = same.filter(x => courseTagText(x) === tag);
+            return sameTag.length < 2 ? `${base}・${tag}` : `${base}・${tag}・第 ${sameTag.indexOf(c) + 1} 門`;
+        }
+
         function renderCourseSelect() {
             ['uploadCourseSelect','kahootCourseSelect','ssCourseSelect'].forEach(id => {
                 const select = $(id);
                 if (!select) return;
                 const currentVal = select.value;
                 select.innerHTML ='<option value="" disabled selected>請選擇課程...</option>' +
-                    state.courses.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (${escapeHTML(c.instructor)})</option>`).join('');
+                    /* ★ 沒有課名的課不列（正式站上選單尾巴有十幾個空白選項，選了也上傳不了）。 */
+                    state.courses.filter(c => String(c.name || '').trim()).map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(courseLabel(c))}</option>`).join('');
                 if (currentVal) select.value = currentVal;
             });
         }
@@ -23684,6 +23753,13 @@
             const inn = !!(user && !user.isAnonymous);
             gateIn = inn;
             if (inn) lbGotoFlush();
+            /* 從錯題本／電路／文書被送回大廳的人（例如點了同學傳的電路分享連結），登入後送回原本那一頁。
+               ★ 只收同一個網站的三個頁面檔名，不收任意網址：這一格是頁面寫的，但不信任它長什麼樣子。 */
+            if (inn) {
+                let back = null;
+                try { back = sessionStorage.getItem('blackcat-return'); sessionStorage.removeItem('blackcat-return'); } catch (e) {}
+                if (back && /^(blackcatmd|blackcatspice|blackcatdoc)\.html([?#][^\s]*)?$/.test(back)) { location.replace(back); return; }
+            }
             try { localStorage.setItem('blackcat-authed', inn ? '1' : '0'); } catch (e) {}
             window.dispatchEvent(new CustomEvent('blackcat:auth', { detail: { in: inn } }));
             if (inn || !gateOn || googleHopInFlight) return;
@@ -25109,7 +25185,10 @@
                 if (!e.target.closest('.word-popup')) document.querySelectorAll('.word-popup').forEach(p => p.remove());
             });
             document.addEventListener('keydown', (e) => {
-                if (e.key ==='Escape') { const ps = document.querySelectorAll('.word-popup'); if (ps.length) ps[ps.length - 1].remove(); }
+                if (e.key ==='Escape') { const ps = document.querySelectorAll('.word-popup'); if (ps.length) { ps[ps.length - 1].remove(); return; } }
+                /* 結算畫面：Esc 關掉（跟右上角那顆一樣）。★ 上一行先收查字小卡——
+                   結算的錯題清單點單字會跳小卡，一次 Esc 只關最上面那一層。 */
+                if (e.key === 'Escape' && !$('kahootResultModal').classList.contains('hidden')) { $('closeResultBtn').click(); return; }
 
                 const playing = !$('playKahootModal').classList.contains('hidden');
                 if (!playing) return;

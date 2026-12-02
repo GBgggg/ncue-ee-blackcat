@@ -380,3 +380,22 @@ html.lb-wait #lobby { visibility: hidden; }
     .lbs-orbit, .lbs-cat .lbs-cf { animation: none !important; }
     .lbs-cat .lbs-cf:nth-child(1) { opacity: 1; }
 }
+
+/* ---- 電路分享連結的訪客提示（2026-12-02）：沒登入也能看分享的電路，上面一條告訴他存檔要登入。 ---- */
+.lb-sharebar {
+    position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 9500;
+    display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 16px);
+    padding: 8px 8px 8px 14px; border-radius: 12px;
+    background: #12101c; color: #e8f9ff; border: 1px solid rgba(0, 240, 255, 0.55);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.lb-sharebar-btn {
+    flex: none; padding: 6px 14px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #ff2a6d; color: #fff; font-weight: 800; font-size: 13px;
+}
+.lb-sharebar-x { flex: none; background: none; border: 0; color: #8fa3b0; font-size: 18px; cursor: pointer; padding: 0 4px; }
+
+/* 收起大廳（2026-12-02）：大廳的「設定」直接切去設定頁，走的是 fadeOut()。
+   ★ #lobby.fade 原本只寫在「減少動態」的 media query 裡（那是當初唯一會走 fadeOut 的路），
+     一般模式加了 .fade 什麼都沒變，淡出那 0.3 秒裡大廳還擋著、也還吃得到點擊（Antigravity 正式站巡檢）。 */
+#lobby.fade { opacity: 0; transition: opacity 0.27s cubic-bezier(0.4, 0, 1, 1); pointer-events: none; }

@@ -195,6 +195,8 @@ html.dark .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.5)}
 .logo-menu-item[data-p="md"]::before{background-image:url(logomd.jpg)}
 .logo-menu-item[data-p="spice"]::before{background-image:url(logospice.jpg)}
 .logo-menu-item[data-p="doc"]::before{background-image:url(logodoc.jpg)}
+.logo-menu-item[data-p="lobby"]::before{background:radial-gradient(circle,#000 45%,#07060c 46%);box-shadow:0 0 0 2px #00f0ff inset}
+.lobby-go{border-top:1px solid var(--rule)}
 .beta-tag{position:absolute;right:15px;top:50%;transform:translateY(-50%);
           padding:2px 7px;border-radius:999px;
           font-size:11.5px;font-weight:900;letter-spacing:.08em;line-height:1.4;
@@ -461,8 +463,9 @@ html.dark .sheet{box-shadow:0 1px 3px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4)}
         <a class="logo-menu-item" href="ncue.html" role="menuitem" data-p="ncue">彰師電子小黑貓<small>課程評價、教材、消息</small></a>
         <span class="logo-menu-item is-here has-beta" role="menuitem" aria-current="page" data-p="md">
           錯題本小黑貓<span class="beta-tag">beta</span><small>答錯的題目排成筆記</small></span>
-        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem" data-p="spice">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，用電腦開</small></a>
+        <a class="logo-menu-item has-beta" href="blackcatspice.html" role="menuitem" data-p="spice">電路小黑貓<span class="beta-tag">beta</span><small>免安裝，手機也能看</small></a>
         <a class="logo-menu-item has-beta" href="blackcatdoc.html" role="menuitem" data-p="doc">文書小黑貓<span class="beta-tag">beta</span><small>開 Word 檔、寫報告，用電腦開</small></a>
+        <a class="lobby-go logo-menu-item" href="./?lobby" role="menuitem" data-p="lobby">大廳<small>換貓、登入、選一個洞跳</small></a>
       </div>
     </div>
     <div class="hbar-right">
@@ -1032,6 +1035,12 @@ function startSubs() {
             openedFromUrl = true;
             const want = new URLSearchParams(location.search).get('nb');
             if (want && books.some(b => b.id === want)) { openBook(want); return; }
+            /* ★ 沒指定哪一本、也還沒開任何一本：直接開最近改過的那一本（2026-12-02，正式站總檢）。
+                 原本有冊子了打開還是一大片灰色的說明，每次都要先點左邊那一本。 */
+            if (!curId && books.length) {
+                const recent = [...books].sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0))[0];
+                openBook(recent.id); return;
+            }
         }
         /* ★ 別本的快照（或自己存檔的回音）不重畫這一本：重畫會把題目的 HTML 全部重做一次，
              KaTeX 很貴，而且正在拖的那一題會被抽走。 */
