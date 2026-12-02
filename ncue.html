@@ -1544,11 +1544,26 @@
             content: ''; position: absolute; left: 14px; top: 50%; width: 32px; height: 32px; transform: translateY(-50%);
             border-radius: 50%; background: #0d1222 center / cover no-repeat;
         }
-        .logo-menu-item[data-p="cat"]::before { background-image: url(logomain.jpg); }
-        .logo-menu-item[data-p="ncue"]::before { background-image: url(logoncueee.jpg); }
-        .logo-menu-item[data-p="md"]::before { background-image: url(logomd.jpg); }
-        .logo-menu-item[data-p="spice"]::before { background-image: url(logospice.jpg); }
-        .logo-menu-item[data-p="doc"]::before { background-image: url(logodoc.jpg); }
+        .logo-menu-item[data-p="cat"]::before { background-image: url(logomain.webp); }
+        .logo-menu-item[data-p="ncue"]::before { background-image: url(logoncueee.webp); }
+        .logo-menu-item[data-p="md"]::before { background-image: url(logomd.webp); }
+        .logo-menu-item[data-p="spice"]::before { background-image: url(logospice.webp); }
+        .logo-menu-item[data-p="doc"]::before { background-image: url(logodoc.webp); }
+        /* 去背 logo：框放大成 32×1.22，霓虹圈仍是 32px，耳朵伸出圈外不被框剪掉（理由見 .cat-logo）。
+           ★ 用 background-size／color 的細項，不能寫 background 簡寫——簡寫會把上面那五行的 background-image 清掉。 */
+        .logo-menu-item[data-p]:not([data-p="lobby"])::before {
+            left: 10px; width: 39px; height: 39px; border-radius: 0;
+            background-color: transparent; background-size: contain; background-position: center;
+        }
+        /* ★ logo 改成去背（2026-12-02 GB：「外圈的圈圈就是整個 logo 大小的圈圈，讓貓耳超出」）：
+           logo*.webp 是透明底、霓虹圈的直徑＝圖寬的 1/1.22，兩隻耳朵伸在圈外。
+           <img> 的框維持原本大小、用 scale 放大 1.22 倍——圈剛好等於原本那個圓，耳朵超出去，版面不動（scale 不佔位置，
+           也跟 Tailwind 的 hover:scale-110 相乘、不互蓋）。圓角、邊框、陰影一律拿掉：圓角會剪掉耳朵，圈本身就是邊。
+           分享預覽圖、加到主畫面的圖示、分頁小圖示照舊用 .jpg（那些地方要不透明的正方形）。 */
+        /* ★ 開站動畫那張原本用 transform:translate(-50%,-50%) 置中。CSS 的 scale 屬性是先套在 transform 之前的座標裡，
+             translate 會被一起放大 1.22 倍、整張往左上偏 29px——所以改用獨立的 translate 屬性（它排在最外層，不會被放大）。 */
+        .splash-logo.cat-logo { transform: none; translate: -50% -50%; }
+        .cat-logo { scale: 1.22; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; object-fit: contain !important; background: none !important; }
         /* 大廳那一項：不是產品，沒有 logo，畫一個夜街的洞（黑底＋霓虹青圈）。 */
         .logo-menu-item[data-p="lobby"]::before { background: radial-gradient(circle, #000 45%, #07060c 46%); box-shadow: 0 0 0 2px #00f0ff inset; }
         .lobby-go { border-top: 1px solid var(--rule); }
@@ -3291,7 +3306,7 @@
     <div id="splash" aria-hidden="true">
         <div class="splash-stage">
             <div class="splash-hud"></div>
-            <img src="logoncueee.jpg" alt="" class="splash-logo">
+            <img src="logoncueee.webp" alt="" class="splash-logo cat-logo">
             <div class="splash-orbit">
                 <span class="splash-cat">
                     <!-- 這隻貓不是畫的，是從影片描出來的。
@@ -3392,7 +3407,7 @@
             <div id="logoWrap" class="relative flex-1 min-w-0 md:flex-none md:w-auto">
                 <div id="logoBtn" class="flex items-center gap-3 text-emerald-400 cursor-pointer group"
                      role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-controls="logoMenu">
-                    <img src="logoncueee.jpg" alt="" class="w-10 h-10 rounded-full object-cover transition-transform group-hover:scale-110 border border-emerald-500/50 shadow-sm">
+                    <img src="logoncueee.webp" alt="" class="cat-logo w-10 h-10 transition-transform group-hover:scale-110">
                     <div class="site-name-text flex flex-col min-w-0">
                         <h1 id="siteName" class="text-xl md:text-2xl font-black tracking-tight text-white leading-tight truncate">小黑貓</h1>
                         <!-- 文字由 buildStaticUI() 依 PRODUCT 填入，這裡留空。
@@ -3600,7 +3615,7 @@
                          給它一個掰出來的 alt（「小黑貓標誌」之類）反而是雜訊——
                          螢幕閱讀器會唸「圖片 小黑貓標誌 本學期自編課表」。
                          空 alt ＋ aria-hidden 才是「跳過我」的正確講法。 -->
-                    <img src="logoncueee.jpg" alt="" aria-hidden="true" class="w-6 h-6 rounded-full opacity-50 border border-slate-200">
+                    <img src="logoncueee.webp" alt="" aria-hidden="true" class="cat-logo w-6 h-6 opacity-50">
                     本學期自編課表
                 </div>
             </div>
@@ -4626,7 +4641,7 @@
                 <div class="bg-white rounded-[2rem] p-5 md:p-8 shadow-xl border-2 border-slate-100 text-center relative overflow-hidden">
                     <div class="absolute -top-10 -left-10 w-40 h-40 bg-emerald-50 rounded-full mix-blend-multiply opacity-60"></div>
                     <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-rose-50 rounded-full mix-blend-multiply opacity-60"></div>
-                    <img src="logoncueee.jpg" alt="" class="w-20 h-20 rounded-full object-cover shadow-lg mx-auto mb-4 relative z-10 border-4 border-emerald-500/20">
+                    <img src="logoncueee.webp" alt="" class="cat-logo w-20 h-20 mx-auto mb-4 relative z-10">
                     <h2 class="text-2xl md:text-3xl font-black text-slate-900 mb-2 relative z-10">小黑貓・使用手冊</h2>
                     <p class="text-slate-500 font-medium relative z-10">課表、計劃、學習、英文、理財，一站搞定</p>
                 </div>
@@ -4901,7 +4916,7 @@
             <!-- 第一步：名字＋同意 -->
             <div id="welcomeStep1">
                 <div class="text-center mb-5">
-                    <img src="logoncueee.jpg" alt="" class="w-16 h-16 rounded-full object-cover mx-auto mb-3 border-4 border-emerald-500/20">
+                    <img src="logoncueee.webp" alt="" class="cat-logo w-16 h-16 mx-auto mb-3">
                     <h3 id="welcomeTitle" class="text-2xl font-black text-slate-900">歡迎加入小黑貓 🐾</h3>
                     <p class="text-xs text-slate-500 font-medium mt-2">先花三十秒把這兩件事弄好，之後就不會再出現了。</p>
                 </div>
@@ -5362,7 +5377,7 @@
     <!-- 登入 / 註冊 -->
     <div id="adminModal" class="fixed inset-0 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
         <div class="bg-white rounded-[2.5rem] w-full max-h-[90vh] overflow-y-auto max-w-sm p-6 md:p-8 shadow-2xl text-center">
-             <img src="logoncueee.jpg" alt="登入認證" class="w-16 h-16 rounded-full object-cover shadow-md mx-auto mb-4 border-2 border-emerald-500/20">
+             <img src="logoncueee.webp" alt="登入認證" class="cat-logo w-16 h-16 mx-auto mb-4">
             <h3 id="modalTitle" class="text-2xl font-bold mb-2">身分認證</h3>
             <p class="text-slate-400 text-xs mb-6">歡迎來到黑貓的領地</p>
             <input type="email" id="adminEmail" placeholder="電子信箱" class="w-full px-5 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-emerald-500 font-bold mb-3" aria-label="電子信箱">
@@ -6184,10 +6199,10 @@
            所以「改了 role 會不會動到 tier」的答案是「看那個帳號有沒有 tier 欄位」，
            不是一句話能回答的。 */
         const PRODUCT_META = {
-            cat:  { name:'小黑貓',   en:'Little Black Cat', logo:'logomain.jpg',
+            cat:  { name:'小黑貓',   en:'Little Black Cat', logo:'logomain.webp', icon:'logomain.jpg',
                     title:'小黑貓 - 課表、學習、理財與電路模擬', href:'./', ladder:'tier',
                     desc:'課表、讀書計劃、每日測驗、背單字、理財和電路模擬放在同一個站，給還在念書的學生用。免費，手機可以裝成 App。' },
-            ncue: { name:'彰師電子小黑貓', en:'NCUE EE Black Cat', logo:'logoncueee.jpg',
+            ncue: { name:'彰師電子小黑貓', en:'NCUE EE Black Cat', logo:'logoncueee.webp', icon:'logoncueee.jpg',
                     title:'彰師電子小黑貓 - 課程評價與資源', href:'ncue.html', ladder:'role',
                     desc:'彰化師大電子系的課程評價、課程地圖和同學分享的資料。' }
         };
@@ -8311,6 +8326,8 @@
                 date: '2026-12-02',
                 title: '手機也能看電路',
                 items: [
+                    ['每種貓有自己的動法', '以前十隻貓除了長相，動作邏輯一模一樣。現在照真貓影片分開調（Antigravity 找了兔猻、獵豹、布偶、緬因、暹羅的影片）：獵豹腿長，一步跨得大、步子慢，不揣手也不踩奶；兔猻腿短、撲得低、常發呆，會把粗尾巴捲到前腳邊取暖，畫面上也放大到黑貓的 1.2 倍；布偶貓懶，愛趴、常翻肚皮睡著；暹羅貓話多、愛歪頭、尾巴甩得比較勤；橘貓愛揣手、踩奶。走路時步頻和步幅一起改，腳不會在地上滑。'],
+                    ['logo 去背、貓耳伸出圈外', '以前 logo 是一張深色正方形的圖，網站再把它裁成圓——霓虹圈外面還有一圈深色底，耳朵尖也被裁掉。現在五張 logo 都去背了：霓虹圈就是整個 logo 的圓，兩隻耳朵伸出圈外。頁首、選單、開站動畫、登入視窗、關於頁都換了；分享到 LINE 的預覽圖和加到手機主畫面的圖示還是正方形那張（那兩個地方不能透明）。'],
                     ['尾巴慢下來、兔猻和獵豹重捏', '坐著的貓每隔幾秒會突然甩一下尾巴，一秒甩兩三趟、幅度很大，看起來像在生氣。現在改成 5～14 秒才慢慢掃一次，速度大約是以前的十五分之一。坐著和趴著時尾巴也改成平貼在地上，不會再懸在半空。兔猻頭變寬、耳朵更明顯、四隻腳換成厚毛靴；獵豹耳朵從壓扁改回直立的小圓耳。其他貓的動作一格都沒動。'],
                     ['貓尾巴不再像直升機一樣打轉', '十隻貓伸懶腰、站起來、趴下時尾巴會整根繞圈轉，有幾支動作手腕也會瞬間翻一圈。原因是動畫裡相鄰兩格的旋轉差太大（伸懶腰時尾巴一格轉了 96°），電腦補中間的動作時就繞了遠路。現在尾巴換成一格最多轉十幾度的擺動，翻轉的手腕只重接那幾格，其他動作一格都沒動。兔猻也換成前後一樣粗的圓筒身體，從正面看不再是三角形。'],
                     ['寫評價時分得出重複的課', '有幾門課同名同老師、只差年級學期（或被重複建了）。資料分頁的選單之前已經會補「・大一 上學期」「・第 2 門」，但「寫下你的評價」那一頁的選單漏改，五組課看起來一模一樣、可能評到別門去。現在兩邊用同一個寫法（Antigravity 在正式站巡檢時抓到的）。'],

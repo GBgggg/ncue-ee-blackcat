@@ -11,7 +11,7 @@
  */
 /* 改了 CORE 就要改版本號，否則 install 時 addAll 的清單不會重跑，
    新加的檔案永遠不會進預快取。 */
-const CACHE = 'blackcat-v231';
+const CACHE = 'blackcat-v233';
 /* ★★ 推播金鑰的快取。下面 activate 那段會刪掉「不是這一版 CACHE」的
    所有快取，**這個一定要排除掉**——洗掉的話，頁面下次訂閱會帶一把新鑰匙
    上去，Worker 認得是舊的那把於是回 403，症狀是
@@ -39,6 +39,7 @@ const CORE = ['./', './index.html', './logomain.jpg', './manifest.json',
               './logoncueee.jpg',           // 彰師電子的 logo（ncue.html 用）
               /* 2026-12-02 五個子站各自一張（Antigravity 設計、GB 定案的霓虹線稿版）。錯題本、電路、文書三頁的 favicon 與頁首用。 */
               './logomd.jpg', './logospice.jpg', './logodoc.jpg',
+              './logomain.webp', './logoncueee.webp', './logomd.webp', './logospice.webp', './logodoc.webp',   // 去背版，頁面上用的（2026-12-02）
               './ncue.html',            // 彰師電子（獨立頁）
               './blackcatspice.html',   // 電路模擬器（獨立頁）
               './blackcatmd.html',      // 錯題本（獨立頁；2026-10-07 以前是筆記編輯器）

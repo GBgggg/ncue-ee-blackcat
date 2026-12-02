@@ -356,9 +356,11 @@ html.lobby-on #toast, html.lobby-on .toast { z-index: 2147483006 !important; }
 html.lb-wait #lobby { visibility: hidden; }
 .lbs-stage { position: relative; width: min(326px, 84vw); height: min(326px, 84vw); }
 .lbs-logo {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: 79.75%; height: 79.75%; border-radius: 50%; object-fit: cover;
-    box-shadow: 0 0 0 2px #00f0ff, 0 0 36px rgba(0, 240, 255, 0.35);
+    position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+    width: 79.75%; height: 79.75%; object-fit: contain;
+    /* 去背 logo（2026-12-02）：霓虹圈＝圖寬 / 1.22，放大 1.22 倍讓圈剛好是原本那個 260px 的圓、耳朵伸出去。
+       ★ 置中用獨立的 translate 屬性，不能寫 transform:translate(-50%,-50%)：scale 屬性先套，transform 裡的位移會被一起放大、整張偏左上。 */
+    scale: 1.22;
 }
 .lbs-orbit { position: absolute; inset: 0; animation: lbsSpin 4.26s linear infinite; line-height: 0; }
 @keyframes lbsSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

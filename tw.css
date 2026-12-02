@@ -1,4 +1,4 @@
-/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 e59b38fedcc4ba12 */
+/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 88629b9ad5fea0aa */
 *, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -1817,16 +1817,8 @@ video {
   border-color: rgb(16 185 129 / var(--tw-border-opacity, 1));
 }
 
-.border-emerald-500\/20 {
-  border-color: rgb(16 185 129 / 0.2);
-}
-
 .border-emerald-500\/30 {
   border-color: rgb(16 185 129 / 0.3);
-}
-
-.border-emerald-500\/50 {
-  border-color: rgb(16 185 129 / 0.5);
 }
 
 .border-emerald-600 {
@@ -2284,11 +2276,6 @@ video {
 
 .fill-white\/30 {
   fill: rgb(255 255 255 / 0.3);
-}
-
-.object-cover {
-  -o-object-fit: cover;
-     object-fit: cover;
 }
 
 .p-1 {
@@ -3277,6 +3264,12 @@ video {
 .focus-within\:ring-emerald-200:focus-within {
   --tw-ring-opacity: 1;
   --tw-ring-color: rgb(167 243 208 / var(--tw-ring-opacity, 1));
+}
+
+.hover\:scale-110:hover {
+  --tw-scale-x: 1.1;
+  --tw-scale-y: 1.1;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
 .hover\:border-amber-300:hover {

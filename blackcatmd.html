@@ -161,7 +161,11 @@ html.dark .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.5)}
 #logoBtn{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 6px 2px 2px;
          border-radius:10px}
 #logoBtn:hover{background:var(--accent-soft)}
-#logoBtn img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+/* ★ logo 改成去背（2026-12-02 GB：「外圈的圈圈就是整個 logo 大小的圈圈，讓貓耳超出」）：
+   logo*.webp 是透明底、霓虹圈的直徑＝圖寬的 1/1.22，兩隻耳朵伸在圈外。
+   所以 <img> 的框維持原本大小，用 scale:1.22 放大——圈剛好等於原本那個圓，耳朵超出去，
+   版面不動（scale 不佔位置）。不能再 border-radius:50%，會把耳朵剪掉；邊框、陰影也拿掉（圈本身就是邊）。 */
+#logoBtn img{width:30px;height:30px;object-fit:contain;flex:none;scale:1.22}
 .htitle{font-weight:900;font-size:16px;line-height:1.15;white-space:nowrap}
 .htitle small{display:block;font-weight:600;font-size:11.5px;color:var(--ink-3);letter-spacing:.16em}
 #logoChev{font-size:12.5px;line-height:1;opacity:.6;color:var(--ink-3);
@@ -190,11 +194,13 @@ html.dark .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.5)}
 /* 產品 logo（2026-12-02）：跟主站同一套（::before＋data-p），理由見 publicnew.html 的 .logo-menu-item[data-p]。 */
 .logo-menu-item[data-p]{padding-left:56px}
 .logo-menu-item[data-p]::before{content:'';position:absolute;left:14px;top:50%;width:32px;height:32px;transform:translateY(-50%);border-radius:50%;background:#0d1222 center/cover no-repeat}
-.logo-menu-item[data-p="cat"]::before{background-image:url(logomain.jpg)}
-.logo-menu-item[data-p="ncue"]::before{background-image:url(logoncueee.jpg)}
-.logo-menu-item[data-p="md"]::before{background-image:url(logomd.jpg)}
-.logo-menu-item[data-p="spice"]::before{background-image:url(logospice.jpg)}
-.logo-menu-item[data-p="doc"]::before{background-image:url(logodoc.jpg)}
+.logo-menu-item[data-p="cat"]::before{background-image:url(logomain.webp)}
+.logo-menu-item[data-p="ncue"]::before{background-image:url(logoncueee.webp)}
+.logo-menu-item[data-p="md"]::before{background-image:url(logomd.webp)}
+.logo-menu-item[data-p="spice"]::before{background-image:url(logospice.webp)}
+.logo-menu-item[data-p="doc"]::before{background-image:url(logodoc.webp)}
+/* 選單裡的 logo（去背版）：::before 的框放大成 32×1.22，圈還是 32px，耳朵才不會被框剪掉。 */
+.logo-menu-item[data-p]:not([data-p="lobby"])::before{left:10px;width:39px;height:39px;border-radius:0;background-color:transparent;background-size:contain;background-position:center}
 .logo-menu-item[data-p="lobby"]::before{background:radial-gradient(circle,#000 45%,#07060c 46%);box-shadow:0 0 0 2px #00f0ff inset}
 .lobby-go{border-top:1px solid var(--rule)}
 .beta-tag{position:absolute;right:15px;top:50%;transform:translateY(-50%);
@@ -454,7 +460,7 @@ html.dark .sheet{box-shadow:0 1px 3px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.4)}
     <div id="logoWrap">
       <div id="logoBtn" role="button" tabindex="0"
            aria-haspopup="true" aria-expanded="false" aria-controls="logoMenu">
-        <img src="logomd.jpg" alt="">
+        <img src="logomd.webp" alt="">
         <div class="htitle">錯題本小黑貓<small>BLACKCAT NOTEBOOK</small></div>
         <span id="logoChev" aria-hidden="true">&#9662;</span>
       </div>

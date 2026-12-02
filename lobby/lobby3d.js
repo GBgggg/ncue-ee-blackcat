@@ -47,7 +47,9 @@ const FACE = { idle: 0, look: 0, groom: 0, lie: 12, liedown: 6, sleep: 12, land:
                tilt: 0, wash: 0, scratch: 0, stretch: 70, loafdown: 4, loaf: 6, run: 85, fall: 30, yawn: 0, meerkat: 0,
                crawl: 82, crouch: 82, pounce: 90, held: 165,
                /* 2026-11-30：只有 3D 才有的 8 個動作（lobby.js 的 CAT3），角度照 Antigravity 做動作時的建議。 */
-               wave: 0, meow: 0, blep: 0, bat: 0, knead: 65, startle: 85, wiggle: 82, roll: 20 };
+               wave: 0, meow: 0, blep: 0, bat: 0, knead: 65, startle: 85, wiggle: 82, roll: 20,
+               /* 2026-12-02 兔猻專屬：坐著把粗尾巴捲到前腳邊取暖（動作檔裡尾巴已經繞好，TAILWRAP 不能再疊） */
+               tailwarm: 0 };
 /* 2026-11-26：主頁那隻貓的三個新動作，glb 裡沒有專屬的動作檔，用現成的拼：
    - crawl（匍匐前進）：走路的動作檔慢放，再疊一部分「趴著」的姿勢（POSE 的權重）→ 身體壓低、腳半彎著一步一步往前蹭。
    - crouch（撲之前蹲低、屁股左右扭）：走路停在第一格，疊更多「趴著」，臀部自己左右扭。
@@ -60,6 +62,20 @@ const POSE = { crawl: 0.8, crouch: 1.5 };
 const TAILWRAP = { idle: 1, look: 1, groom: 1, wash: 1, scratch: 0.6, tilt: 1, yawn: 1, land: 0.5, loaf: 1, sleep: 1, lie: 0.7,
                    wave: 1, meow: 1, blep: 1, bat: 1 };
 const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
+/* 坐著時尾巴偶爾慢慢掃一下（fidget）的節奏，各品種不同（AG #37 species_motion_spec.json，照真貓影片）：
+   [最低 Hz, 最高 Hz, 最小幅度, 最大幅度(rad), 睡著時幅度, 最短間隔 ms, 最長間隔 ms] */
+const TAIL_FIDGET = {
+    black:     [0.32, 0.58, 0.08, 0.16, 0.04, 5000, 14000],
+    white:     [0.32, 0.56, 0.07, 0.15, 0.04, 5500, 14000],
+    yellow:    [0.30, 0.55, 0.08, 0.15, 0.04, 5000, 14000],
+    orange:    [0.26, 0.46, 0.06, 0.12, 0.03, 6000, 15000],
+    calico:    [0.36, 0.64, 0.08, 0.16, 0.04, 4500, 12000],
+    ragdoll:   [0.25, 0.44, 0.06, 0.12, 0.03, 6000, 15000],
+    siamese:   [0.42, 0.70, 0.09, 0.17, 0.04, 3800, 10000],
+    mainecoon: [0.26, 0.46, 0.07, 0.14, 0.04, 5500, 14000],
+    cheetah:   [0.28, 0.48, 0.06, 0.13, 0.03, 6000, 15000],
+    pallas:    [0.24, 0.40, 0.05, 0.10, 0.03, 6500, 16000]
+};
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
 
@@ -239,7 +255,11 @@ class Cat3D {
         {
             const rig = root.getObjectByName('CatRig');
             const bs = (rig && rig.userData && rig.userData.bodyScale) || 1;
-            const vis = Math.min(1.35, Math.max(0.95, 1 + (bs - 1) * 0.25));
+            /* 2026-12-02 GB：「兔猻的模型可以大一點」。上面那條公式只看肩高，腿短的兔猻反而被算成 0.98 倍（比黑貓小）。
+               AG #37 在每隻的 CatRig.extras 寫了「畫面上要多大」（displayScale：兔猻 1.20、獵豹 1.35、緬因 1.22…），有就用它；
+               一樣夾在 0.9～1.35，免得哪天寫錯一個數字整隻蓋住課表。 */
+            const ds = rig && rig.userData && +rig.userData.displayScale;
+            const vis = ds > 0 ? Math.min(1.35, Math.max(0.9, ds)) : Math.min(1.35, Math.max(0.95, 1 + (bs - 1) * 0.25));
             this.sizeK = vis / bs;
         }
         this.mixer = new THREE.AnimationMixer(root);
@@ -655,8 +675,10 @@ class Cat3D {
         if (this.tailTip.length && calm && now > f.tailAt) {
             /* 2026-12-02 GB：「尾巴動態太快」。以前 1.2～2.5 Hz（甩一趟 0.2～0.4 秒）、最大 0.6 rad 乘上三節權重合計 2.55 倍，
                每 2～7 秒抽一次，看起來像在生氣。改成坐著無聊時那種慢慢掃：0.32～0.6 Hz、幅度約三分之一、5～14 秒一次（AG #36 的數字）。 */
-            f.tail = { t0: now, amp: (s.name === 'sleep' ? 0.04 : 0.08) + Math.random() * 0.08, dir: Math.random() < 0.5 ? -1 : 1, hz: 0.32 + Math.random() * 0.28 };
-            f.tailAt = now + 5000 + Math.random() * 9000;
+            /* 2026-12-02 再分品種（AG #37，照影片）：兔猻、橘貓、布偶最慢最少動，暹羅最常甩。表在 TAIL_FIDGET。 */
+            const [hz0, hz1, a0, a1, sa, g0, g1] = TAIL_FIDGET[this.kind] || TAIL_FIDGET.black;
+            f.tail = { t0: now, amp: s.name === 'sleep' ? sa + Math.random() * (a1 - a0) : a0 + Math.random() * (a1 - a0), dir: Math.random() < 0.5 ? -1 : 1, hz: hz0 + Math.random() * (hz1 - hz0) };
+            f.tailAt = now + g0 + Math.random() * (g1 - g0);
         }
         if (f.tail) {
             const t = (now - f.tail.t0) / 1000;

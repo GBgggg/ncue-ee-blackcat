@@ -22,7 +22,7 @@
            padding: 24px; font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
     main { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
            padding: 32px 24px 24px; text-align: center; }
-    img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
+    img { width: 88px; height: 88px; object-fit: contain; scale: 1.22; }   /* 去背 logo：圈＝圖寬/1.22，耳朵伸出圈外 */
     .code { margin: 16px 0 4px; font-size: 13px; letter-spacing: .2em; color: var(--ink-2); }
     h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; }
     p { margin: 0 0 24px; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
@@ -35,7 +35,7 @@
 </head>
 <body>
 <main>
-    <img src="/ncue-ee-blackcat/logomain.jpg" alt="" width="88" height="88">
+    <img src="/ncue-ee-blackcat/logomain.webp" alt="" width="88" height="88">
     <div class="code">404</div>
     <h1>找不到這一頁</h1>
     <p>網址可能打錯了，或是這一頁已經搬走。</p>

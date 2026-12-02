@@ -141,7 +141,35 @@
         if (n === 'startle') return;
         CAT3[n] = CAT3[n] * SLOW; SLOWED[n] = SLOW;
     });
-    function durOf(n) { return CAT[n] ? CAT[n][1] : (CAT3[n] || 1); }
+    /* 各品種的動作邏輯（2026-12-02 GB：「不同大小或品種貓有不同的運動邏輯…也不是所有的貓科動物動作都一樣」）。
+       數字是 AG #37 的 species_motion_spec.json（照真貓影片：兔猻、獵豹、布偶、緬因、暹羅），欄位：
+         cad   走路步頻倍數（<1 腿長或身體重，一步比較慢）   str  步幅倍數       run  跑步速度倍數
+         jump  撲的高度倍數    wait 坐著發呆時間倍數    roll 趴著時翻肚皮的機率   nap 趴著時睡著的機率
+         w     各動作被抽到的權重倍數（0＝這種貓不做，例如獵豹不揣手、不踩奶）
+         extra 只有這種貓會做的動作：[名字, 權重, 動作檔秒數]（兔猻把尾巴捲到前腳邊取暖）
+       ★ 只在 3D 貓上場時套用：序列圖只有黑貓一種，套了會變成「黑貓走路忽快忽慢」。
+       ★ 步頻和步幅一起改：px（每秒走幾 px）＝原本 × cad × str，播放時間 ÷ cad——腳步跟位移對得上，不會在地上滑。 */
+    var BREED = {
+        black:     {},
+        white:     { cad: 1.02, str: 0.98, jump: 1.02, wait: 1.05, w: { groom: 1.6, wash: 1.5, tilt: 1.3, stretch: 1.2, scratch: 0.7 } },
+        yellow:    { cad: 0.98, run: 0.98, jump: 0.98, wait: 1.05, roll: 0.45, nap: 0.55, w: { wave: 1.5, knead: 1.4, stretch: 1.3, blep: 1.3 } },
+        orange:    { cad: 0.90, str: 0.96, run: 0.86, jump: 0.80, wait: 1.28, roll: 0.58, nap: 0.72, w: { loaf: 1.8, knead: 2.0, lie: 1.6, yawn: 1.6, blep: 1.5, walk: 0.8, crawl: 0.65 } },
+        calico:    { cad: 1.06, str: 1.02, run: 1.08, jump: 1.08, wait: 0.90, roll: 0.32, nap: 0.45, w: { bat: 1.6, crawl: 1.35, meerkat: 1.35, tilt: 1.4, look: 1.2 } },
+        ragdoll:   { cad: 0.85, str: 1.04, run: 0.80, jump: 0.68, wait: 1.32, roll: 0.78, nap: 0.78, w: { lie: 2.2, loaf: 1.7, yawn: 1.5, knead: 1.5, groom: 1.3, crawl: 0.35, scratch: 0.5, meerkat: 0.5, bat: 0.55 } },
+        siamese:   { cad: 1.14, str: 1.06, run: 1.18, jump: 1.25, wait: 0.72, roll: 0.25, nap: 0.35, w: { meow: 3.0, tilt: 2.0, look: 1.5, bat: 1.7, wave: 1.5, walk: 1.4, crawl: 1.4, meerkat: 1.4, loaf: 0.55, lie: 0.65 } },
+        mainecoon: { cad: 0.82, str: 1.22, run: 0.92, jump: 0.85, wait: 1.15, roll: 0.45, nap: 0.55, w: { stretch: 1.9, walk: 1.4, wave: 1.6, bat: 1.5, groom: 1.3, look: 1.2, crawl: 0.75 } },
+        cheetah:   { cad: 0.72, str: 1.48, run: 1.45, jump: 1.15, wait: 1.10, roll: 0.08, nap: 0.40, w: { loaf: 0, knead: 0, blep: 0.15, wave: 0.25, bat: 0.35, walk: 1.6, look: 1.5, stretch: 1.4, crawl: 1.2, lie: 1.2, groom: 0.7, meerkat: 0.4 } },
+        pallas:    { cad: 0.84, str: 0.82, run: 0.70, jump: 0.58, wait: 1.35, roll: 0.18, nap: 0.45, w: { look: 1.35, meerkat: 1.5, crawl: 1.45, loaf: 1.5, blep: 1.3, yawn: 1.2, walk: 0.85, wave: 0.4, bat: 0.4, scratch: 0.6, knead: 0.5 },
+                     extra: [['tailwarm', 22, 3.04]] }
+    };
+    function breedOf(k) { return BREED[k] || BREED.black; }
+    Object.keys(BREED).forEach(function (k) { (BREED[k].extra || []).forEach(function (e) { SLOWED[e[0]] = SLOW; }); });   // 跟 CAT3 一樣放慢 1.45 倍
+    function durOf(n) {
+        if (CAT[n]) return CAT[n][1];
+        if (CAT3[n]) return CAT3[n];
+        var ex = (breedOf(curCat()).extra || []).filter(function (e) { return e[0] === n; })[0];
+        return ex ? ex[2] * SLOW : 1;
+    }
     /* 大廳一開就要用到的三個先抓，其他等角落那隻貓要用時才抓（全部約 1.3MB，不該讓每個進站的人都扛）。 */
     var preloaded = {};
     function preload(names) {
@@ -233,7 +261,7 @@
         spinEl.setAttribute('aria-label', '載入中');
         var st = el('div', 'lbs-stage', spinEl);
         var logo = el('img', 'lbs-logo', st);
-        logo.alt = ''; logo.src = DIR + (PAGE === 'ncue' ? '../logoncueee.jpg' : '../logomain.jpg');
+        logo.alt = ''; logo.src = DIR + (PAGE === 'ncue' ? '../logoncueee.webp' : '../logomain.webp');
         var orb = el('div', 'lbs-orbit', st);
         orb.innerHTML = SPIN_SVG;
         D.body.appendChild(spinEl);
@@ -412,6 +440,7 @@
     function setSprite(e, name, once, reverse, spd) {
         var src = ALIAS[name] || name, a = CAT[src], img = src;
         if (!a && CAT3[src]) { img = 'idle'; a = [CAT.idle[0], CAT3[src]]; }   // 只有 3D 的動作：底下的序列圖墊坐姿
+        if (!a) { img = 'idle'; a = [CAT.idle[0], durOf(src)]; }               // 品種專屬的動作（BREED.extra）：一樣墊坐姿
         spd = spd || 1;     // 播放時間的倍數（>1 是慢一點）；3D 貓也照這個速度播
         e.style.backgroundImage = 'url(' + DIR + 'cat-' + img + '.webp)';
         e.style.setProperty('--frames', a[0]);
@@ -1301,6 +1330,12 @@
         var RUN = CAT.run ? { name: 'run', spd: 1, px: SIZE / 0.8 * 0.42 / CAT.run[1] } : { name: 'walk', spd: 0.4, px: WALK.px / 0.4 * 1.6 };
         /* 匍匐前進：走路的動作檔放慢到 0.55 倍（腳一步一步蹭），往前的速度跟著打折，腳才不會在地上滑。 */
         var CRAWL = { name: 'crawl', spd: 1 / 0.55, px: WALK.px * 0.55 };
+        /* 現在這隻的品種係數（見 BREED）；不是 3D 貓就當黑貓。 */
+        function br() { return is3d(btn) ? breedOf(curCat()) : BREED.black; }
+        function gait(g) {
+            var b = br(), cad = b.cad || 1, k = g === RUN ? (b.run || 1) : cad * (b.str || 1);
+            return { name: g.name, spd: g.spd / (g === RUN ? (b.run || 1) : cad), px: g.px * k };
+        }
         var EDGE = 28;   // 貓的中心離方框左右邊至少這麼遠（側身走路時身體約 60px 長，再近就半隻懸空）
         /* 哪些東西算「方框」。只認主頁上的：別的分頁、別的子分頁藏起來時寬高是 0，自然不算。
            ⚠️ 主頁改版（換 id、課表不再是 <table>）時這張表要跟著改，漏了不會報錯，只會「貓不上那個框」。 */
@@ -1503,9 +1538,10 @@
                 if (f) f();
             }
         }
-        function walkTo(to, g, done) {
+        function walkTo(to, g0, done) {
             flip = to >= rx ? 1 : -1;
-            state = g === RUN ? 'run' : 'walk';
+            state = g0 === RUN ? 'run' : 'walk';
+            var g = gait(g0);
             play(g.name, false, false, g.spd);
             mv = { to: to, v: g.px, done: done };
             kick();
@@ -1521,7 +1557,7 @@
         function sit(ms) {
             state = 'sit'; play('idle', false, false, speed());
             /* 大多數時候坐 4～12 秒，偶爾發呆久一點（15～30 秒） */
-            later(choose, ms || (Math.random() < 0.2 ? 15000 + Math.random() * 15000 : 4000 + Math.random() * 8000));
+            later(choose, ms || (Math.random() < 0.2 ? 15000 + Math.random() * 15000 : 4000 + Math.random() * 8000) * (br().wait || 1));
         }
         /* 坐著的時候接下來做什麼：照權重抽，剛做過的兩件事權重降到四分之一（不會一直重複同一招），
            循環的動作播 1～3 輪、播放速度每次差一點（0.85～1.2 倍），坐著休息的時間也不固定。
@@ -1559,11 +1595,16 @@
         function choose() {
             if (still()) return;
             preload(['look', 'groom', 'walk', 'run', 'stand', 'jumpup', 'jumpdown', 'land', 'lie', 'liedown', 'sleep', 'wash', 'scratch', 'tilt', 'stretch', 'yawn', 'meerkat', 'loaf', 'loafdown'].filter(function (n) { return CAT[n]; }));
-            var pool = ACTS.filter(function (a) {
+            var b = br(), bw = b.w || {};
+            /* 品種專屬的動作（兔猻的 tailwarm）：權重寫在 BREED，動作檔只有那幾隻的 glb 有，所以不放進共用的 ACTS。 */
+            var acts = ACTS.concat((b.extra || []).map(function (e) { return [e[0], e[1], function () { loopAct(e[0], 1, 2); }, 2]; }));
+            var pool = acts.filter(function (a) {
+                if (bw[a[0]] === 0) return false;                 // 這種貓不做（獵豹不揣手、不踩奶）
+                if (a[3] === 2) return is3d(btn);
                 if (a[3]) return !!CAT3[a[0]] && is3d(btn);
                 return (a[0] === 'hop' || a[0] === 'crawl' || CAT[a[0]]) && (a[0] !== 'loaf' || CAT.loafdown);
             });
-            var tot = 0, w = pool.map(function (a) { var x = a[1] * (recent.indexOf(a[0]) >= 0 ? 0.25 : 1); tot += x; return x; });
+            var tot = 0, w = pool.map(function (a) { var x = a[1] * (bw[a[0]] || 1) * (recent.indexOf(a[0]) >= 0 ? 0.25 : 1); tot += x; return x; });
             var r = Math.random() * tot, i = 0;
             while (i < pool.length - 1 && r >= w[i]) { r -= w[i]; i++; }
             recent.unshift(pool[i][0]); recent.length = Math.min(recent.length, 2);
@@ -1659,7 +1700,7 @@
             clearTimeout(timer); mv = null;
             x = clampFloor(x);
             flip = x >= rx ? 1 : -1;
-            air = { sx: lastX, sy: lastY, to: { el: null, rx: x }, t0: 0, wait: 0, dur: 0.42, h: 30 + Math.random() * 14, pounce: true };
+            air = { sx: lastX, sy: lastY, to: { el: null, rx: x }, t0: 0, wait: 0, dur: 0.42, h: (30 + Math.random() * 14) * (br().jump || 1), pounce: true };
             state = 'jump'; play('pounce', true, false, 0.42 / CAT.jumpdown[1]);
             kick();
         }
@@ -1668,14 +1709,14 @@
             later(function () {
                 state = 'lie'; play('lie');
                 function rest() {
-                    if (Math.random() < 0.5) {
+                    if (Math.random() < (br().nap || 0.5)) {
                         state = 'sleep'; play('sleep');
                         later(getUp, 12000 + Math.random() * 14000);
                     } else getUp();
                 }
                 later(function () {
                     /* 3D 貓趴著的時候偶爾翻肚皮撒嬌（roll 從趴姿開始、翻回趴姿），翻完再決定睡不睡。 */
-                    if (is3d(btn) && Math.random() < 0.35) {
+                    if (is3d(btn) && Math.random() < (br().roll || 0.35)) {
                         state = 'roll'; play('roll', true);
                         later(function () { state = 'lie'; play('lie'); later(rest, 1500); }, CAT3.roll * 1000);
                     } else rest();
