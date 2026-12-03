@@ -79,19 +79,23 @@
    只剩下工具列縫隙露出幾條，那不是背景，那是雜訊。
    所以這裡只同步顏色，`body::before` 那一段不搬過來。 */
 :root{
-    --paper:#f8f1de; --paper-raised:#fffdf6;
-    --ink:#1e1708; --ink-2:#4c412c; --ink-3:#5c4e33;
+    /* 2026-12-03 電路改綠（GB）：紙也從奶油黃換成淡綠灰，字從帶棕的黑換成帶綠的黑，不然綠字壓在黃紙上很髒。 */
+    --paper:#f1f6f2; --paper-raised:#fbfdfb;
+    --ink:#13201a; --ink-2:#3c4d44; --ink-3:#4d5f56;
     /* ★ 2026-08-11 金色分成四階（值與理由都在主站的 token 區，那邊有完整算式）。
        重點：能亮多少取決於「上面壓的是什麼」——文字 4.5、非文字 3.0，
        合成一個的話整站的金都會被小字的可讀性鎖在最暗的一端。
        --accent-bright **只給非文字**用（外框、圈選、進度、圖示）。
        淡底從 rgba(196,154,45,.16) 換成等亮度的淺金：舊的會把底染暗，
        而內凹面本來就站在門檻線上，accent 壓在它上面只有 4.22、早就破了。 */
-    --rule:#d8c79c; --accent:#7a5905; --accent-fill:#8a6605;
-    --accent-bright:#9e7405; --accent-soft:rgba(255,232,170,.6);
+    /* ★ 2026-12-03 GB 決定三個子站各用自己 logo 的顏色（以前全站同一個金）：錯題本青、電路綠、文書橘。
+       四階的用途不變：--accent 是字（對紙 ≥4.5）、--accent-fill 是實心按鈕的底（上面白字 ≥4.5）、
+       --accent-bright 只給非文字（框、圈選，≥3）、--accent-soft 是淡底。數字是用 WCAG 公式算的，見 架構.md。 */
+    --rule:#c3d6ca; --accent:#046c4e; --accent-fill:#047857;
+    --accent-bright:#059669; --accent-soft:rgba(16,185,129,.14);
     /* 「成功」不用綠色——全站的綠只留給台股跌的慣例。這是色相 190° 的藍青。 */
     --ok:#2f7d8c; --bad:#c0392b; --warn:#b8862b;
-    --wire:#463a24; --sel:#8a6605;   /* 選取＝實心的強調色，跟著 --accent-fill 走 */
+    --wire:#24352d; --sel:#047857;   /* 選取＝實心的強調色，跟著 --accent-fill 走 */
     /* ★ 波形那六色**不跟著強調色走**，維持原值。它們的工作是「六條線彼此分得開」，
        跟品牌色一點關係都沒有。第一版我把 --t1 也換成金，結果它跟 --t3（琥珀）
        只差 ΔE 25、深色那組更是跟 --t5 只差 8——兩條波形疊起來會變成同一條，
@@ -118,12 +122,12 @@
 html.dark{
     --paper:#070b18; --paper-raised:#131b33;
     --ink:#e9ecf7; --ink-2:#aeb6cc; --ink-3:#7d86a0;
-    --rule:rgba(175,190,235,.18); --accent:#e8c46a; --accent-fill:#8a6a12;
+    --rule:rgba(175,190,235,.18); --accent:#34d399; --accent-fill:#047857;
     /* 深色模式這一輪沒動（要的是「淺色的金亮一點」）。深色的金本來就很亮，
        非文字那階直接沿用它。但還是要定義，否則會回落到 :root 的淺色值。 */
-    --accent-bright:#e8c46a; --accent-soft:rgba(232,196,106,.14);
+    --accent-bright:#34d399; --accent-soft:rgba(52,211,153,.14);
     --ok:#63b6c4; --bad:#ff8a80; --warn:#dcae4d;
-    --wire:#93a7c9; --sel:#e8c46a;
+    --wire:#93a7c9; --sel:#34d399;
     --t1:#e08a5f; --t2:#7aa8dc; --t3:#dcae4d; --t4:#b489c4; --t5:#63b6c4; --t6:#e0768f;
 }
 *{box-sizing:border-box}
@@ -234,8 +238,12 @@ header{flex:none;background:var(--paper-raised);border-bottom:1px solid var(--ru
 .tab:hover{color:var(--ink-2);background:var(--accent-soft)}
 .tab.on{color:var(--accent);border-bottom-color:var(--accent)}
 
-#palette{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;
+#palette{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px;
          border-bottom:1px solid var(--rule);background:var(--paper)}
+/* 2026-12-03（AG 巡檢）：1280px 寬的筆電上 16 顆元件差一點擠不下，最後一顆「接地」自己折到第二排，畫布被吃掉一整排。
+   縮圖從 60px 縮成 52px、左右內距少 3px，1280 剛好一排（測試量過）；再窄還是會折，那是應該的。 */
+#palette .pi{padding:5px 3px;min-width:0}
+#palette .pico{width:52px;height:auto}
 
 #work{flex:1;display:flex;min-height:0}
 #sheetBox{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}

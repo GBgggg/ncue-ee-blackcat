@@ -53,7 +53,7 @@ const FACE = {
     lie: 0, liedown: 0, sleep: 0, loafdown: 0, loaf: 0, fall: 0,
     walk: 80, run: 85, gallop: 85, crawl: 82, crouch: 82, wiggle: 82,
     pounce: 90, jumpup: 90, jumpdown: 90,
-    held: 165    // 被拎起來：後頸朝鏡頭（lobby.js 給抓點與擺盪）
+    held: 0      // 被拎起來：2026-12-03 GB「臉朝向螢幕」（以前 165°，後頸朝鏡頭）。cat_hang 兩隻前爪在臉頰兩側，不擋臉。
 };
 /* 2026-11-26：主頁那隻貓的三個新動作，glb 裡沒有專屬的動作檔，用現成的拼：
    - crawl（匍匐前進）：走路的動作檔慢放，再疊一部分「趴著」的姿勢（POSE 的權重）→ 身體壓低、腳半彎著一步一步往前蹭。
@@ -266,6 +266,7 @@ class Cat3D {
             const ds = rig && rig.userData && +rig.userData.displayScale;
             const vis = ds > 0 ? Math.min(1.35, Math.max(0.9, ds)) : Math.min(1.35, Math.max(0.95, 1 + (bs - 1) * 0.25));
             this.sizeK = vis / bs;
+            this.vis = vis;
         }
         this.mixer = new THREE.AnimationMixer(root);
         this.clips = {};
@@ -412,7 +413,7 @@ class Cat3D {
         const size = el.offsetWidth * Math.hypot(m.a, m.b);
         if (!size || cs.display === 'none') return null;
         const flipped = m.a < 0;
-        let ax, ay, rot = 0, ground = true;
+        let ax, ay, rot = 0, av = 0, ground = true;
         const grip = el.parentNode;
         if (d.tumble) {
             /* 隧道裡翻滾：錨點是身體中心（不是腳底），整隻繞著它轉。格子本身不轉了（lobby.css 的 .bob.is3d 關掉 CSS 那個平面的旋轉），
@@ -423,6 +424,7 @@ class Cat3D {
         if (d.held) {
             // 被提起來：前爪就是手指抓的地方（lobby.js 算好放在 data-gx／gy），整隻跟著手指擺盪（data-rot）
             ax = parseFloat(d.gx) || 0; ay = parseFloat(d.gy) || 0; ground = false; rot = parseFloat(d.rot) || 0;
+            av = parseFloat(d.av) || 0;
         } else if (grip && grip.classList && grip.classList.contains('lb-grip')) {
             // 掛在招牌上：前爪就是抓點；整隻跟著招牌晃，再加上自己的擺盪
             const g = grip.getBoundingClientRect(); ax = g.left; ay = g.top; ground = false;
@@ -436,7 +438,7 @@ class Cat3D {
         /* data-face：大廳跑向洞口時，lobby.js 直接給真正的朝向（已含左右），蓋過上面的預設與翻面 */
         if (d.face) face = parseFloat(d.face);
         const tilt = d.tilt ? THREE.MathUtils.degToRad(parseFloat(d.tilt)) : TILT;
-        return { name, ax, ay, size, rot, face, ground, tilt, opacity: parseFloat(cs.opacity) };
+        return { name, ax, ay, size, rot, av, face, ground, tilt, opacity: parseFloat(cs.opacity) };
     }
 
     loop() {
@@ -466,7 +468,10 @@ class Cat3D {
             // 翻滾時 yaw 一路累加了好幾圈：收回 ±180° 內，不然接下來角落那隻會原地倒轉好幾圈才面向前面
             this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
         }
-        const W = Math.ceil(F * 1.7), H = Math.ceil(F * 1.6);
+        /* 被拎著的時候整隻垂在抓點下面、還會左右擺：獵豹（vis 1.35）垂下來比 1.6 格長，擺到 50° 時腳和尾巴會被畫布切掉，
+           這時畫布放大（只有拎著的那幾秒，平常維持原本大小）。 */
+        const big = s.name === 'held' ? Math.max(1, this.vis || 1) : 0;
+        const W = Math.ceil(F * (big ? 2.4 * big : 1.7)), H = Math.ceil(F * (big ? 1.95 * big : 1.6));
         const cv = this.canvas;
         if (cv._w !== W || cv._h !== H) { this.renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv._w = W; cv._h = H; }
         // 畫布跟著貓走：腳（或掛著時的前爪）落在畫布裡固定的位置
@@ -503,6 +508,7 @@ class Cat3D {
         this.tailWrap(s.name, dt);
         this.wiggle(s.name);
         this.lookAt(s, dt);
+        this.heldSway(s);
         this.fidget(s);
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
@@ -584,6 +590,33 @@ class Cat3D {
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
         if (!this.drawn) { this.drawn = true; cv.style.visibility = ''; }
+    }
+
+    /* 被拎著擺的時候，頭跟尾巴不跟著身體一起轉（2026-12-03）。
+       真的貓被拎著晃，頭會下意識保持水平（前庭的翻正反射），所以整隻轉 θ 時頭只跟著轉一部分；
+       尾巴是軟的、比身體慢半拍：擺得越快、往後拖得越多（角速度那一項），在端點停下來時才跟上。
+       都是「疊在動作檔上面」的轉動：頭的 base 會在下一格開頭還原（lookAt 存的），尾巴每格都被動作檔覆寫，不會越轉越多。
+       軸用畫面的軸（世界座標）：整隻貓繞畫面的法線轉，抵銷也要繞同一根。 */
+    heldSway(s) {
+        if (s.name !== 'held') return;
+        const r = THREE.MathUtils.degToRad(s.rot || 0), w = THREE.MathUtils.degToRad(s.av || 0);
+        const fwd = new THREE.Vector3(0, 0, 1), qw = new THREE.Quaternion(), pq = new THREE.Quaternion();
+        const turn = (b, a) => {
+            b.getWorldQuaternion(qw);
+            b.parent.getWorldQuaternion(pq);
+            b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(fwd, a).multiply(qw)));
+            b.updateMatrixWorld(true);
+        };
+        if (this.neck && this.head) {
+            // 身體轉了 −r（rotation.z = −rot），頭轉回 35%：neck 分 40%、head 分 60%
+            this.neck.parent.updateMatrixWorld(true);
+            turn(this.neck, r * 0.35 * 0.4); turn(this.head, r * 0.35 * 0.6);
+        }
+        if (this.tail.length >= 5 && !this.tail.some((b) => !b)) {
+            const lag = THREE.MathUtils.clamp(r * 0.3 + w * 0.05, -0.6, 0.6);
+            this.tail[0].parent.updateMatrixWorld(true);
+            [0.14, 0.2, 0.24, 0.22, 0.2].forEach((k, i) => turn(this.tail[i], lag * k));
+        }
     }
 
     /* 頭轉向滑鼠／手指：坐著、躺著的時候，最近 3 秒內有動過才轉，不然慢慢轉回來。 */

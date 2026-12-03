@@ -386,7 +386,8 @@
            ⚠️ 不用 notepaper-dark.webp：深色那張是給筆記頁的，這裡指定永遠淺色。 */
         .scratch-paper { position: relative; flex: 1; min-height: 0;
             background-color: var(--panel);
-            background-image: url(notepaper.webp),
+            /* 2026-12-03：紙換成向量的 notepaper-ruled.svg（跟錯題本同一張），放大不糊。 */
+            background-image: url(notepaper-ruled.svg),
                 repeating-linear-gradient(transparent 0 23px, var(--rule) 23px 24px);
             background-repeat: repeat-y, repeat;
             background-size: 100% 816px, auto;
@@ -2851,6 +2852,11 @@
             #cityHud.ding { animation: cityDingThin .7s var(--ease); }
             @keyframes cityDingThin { 40% { color: #fff; } } }
         html.kb-open #cityHud { display: none !important; }
+        /* 2026-12-03 AG 巡檢：白天的電梯面板淺藍字（#1b8cff）壓在淺藍底上只有 3.6:1，看不清楚。改深藍字（5.9:1）。
+           只改電腦版那塊面板；手機版是嵌在女兒牆上的細字條，有自己的深色漸層底，不能被這條蓋掉。 */
+        @media (min-width: 1024px) {
+            html.city-wall:not(.dark) #cityHud { --hud: #0369a1; color: #0c4a6e; background: rgba(248, 252, 255, .94); box-shadow: inset 0 0 0 1.5px #0284c7; }
+        }
 
         /* ---- 白天的分頁大標題（測驗、專屬單字庫、歡迎來到…）：直接疊在白天的城市上，深色字跟後面的大樓糊在一起
            （GB 2026-11-26：「白天的測驗跟專屬單字庫有點不太明顯」）。白天給它墊一塊白色的標牌，左邊一條青色燈條；
@@ -3893,7 +3899,7 @@
         <div id="page-data" class="page-section hidden">
             <div class="bg-slate-900 rounded-[2rem] p-5 md:p-8 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-emerald-500">
                 <div class="relative z-10">
-                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">資料 📁</h2>
+                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">資料 <i data-lucide="folder" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></h2>
                     <p class="text-emerald-300 font-bold text-sm mt-2">共享講義、考古題與各種整理好的檔案。階位越高，看得到的越多。</p>
                 </div>
             </div>
@@ -3911,20 +3917,20 @@
                         <option value="" disabled selected>選擇關聯課程...</option>
                     </select>
                     <select id="materialLevelSelect" aria-label="資料的公開範圍" class="w-full px-4 py-3 bg-white text-slate-900 rounded-xl border-none font-bold text-sm">
-                        <option value="1">🐾 見習生資料 (註冊就看得到)</option>
-                        <option value="2" selected>🛡️ 戰士資料 (戰士以上可見)</option>
-                        <option value="3">👑 族長資料 (族長以上可見)</option>
+                        <option value="1">見習生資料 (註冊就看得到)</option>
+                        <option value="2" selected>戰士資料 (戰士以上可見)</option>
+                        <option value="3">族長資料 (族長以上可見)</option>
                         <!-- ★ 巫醫資料只有星族存得進去（規則裡是 isStarclan()），
                              所以這一顆預設 hidden ＋ disabled，由 updateAdminUI 開給星族。
                              留著給巫醫選的話，他會填完整張表、按下存檔，然後看到
                              一句「失敗…」——被規則擋掉的失敗說不出自己為什麼失敗。 -->
-                        <option value="4" id="matLevelMedicOpt" hidden disabled>🌿 巫醫資料 (巫醫以上可見，只有星族存得進去)</option>
+                        <option value="4" id="matLevelMedicOpt" hidden disabled>巫醫資料 (巫醫以上可見，只有星族存得進去)</option>
                     </select>
                     <!-- 兩種來源：貼一條連結，或把 PDF 直接傳進檔案櫃。
                          ★ 檔案櫃那一種才擋得住階級——連結是誰拿到誰打得開。 -->
                     <div class="flex gap-2">
-                        <button type="button" id="matSrcLinkBtn" data-action="material-src" data-src="link" aria-pressed="true" class="flex-1 py-2 bg-slate-900 text-white rounded-xl font-bold text-xs">🔗 貼連結</button>
-                        <button type="button" id="matSrcFileBtn" data-action="material-src" data-src="file" aria-pressed="false" class="flex-1 py-2 bg-white text-slate-500 rounded-xl font-bold text-xs">📄 上傳 PDF／照片</button>
+                        <button type="button" id="matSrcLinkBtn" data-action="material-src" data-src="link" aria-pressed="true" class="flex-1 py-2 bg-slate-900 text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5"><i data-lucide="link" class="w-3.5 h-3.5 pointer-events-none" aria-hidden="true"></i>貼連結</button>
+                        <button type="button" id="matSrcFileBtn" data-action="material-src" data-src="file" aria-pressed="false" class="flex-1 py-2 bg-white text-slate-500 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 pointer-events-none" aria-hidden="true"></i>上傳 PDF／照片</button>
                     </div>
                     <input type="url" id="pdfUrlInput" placeholder="雲端硬碟共用連結" class="w-full px-4 py-3 bg-white text-slate-900 rounded-xl border-none font-medium text-sm" aria-label="雲端硬碟共用連結">
                     <div id="matFileBox" class="hidden">
@@ -3997,7 +4003,7 @@
         <div id="page-account-admin" class="page-section hidden">
             <div class="bg-fuchsia-600 rounded-[2rem] p-5 md:p-8 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-fuchsia-400">
                 <div class="relative z-10">
-                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">星族 ✨</h2>
+                    <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">星族 <i data-lucide="sparkles" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></h2>
                     <p class="text-fuchsia-100 font-bold text-sm mt-2">只有星族看得到這一頁：指派階位、看使用資料、發放貓咪。名冊上每個人底下那一列是他的貓咪，亮的是已經有的，點一下發放或收回。</p>
                 </div>
             </div>
@@ -4075,7 +4081,7 @@
             <div class="max-w-3xl mx-auto space-y-6">
                 <div class="bg-slate-900 rounded-[2rem] p-5 md:p-8 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
                     <div class="relative z-10">
-                        <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">設定 ⚙️</h2>
+                        <h2 class="text-2xl md:text-3xl font-black flex items-center gap-3">設定 <i data-lucide="settings" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></h2>
                         <p id="settingsSiteNote" class="text-slate-300 font-bold text-sm mt-2"></p>
                     </div>
                 </div>
@@ -4278,7 +4284,7 @@
             <div id="study-sub-solve" class="hidden">
                 <div class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
                     <div class="relative z-10">
-                        <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">解題 <span class="animate-bounce">🔍</span></h2>
+                        <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">解題 <span class="animate-bounce inline-flex"><i data-lucide="search" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></span></h2>
                         <p class="text-slate-400 text-sm mt-2">拍一張卡住的題目上來，再打一句話說你卡在哪裡。它會先把題目讀給你聽一次，再一步一步算下去。照片只會送去算，不會存在網站上。</p>
                     </div>
                 </div>
@@ -4357,7 +4363,7 @@
             <div id="study-sub-cloze" class="hidden">
                 <div class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
                     <div class="relative z-10">
-                        <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">背單字 <span class="animate-bounce">✏️</span></h2>
+                        <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">背單字 <span class="animate-bounce inline-flex"><i data-lucide="pencil" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></span></h2>
                         <p class="text-slate-400 text-sm mt-2">題目是從內建單字庫的例句挖掉一個字讓你填回去。上面那張只出沒考過的新字，答錯的會排進下面那張，照遺忘曲線再考你一次。</p>
                     </div>
                 </div>
@@ -4547,7 +4553,7 @@
                 <div id="finance-sub-expense">
                     <div class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
                         <div class="relative z-10">
-                            <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">記帳本 <span class="animate-bounce">💰</span></h2>
+                            <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">記帳本 <span class="animate-bounce inline-flex"><i data-lucide="wallet" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></span></h2>
                             <div class="grid grid-cols-3 gap-3 mt-4 max-w-lg">
                                 <div class="bg-white/10 rounded-2xl px-3 py-2 border border-white/10"><div class="text-[10px] text-slate-400 font-black uppercase">本月收入</div><div id="expIncome" class="text-lg font-black text-emerald-400">$0</div></div>
                                 <div class="bg-white/10 rounded-2xl px-3 py-2 border border-white/10"><div class="text-[10px] text-slate-400 font-black uppercase">本月支出</div><div id="expExpense" class="text-lg font-black text-rose-400">$0</div></div>
@@ -4581,7 +4587,7 @@
                     </div>
                     <div class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
                         <div class="relative z-10">
-                            <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">投資追蹤 <span class="animate-bounce">📈</span></h2>
+                            <h2 class="text-2xl md:text-3xl font-bold flex items-center gap-3">投資追蹤 <span class="animate-bounce inline-flex"><i data-lucide="trending-up" class="w-7 h-7 pointer-events-none" aria-hidden="true"></i></span></h2>
                             <div class="grid grid-cols-3 gap-3 mt-4 max-w-lg">
                                 <div class="bg-white/10 rounded-2xl px-3 py-2 border border-white/10"><div class="text-[10px] text-slate-400 font-black uppercase">總成本</div><div id="invCost" class="text-lg font-black text-white">$0</div></div>
                                 <div class="bg-white/10 rounded-2xl px-3 py-2 border border-white/10"><div class="text-[10px] text-slate-400 font-black uppercase">現值</div><div id="invValue" class="text-lg font-black text-white">$0</div></div>
@@ -4663,7 +4669,7 @@
                         <div class="flex gap-3"><i data-lucide="graduation-cap" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">學習：</span>自學課程的單元教材，以及你自己出的測驗。<span class="font-bold text-slate-800">自己的測驗只有你看得到。</span></p></div>
                         <div class="flex gap-3"><i data-lucide="languages" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">英文：</span>背單字分成「今日測驗」學新字與「錯題複習」把錯過的字排回來，題目從內建一萬多字的例句自動出；查字典跳出英英解釋，可以一層層往下查，看到生字直接收進自己的單字冊。</p></div>
                         <div class="flex gap-3"><i data-lucide="wallet" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">理財：</span>記帳與投資紀錄，按一下會帶入台股與美股的參考價。<span class="font-bold text-slate-800">報價是延遲資料，只供自己記錄，不是投資建議。</span></p></div>
-                        <div class="flex gap-3"><i data-lucide="settings" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">設定（右上角 ⚙️）：</span>深色模式、通知、暱稱與密碼都在這裡。<span class="font-bold text-slate-800">通知</span>打開之後，上課前、計劃開始前、以及你勾了提醒的倒數當天早上都會響，關掉 App 也會響。iPhone 要先用 Safari「分享 → 加入主畫面」裝成 App，按下去會有圖解帶你裝。</p></div>
+                        <div class="flex gap-3"><i data-lucide="settings" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">設定（右上角齒輪）：</span>深色模式、通知、暱稱與密碼都在這裡。<span class="font-bold text-slate-800">通知</span>打開之後，上課前、計劃開始前、以及你勾了提醒的倒數當天早上都會響，關掉 App 也會響。iPhone 要先用 Safari「分享 → 加入主畫面」裝成 App，按下去會有圖解帶你裝。</p></div>
                         <div class="flex gap-3"><i data-lucide="git-branch" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i><p class="text-sm text-slate-600 leading-relaxed"><span class="font-bold text-slate-800">左上角 logo：</span>切到另外兩個站——<span class="font-bold text-slate-800">彰師電子小黑貓</span>（課程評價、資料、測驗、消息）與<span class="font-bold text-slate-800">電路小黑貓</span>（電路模擬器；手機能看電路、跑模擬，要畫電路用電腦開）。</p></div>
                     </div>
                 </div>
@@ -4921,7 +4927,7 @@
             <div id="welcomeStep1">
                 <div class="text-center mb-5">
                     <img src="logoncueee.webp" alt="" class="cat-logo w-16 h-16 mx-auto mb-3">
-                    <h3 id="welcomeTitle" class="text-2xl font-black text-slate-900">歡迎加入小黑貓 🐾</h3>
+                    <h3 id="welcomeTitle" class="text-2xl font-black text-slate-900">歡迎加入小黑貓 <i data-lucide="paw-print" class="w-6 h-6 inline-block align-[-0.15em] pointer-events-none" aria-hidden="true"></i></h3>
                     <p class="text-xs text-slate-500 font-medium mt-2">先花三十秒把這兩件事弄好，之後就不會再出現了。</p>
                 </div>
                 <label for="welcomeName" class="block text-sm font-black text-slate-700 mb-2">1. 大家要怎麼叫你？</label>
@@ -5589,7 +5595,7 @@
                 <!-- 聽力題（2026-10-06）：寫了稿子，這一題就會有播放鍵（裝置內建語音唸），答完才看得到稿子。
                      收在 details 裡：大部分題目不是聽力題，攤開來只會讓表單變長。 -->
                 <details id="draftListenBox" class="mb-4 bg-white rounded-xl shadow-sm">
-                    <summary class="px-4 py-3 text-xs font-black text-emerald-800 cursor-pointer">🎧 做成聽力題（選填）</summary>
+                    <summary class="px-4 py-3 text-xs font-black text-emerald-800 cursor-pointer"><i data-lucide="headphones" class="w-3.5 h-3.5 inline-block align-[-0.15em] pointer-events-none" aria-hidden="true"></i> 做成聽力題（選填）</summary>
                     <div class="px-4 pb-4">
                         <p class="text-[11px] text-emerald-700/70 font-bold mb-2">寫在這裡的稿子會在作答時唸出來（用裝置內建的語音），答完才看得到。題目那一欄寫要問什麼，例如「聽完對話，男生接下來要去哪裡？」</p>
                         <textarea id="qSay" maxlength="1000" rows="3" placeholder="要唸出來的稿子，例如：W: Excuse me, is this seat taken? M: No, go ahead." class="w-full px-3 py-2 bg-slate-50 rounded-lg border-none text-sm font-medium" aria-label="聽力稿"></textarea>
@@ -5670,7 +5676,7 @@
                  放在選項上面：先聽再選，跟考卷的順序一樣。 -->
             <div id="kahootListenWrap" class="hidden mb-5 shrink-0">
                 <div class="quiz-listen">
-                    <span class="quiz-listen-tag">🎧 聽力</span>
+                    <span class="quiz-listen-tag"><i data-lucide="headphones" class="w-3 h-3 inline-block align-[-0.15em] pointer-events-none" aria-hidden="true"></i> 聽力</span>
                     <div id="kahootListenBtns" class="flex items-center gap-2 flex-wrap">
                         <button data-action="listen-play" class="px-5 py-3 bg-emerald-500 text-white rounded-2xl font-black flex items-center gap-2">
                             <i data-lucide="headphones" class="w-5 h-5 pointer-events-none"></i><span class="pointer-events-none">播放</span>
@@ -7071,6 +7077,20 @@
          * ========================================================== */
         const $ = (id) => document.getElementById(id);
         const icons = () => lucide.createIcons();
+        /* ★ 線條圖示直接吐 SVG 字串（2026-12-03，emoji 換成 Lucide）。
+           為什麼不用 `<i data-lucide>`：那種寫法要等有人叫 icons() 才會變成圖，
+           而徽章、清單這些是 innerHTML 一直重畫的——漏叫一次，畫面上就是一塊空白，
+           而且不會報錯。這支當場就畫好，跟 createIcons 沒有先後問題。
+           ⚠️ lucide 是 defer 載入、排在這個 module 前面，所以這裡一定拿得到；
+           萬一拿不到（檔案壞了）就回空字串，字還在，只是少了圖示。
+           名字用 lucide 官網上的 kebab-case（'notebook-pen'），這裡自己轉成 PascalCase。 */
+        const lu = (name, cls = 'w-3.5 h-3.5') => {
+            const key = String(name).replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
+            const node = window.lucide?.icons?.[key];
+            if (!node) return '';
+            const kids = node.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lu inline-block align-[-0.15em] shrink-0 ${cls}" aria-hidden="true">${kids}</svg>`;
+        };
         /* 登入視窗一打開就替 Google 登入暖機（理由見 initializeAuth 上面那段）。 */
         const openModal = (id) => { $(id).classList.remove('hidden'); if (id === 'adminModal') warmGoogleLogin(); };
         const closeModal = (id) => $(id).classList.add('hidden');
@@ -8327,9 +8347,32 @@
          * ========================================================== */
         const CHANGELOG = [
             {
+                date: '2026-12-04',
+                title: '計劃改版前的準備',
+                items: [
+                    ['倒數提醒不會再被計劃擠掉', '計劃和倒數的提醒共用同一份清單，最多送 100 筆。以前是照「先計劃、後倒數」的順序切，計劃一多，被切掉的是倒數那天早上的提醒。現在照實際要響的時間排，最近的先送。'],
+                    ['為計劃改版先打地基', '接下來計劃會大改（待排箱、今日時間軸、學期起訖日）。這一版畫面上什麼都沒變，只是讓網站先「看得懂」新版會存的資料：如果你有兩台裝置，一台先換到新版，另一台還沒重新整理，也不會把新版的計劃當成過期刪掉，或在編輯時把新的設定洗掉。新的「今日時間軸」怎麼把課表、計劃、空堂排在一起的規則也先寫好、測過了，畫面要到下一階段才會出現。'],
+                ],
+            },
+            {
+                date: '2026-12-03',
+                title: '三個子站有自己的顏色、筆記紙可以換',
+                items: [
+                    ['把貓拎起來時，牠看著你', '按住主頁的貓把牠拎起來，現在是臉朝螢幕、前爪抓在你的手指上（以前是背對你，而且 3D 的貓其實吊在手指下面一大截）。晃的方式也重寫成真的鐘擺：手往右拖，身體會落後在左邊；手一停，身體照慣性甩過頭再晃回來，晃幾下才停。大隻的貓（緬因、獵豹）擺得比較慢，擺長是照每隻貓的 3D 模型實際算出來的。頭會稍微保持水平，尾巴會慢半拍地甩。'],
+                    ['回憶卡換成真的畫面、牆上的塗鴉換成片假名', '從大廳掉下去時飄過的那幾張回憶卡，換成網站真正的畫面截圖。主頁底下那道牆的塗鴉換成片假名（クロネコ、サイバー），檔案也小了三分之二。設定頁的兔猻頭像重拍了，眼睛和臉上的條紋看得清楚，不再整張發白。'],
+                    ['錯題本、電路、文書各用自己的顏色', '錯題本換成青色、電路小黑貓換成綠色、文書小黑貓換成橘色，跟它們各自 logo 的顏色一致，一眼就分得出現在在哪一個工具裡。換色時每一種顏色都用無障礙標準算過對比：字在紙上、白字在按鈕上都要夠清楚，深色模式也一樣。'],
+                    ['錯題本的筆記紙可以換樣式', '錯題本上方多了「橫線／方格／點格／空白」四個選項，點一下整張紙就換掉，下次打開會記得你選的。匯出 PDF 時也是用你選的那一種。紙現在是程式畫的向量圖，放大不會糊，檔案也從一張照片變成四個很小的檔案。'],
+                    ['表情符號換成線條圖示', '主站標題、徽章（「只有你看得到」「站上內建」「聽力」「該複習了」）上的彩色表情符號換成跟按鈕同一套的線條圖示，顏色會跟著字走，深色模式不會再有一顆顏色很突兀的符號。放不進圖示的地方（下拉選單、跳出來的小提示）就直接拿掉。'],
+                    ['電路元件列在電腦上排成一排', '電路小黑貓上方的元件列在一般筆電寬度下會擠成兩排，現在縮小間距排成一排，畫布多了一點空間。'],
+                ],
+            },
+            {
                 date: '2026-12-02',
                 title: '手機也能看電路',
                 items: [
+                    ['城市背景換成日系賽博', '主頁後面那片城市（八層，白天晚上各一套）由 Antigravity 重畫：招牌上的字全部改成片假名、平假名（GB 定的設定：日本的賽博龐克，不放台灣元素），正中央那棟塔的看板換成小黑貓的貓頭紋章，白天的天空換成晴空和積雲。分頁招牌（熄燈、五色點亮、白天）重畫成沒有鐵鏽的燈箱，白天選中的那塊改成青色發光，跟沒選的分得出來。檔案從 7.3 MB 降到 2.9 MB。'],
+                    ['掉進洞裡的隧道重做', '從大廳跳進洞裡時那段往下掉的影片，原本是一片洋紅色的模糊色塊，現在是 Blender 算的立體霓虹光井。沒有 3D 的舊瀏覽器上看到的黑貓連續圖也重新壓縮（3.6→1.9 MB），畫面一樣。'],
+                    ['設定裡選貓咪有頭像', '設定頁「我的貓咪」每一隻前面多了一個圓形頭像（Antigravity 用 3D 模型拍的），還沒有的那幾隻是灰的。logo 的貓耳跟霓虹圈交界處原本有一條很細的白線，也修掉了。'],
                     ['logo 不再有正方形框', '頁首那張 logo 去背之後，外面還套著一個正方形的邊框和黃影子：那是以前為了圓形 logo 畫的陰影，去背後就沿著圖片的方框畫出來了。拿掉之後只剩霓虹圈本身當外框。瀏覽器分頁上的小圖示也換成去背版。'],
                     ['貓不再原地轉身、腳不再滑', '三件事一起改。一、伸懶腰、踩奶、嚇一跳、趴下、睡覺這些不會移動的動作，以前會自己轉成側面，現在都正對畫面，只有走、跑、匍匐、撲、跳才轉側面。二、走路的距離重新量：以前照「一隻腳往後蹬多遠」算（0.14 公尺），沒算到腳只有一半時間踩在地上，實際一步走 0.227 公尺，所以以前腳一直在地上往後滑；跑步也一樣（0.42→1.28 公尺）。每種貓照自己的腿長和畫面大小各量一次，獵豹衝刺改成真的旋轉飛奔。三、跳躍照重力算：撲的距離和高度照品種，滯空時間照拋物線，兔猻撲得低就落得快，不會再像在月球上飄。'],
                     ['每種貓有自己的動法', '以前十隻貓除了長相，動作邏輯一模一樣。現在照真貓影片分開調（Antigravity 找了兔猻、獵豹、布偶、緬因、暹羅的影片）：獵豹腿長，一步跨得大、步子慢，不揣手也不踩奶；兔猻腿短、撲得低、常發呆，會把粗尾巴捲到前腳邊取暖，畫面上也放大到黑貓的 1.2 倍；布偶貓懶，愛趴、常翻肚皮睡著；暹羅貓話多、愛歪頭、尾巴甩得比較勤；橘貓愛揣手、踩奶。走路時步頻和步幅一起改，腳不會在地上滑。'],
@@ -9324,7 +9367,7 @@
                 title: '單字可以按著聽了',
                 items: [
                     ['單字庫裡每個字的旁邊多了一顆喇叭', '按下去就唸那個字。唸的是你手機或電腦內建的英文語音，所以不用連網、也不會多花流量，聲音跟你平常聽 Siri 或 Google 小姐是同一套。看得懂但不確定怎麼唸的字，現在按一下就知道了。'],
-                    ['背單字、單字冊測驗的題目也可以按著聽', '喇叭在題目旁邊。⚠️ 挖空的句子唸出來時，空格那裡是一個停頓，不會偷偷把答案唸給你聽；等你答完之後再按一次，唸的才是把答案填回去的完整句子。'],
+                    ['背單字、單字冊測驗的題目也可以按著聽', '喇叭在題目旁邊。注意：挖空的句子唸出來時，空格那裡是一個停頓，不會偷偷把答案唸給你聽；等你答完之後再按一次，唸的才是把答案填回去的完整句子。'],
                     ['沒有喇叭的裝置就不會出現那顆鈕', '少數電腦沒有裝英文語音，那種情況下按了也不會有聲音，所以乾脆不顯示——按了沒反應的鈕會讓人以為是自己的裝置壞了。'],
                     ['裝成 App 的人，離線資料不會再被默默清掉', '手機空間不夠的時候，瀏覽器本來會把網站存在你裝置上的東西整包丟掉，症狀是離線打不開、或者單字要重抓一次，而且不會有任何提示。現在會先跟系統打一聲招呼，把小黑貓排在最後才清。'],
                 ]
@@ -9344,7 +9387,7 @@
                 items: [
                     ['「今日測驗」以後只出你沒考過的新字', '以前它一張卡要做兩件事：先把今天該複習的字排完，不夠再拿新字補滿。於是「今天想多學幾個新字」跟「今天只想把欠的複習清掉」兩件事都做不到，卡片上那句話也得同時交代兩件事。現在它只做一件事——每一場都是全新的字。'],
                     ['複習全部交給新的「錯題複習」', '原本那張「克漏字測驗」換成了它。你答錯過的字會照遺忘曲線排回來，到哪一天該複習哪些字都由它管；答對就往上一階、答錯退一階，跟原本一樣。題目的樣子沒變，還是從例句挖掉一個字讓你填回去。'],
-                    ['複習也可以自己選範圍了', '例如最近只想把多益的字補起來，就在錯題複習那張卡上只留「多益」。⚠️ 縮小範圍不會讓其他的字消失，也不會弄丟它們的進度——只是今天先不考它們，範圍打開它們就回來了。'],
+                    ['複習也可以自己選範圍了', '例如最近只想把多益的字補起來，就在錯題複習那張卡上只留「多益」。注意：縮小範圍不會讓其他的字消失，也不會弄丟它們的進度——只是今天先不考它們，範圍打開它們就回來了。'],
                     ['今日測驗的範圍改成六顆，跟複習那張一樣', '以前只有「7000 全部」「7000 不含 Lv6」「多益」「托福」四個選項，想「只背 Level 4」選不出來。現在是 Level 3、4、5、6、多益、托福六顆，要幾顆就選幾顆。以前選過的設定會自動換成對應的那幾顆，不用重設。'],
                     ['那條分成六段的進度線翻了個面', '以前最左邊是剛開始背的字、最右邊是已學會；現在反過來，最左邊就是已學會。你一眼看到的會是「我學會了多少」，而不是「我還有多少沒學」。它現在跟著複習那張卡。'],
                     ['考完看錯題時，那個「不會」現在看得出來可以按', '它以前只是一行字，跟旁邊的「正解」「你選了」長得一樣，所以很多人以為那是系統在告訴你「這個字你不會」。現在它圈起來變成一顆鈕：按下去，那個字就一起記進錯題本，之後也會排進複習。'],
@@ -10406,7 +10449,7 @@
                     ${canDrop
                         ? `<button type="button" data-action="drop-slot" data-slot-id="${escapeHTML(String(s.id))}"
                              aria-label="收起第 ${escapeHTML(String(s.label))} 節"
-                             class="w-8 h-8 shrink-0 rounded-xl text-slate-300 hover:bg-slate-100 hover:text-slate-500 font-black transition-colors">✕</button>`
+                             class="w-8 h-8 shrink-0 rounded-xl text-slate-300 hover:bg-slate-100 hover:text-slate-500 font-black transition-colors flex items-center justify-center">${lu('x','w-4 h-4')}</button>`
                         : (anyDrop ? `<span class="w-8 shrink-0" aria-hidden="true"></span>` :'')}
                 </div>`;
             }).join('');
@@ -10842,11 +10885,28 @@
             to.setHours(DAY_START_H, 0, 0, 0);
             const out = [];
             for (const p of (plans || [])) {
+                if (!planHasTime(p)) { out.push({ ...p, occ:'', repeat: false, done: !!p.done }); continue; }
                 if (!isRepeating(p)) { out.push(planOccurrence(p, Number(p.at))); continue; }
                 for (const o of planOccurrences(p, from.getTime(), to.getTime(), PLAN_REP_CAP)) out.push(o);
             }
             return out;
         }
+
+        /* ★★ 這筆計劃有沒有排時間（2026-12-04，計劃重構 Phase 0）。
+           接下來的版本會有「先放進待排箱」「只有截止日」這兩種**沒有 `at`** 的計劃。
+           這一版畫面上還不會產生它們，但**要先讀得懂**：使用者的另一台裝置如果先換到新版、
+           寫了一筆沒有 `at` 的進雲端，這台還在跑這一版的時候不能把它弄壞。
+           ★ 不能直接 `Number(p.at)`：`Number(null)` 是 **0**（1970 年 1 月 1 日），不是 NaN。
+             舊的 `plansToPurge` 拿到 `at: null` 會把它當成五十幾年前沒做完的計劃，**刪掉**，
+             然後整份寫回雲端——實際抽出來跑過，真的會刪。所以新版約定「沒排時間＝沒有 at 這個鍵」，
+             而這裡兩種寫法（沒有鍵、null）都當成沒排時間。 */
+        const planHasTime = (p) => {
+            if (!p || p.at === null || p.at === undefined || p.at === '') return false;
+            const t = Number(p.at);
+            return isFinite(t) && t > 0;
+        };
+        /* 排序用：沒排時間的排在最後（Infinity），不讓 NaN 進比較式把整個排序弄亂。 */
+        const planSortAt = (p) => planHasTime(p) ? Number(p.at) : Infinity;
 
         /* ★ 計劃是**一段時間**，不是一個時間點：`at` 是開始，`end` 是結束。
            舊資料沒有 end——那時候是時間點——所以一律用這支取值，
@@ -10854,6 +10914,7 @@
            直接讀 p.end 的地方會拿到 undefined，而 undefined 進到比較式
            一律是 false，症狀是「舊的計劃全部跑到某一組」，不會報錯。 */
         const planEnd = (plan) => {
+            if (!planHasTime(plan)) return NaN;
             const e = Number(plan && plan.end);
             return isFinite(e) ? e : Number(plan && plan.at);
         };
@@ -10862,8 +10923,8 @@
            ★ 開始過了但還沒結束的計劃是**進行中**，不是過期。
            用開始時間判斷過期的話，一個從早開到晚的活動整天都掛在「已過期」底下。 */
         function planPhase(plan, now) {
-            const at = Number(plan && plan.at), end = planEnd(plan);
-            if (!isFinite(at)) return 'before';
+            if (!planHasTime(plan)) return 'before';
+            const at = Number(plan.at), end = planEnd(plan);
             if (now < at) return 'before';
             if (isFinite(end) && now <= end) return 'during';
             return 'after';
@@ -10882,8 +10943,8 @@
            ★ `at` 與 `now` 兩邊都要換。只改一邊的話，凌晨那四個小時會
            整批差一天，而白天完全正常——最難查的那一種。 */
         function planZone(plan, now) {
-            const at = Number(plan && plan.at);
-            if (!isFinite(at)) return 'later';
+            if (!planHasTime(plan)) return 'later';   // 沒排時間的，這一版先放「未來」（下一版有自己的待排箱）
+            const at = Number(plan.at);
             const d = countdownDays(dayKeyOf(at), dayKeyOf(now));
             if (d === null) return 'later';
             if (d < 0)  return 'yesterday';   // 昨日以前的一律收在這裡
@@ -10918,6 +10979,8 @@
                    照日期清的話，一筆建立兩天的每週例會會在第三天整條消失，
                    而使用者只會覺得計劃自己不見了。要停就自己刪或設結束日。 */
                 if (isRepeating(p)) return false;
+                /* ★★ 沒排時間的永遠不清（見 planHasTime）。這一行就是 Phase 0 存在的理由。 */
+                if (!planHasTime(p)) return false;
 
                 const d = countdownDays(dayKeyOf(Number(p && p.at)), today);
                 return d !== null && d <= -2;
@@ -10942,12 +11005,119 @@
                 ? { month:'numeric', day:'numeric', weekday:'short' }
                 : { year:'numeric', month:'numeric', day:'numeric', weekday:'short' });
             const hm  = (d) => d.toLocaleString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+            if (!planHasTime(plan)) return '還沒排時間';
             if (!isFinite(at)) return '時間有誤';
             if (!isFinite(end) || end === at) return `${day(d1)} ${hm(d1)}`;
             const d2 = new Date(end);
             const sameDay = todayStr(d1) === todayStr(d2);
             return sameDay ? `${day(d1)} ${hm(d1)} – ${hm(d2)}`
                            : `${day(d1)} ${hm(d1)} – ${day(d2)} ${hm(d2)}`;
+        }
+
+        /* ==========================================================
+         * 今日時間軸（計劃重構方案 D 的 Phase 2 地基，2026-12-04）
+         *
+         * 把「某一天」的課表、計劃、空堂排成一條時間軸。這一版畫面上**還沒用到它**：
+         * 這是整個改版裡邊界最多的一支，先寫成純函式、測試釘好，接畫面時就只剩排版。
+         *
+         * 輸入
+         *   cells    課表（userSchedule，鍵是 `${星期}-${節次}`，星期 1–5）
+         *   slots    節次表（timeSlots：{ id, start, end, block }，分鐘）
+         *   items    已經展開好的計劃（planBoardItems 的輸出；重複計劃的每一次各一筆）
+         *   dayBase  那一天的本地零點（dayBaseOf(某個時間)）。★ 日界跟全站一樣在凌晨四點：
+         *            半夜一點看今日軸，看到的是「昨天」那一天（還沒睡就還是同一天）。
+         *   opts     termStart／termEnd（'YYYY-MM-DD'，可以只填一邊）、
+         *            winStart／winEnd（預設 08:00–23:00，分鐘）、minGap（預設 30 分鐘）
+         *
+         * 輸出（時間都是「離那一天零點幾分鐘」，凌晨的計劃可以超過 1440）
+         *   classes  [{ name, loc, start, end, slots:[節次id…], lane, lanes }]  連堂合併成一塊
+         *   plans    [{ id, occ, title, done, start, end, point, lane, lanes }]
+         *   gaps     [{ start, end, min }]   扣掉課和計劃之後、至少 minGap 的空檔
+         *   window   { start, end }          畫面要畫的範圍；有東西超出預設範圍就往外撐
+         *   inTerm   這一天在不在學期內（不在就不放課表）
+         *
+         * ★ 幾個刻意的決定
+         *   - 連堂用 sameScheduleEntry 判斷、**只在同一個區塊裡連**（上午／中午／下午／晚上），
+         *     跟課表那一頁同一套規則。不合併的話，連堂中間那 5 分鐘下課會被切成一個「空堂」。
+         *   - 空堂只在「那天有課」時才算：週末、放假、還沒填課表的人，一整天都是空的，
+         *     畫一個「空堂 15 小時」沒有意義。
+         *   - 已經打勾的計劃一樣佔時間：那段時間確實被用掉了，算成空堂反而會叫人再排一次。
+         *   - 只有時間點、沒有結束時間的計劃（舊資料），佔 0 分鐘、point = true；
+         *     畫面上給它一個最小高度，但不拿來切空堂。
+         *   - 重疊的東西分欄（lane），同一群重疊的共用同一個欄數（lanes），
+         *     畫面寬度就是 1/lanes。課跟計劃重疊（衝堂）也一樣分欄，不另外報警。
+         * ========================================================== */
+        function buildDayTimeline(cells, slots, items, dayBase, opts) {
+            opts = opts || {};   // ★ 不寫成參數預設值 `opts = {}`：測試用 grabDecl 找第一個大括號，會抓到那一對
+            const base = new Date(dayBase); base.setHours(0, 0, 0, 0);
+            const t0 = base.getTime();
+            const key = dayKeyOfDate(base);
+            const wd = base.getDay();
+            const winS = Number.isFinite(opts.winStart) ? opts.winStart : 8 * 60;
+            const winE = Number.isFinite(opts.winEnd) ? opts.winEnd : 23 * 60;
+            const minGap = Number.isFinite(opts.minGap) ? opts.minGap : 30;
+            const okDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+            const inTerm = (!okDay(opts.termStart) || key >= opts.termStart) && (!okDay(opts.termEnd) || key <= opts.termEnd);
+
+            /* 課：照節次表的順序走，同一區塊裡相鄰而且是同一堂的併成一塊 */
+            const classes = [];
+            const list = Array.isArray(slots) ? slots : [];
+            if (inTerm && wd >= 1 && wd <= 5 && cells) {
+                for (let i = 0; i < list.length; i++) {
+                    const c = cells[`${wd}-${list[i].id}`];
+                    if (!c || (!c.courseName && !cellLocation(c))) continue;
+                    let j = i;
+                    while (j + 1 < list.length && list[j + 1].block === list[i].block
+                           && sameScheduleEntry(cells[`${wd}-${list[j + 1].id}`], c)) j++;
+                    classes.push({ name: c.courseName || '', loc: cellLocation(c), courseId: c.courseId || '',
+                                   start: list[i].start, end: list[j].end,
+                                   slots: list.slice(i, j + 1).map(s => s.id) });
+                    i = j;
+                }
+            }
+
+            /* 計劃：只收開始時間落在這一天（照四點日界）的。跨過四點的那種歸開始那天。 */
+            const plans = [];
+            for (const it of (items || [])) {
+                if (!planHasTime(it) || dayKeyOf(Number(it.at)) !== key) continue;
+                const start = Math.round((Number(it.at) - t0) / 60000);
+                const e = planEnd(it);
+                const end = isFinite(e) && e > Number(it.at) ? Math.round((e - t0) / 60000) : start;
+                plans.push({ id: it.id, occ: it.occ || '', title: it.title || '', done: !!it.done,
+                             start, end, point: end === start });
+            }
+            plans.sort((a, b) => a.start - b.start || a.end - b.end);
+
+            /* 分欄：所有區塊照開始時間排，貪婪地放進最左邊空著的那一欄；
+               一群互相重疊（傳遞地）的東西共用一個欄數。點狀的計劃當成 1 分鐘來判斷重疊。 */
+            const all = [...classes, ...plans].sort((a, b) => a.start - b.start || b.end - a.end);
+            let group = [], laneEnd = [], groupEnd = -Infinity;
+            const close = () => { const n = laneEnd.length; group.forEach(x => { x.lanes = n; }); group = []; laneEnd = []; };
+            for (const x of all) {
+                const xe = Math.max(x.end, x.start + 1);
+                if (x.start >= groupEnd) { close(); groupEnd = -Infinity; }
+                let lane = laneEnd.findIndex(e => e <= x.start);
+                if (lane < 0) { lane = laneEnd.length; laneEnd.push(xe); } else laneEnd[lane] = xe;
+                x.lane = lane; group.push(x); groupEnd = Math.max(groupEnd, xe);
+            }
+            close();
+
+            /* 畫面範圍：預設 08:00–23:00，有東西在外面就撐開（不叫人先去設作息） */
+            let wS = winS, wE = winE;
+            for (const x of all) { wS = Math.min(wS, x.start); wE = Math.max(wE, x.end); }
+
+            /* 空堂：那天有課才算。把佔用的時段合併，找縫隙。 */
+            const gaps = [];
+            if (classes.length) {
+                const busy = all.filter(x => x.end > x.start).map(x => [x.start, x.end]).sort((a, b) => a[0] - b[0]);
+                let cur = wS;
+                for (const [s0, e0] of busy) {
+                    if (s0 - cur >= minGap) gaps.push({ start: cur, end: s0, min: s0 - cur });
+                    cur = Math.max(cur, e0);
+                }
+                if (wE - cur >= minGap) gaps.push({ start: cur, end: wE, min: wE - cur });
+            }
+            return { key, weekday: wd, inTerm, classes, plans, gaps, window: { start: wS, end: wE } };
         }
 
         /* ==========================================================
@@ -11266,7 +11436,7 @@
         function quickPlanPreview(raw, now) {
             if (!String(raw || '').trim()) return QUICK_PLAN_HELP;
             const r = parsePlanText(raw, now);
-            if (!r.ok) return '⚠️ ' + (r.reason || '看不懂這一行');
+            if (!r.ok) return '！' + (r.reason || '看不懂這一行');
             const when = planWhenText({ at: r.at, end: r.end }, now);
             const tail = r.notes.length ? '（' + r.notes.join('、') + '）' : '';
             return '→ ' + when + '　' + r.title + tail;
@@ -11302,7 +11472,15 @@
             if (!p) return [];
             const snap = await getDoc(doc(db, p,'plans'));
             const list = snap.exists() ? (snap.data().list || []) : [];
-            return Array.isArray(list) ? list : [];
+            return Array.isArray(list) ? list.map(normalizePlanAt) : [];
+        }
+        /* `at: null` 一律改成「沒有 at 這個鍵」（見 planHasTime）。存回去時就不會再寫出 null，
+           萬一有哪一版寫過 null，下一次存檔就自己修好了。 */
+        function normalizePlanAt(p) {
+            if (!p || typeof p !== 'object' || p.at !== null) return p;
+            const { at, ...rest } = p;
+            if (rest.end === null) delete rest.end;
+            return rest;
         }
 
         /* ★ 存檔是 setDoc 一份完整的 list ——**整包覆寫**，不是增量更新。
@@ -11322,6 +11500,12 @@
             }
             await setDoc(doc(db, p,'plans'), { list: userPlans, updatedAt: Date.now() });
             syncPlanSubscription();        // 不 await：存檔成功就該關視窗，推播晚一點沒關係
+        }
+
+        /* 推播的先後：實際會響的時間（at − 提前幾分鐘）越早越前面。抽出來是為了測試能直接餵資料跑。 */
+        function sortPushEvents(list) {
+            const fireAt = (e) => Number(e.at) - (Number(e.lead) || 0) * 60000;
+            return [...(list || [])].sort((a, b) => fireAt(a) - fireAt(b));
         }
 
         /* 把計劃推到 Worker。★ 沒開上課提醒就沒有訂閱，這時候什麼都不用做——
@@ -11344,6 +11528,7 @@
                    而那則通知看起來完全正常，沒有人會想到是「已完成沒有被移掉」。 */
                 const planEvents = userPlans
                     .filter(p => !isRepeating(p))
+                    .filter(p => planHasTime(p))
                     .filter(p => !p.done)
                     .filter(p => Number(p.at) > now - 3600000)
                     .map(p => ({ id: p.id, at: Number(p.at), lead: Number(p.lead) || 0,
@@ -11353,7 +11538,7 @@
                    全部擠掉，而且不會報錯，只是那些提醒安靜地不再響。
                    每次存檔都會重推，所以「只推三次」不會漏掉後面的。 */
                 for (const p of userPlans) {
-                    if (!isRepeating(p)) continue;
+                    if (!isRepeating(p) || !planHasTime(p)) continue;
                     const next = planOccurrences(p, now - 3600000, now + PLAN_PUSH_AHEAD_MS, PLAN_PUSH_PER_SERIES);
                     for (const o of next) {
                         if (o.done) continue;
@@ -11373,7 +11558,10 @@
                         return { id: c.id, at, lead: 0, title: c.title, note:'倒數到了' };
                     })
                     .filter(e => e && e.at > now - 3600000);
-                const events = [...planEvents, ...cdEvents].slice(0, PLAN_MAX);
+                /* ★ 先照「什麼時候響」排序再切 100 筆（2026-12-04）。以前是直接接起來就切，
+                   計劃一多，被切掉的是排在陣列後面的**倒數提醒**，不是時間最遠的那幾筆——
+                   症狀是倒數那天早上沒響，而且沒有任何錯誤訊息。 */
+                const events = sortPushEvents([...planEvents, ...cdEvents]).slice(0, PLAN_MAX);
                 await fetch(`${QUOTE_API}/push/events`, {
                     method:'POST', headers: {'Content-Type':'application/json' },
                     body: JSON.stringify({ endpoint: sub.endpoint, events, authKey: await pushAuthKey() }),
@@ -11422,7 +11610,7 @@
                     ${p.done ?'<i data-lucide="check" class="w-4 h-4 pointer-events-none"></i>' :''}
                     </button>
                     <div class="min-w-0">
-                        <div class="font-bold truncate ${p.done ?'text-slate-400 line-through' :'text-slate-800'}">${p.repeat ? `<span class="text-[10px] font-black align-middle px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-500 mr-1">🔁 ${escapeHTML(PLAN_REP_META[p.rep].label)}</span>` :''}${escapeHTML(p.title)}</div>
+                        <div class="font-bold truncate ${p.done ?'text-slate-400 line-through' :'text-slate-800'}">${p.repeat ? `<span class="text-[10px] font-black align-middle px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-500 mr-1">${lu('repeat','w-3 h-3')} ${escapeHTML(PLAN_REP_META[p.rep].label)}</span>` :''}${escapeHTML(p.title)}</div>
                         <div class="text-xs text-slate-500 truncate">${escapeHTML(when)}${p.note ?'・' + escapeHTML(p.note) :''}</div>
                     </div>
                 </div>
@@ -11431,7 +11619,7 @@
 
                     ${studied ? `<span class="text-[10px] font-black text-slate-400 mr-1" title="這筆計劃累計讀了多久">${escapeHTML(fmtStudyDur(studied))}</span>` :''}
                     ${st.total ? `<span class="text-[10px] font-black text-slate-400 mr-1">${st.done}/${st.total}</span>` :''}
-                    ${p.done ?'' : `<span class="plan-countdown text-xs font-black mr-1 ${c.past ?'text-slate-400' : phase === 'during' ?'text-emerald-600' :'text-amber-600'}" data-at="${target}" data-prefix="${prefix}">${escapeHTML(prefix + c.text)}</span>`}
+                    ${(p.done || !planHasTime(p)) ?'' : `<span class="plan-countdown text-xs font-black mr-1 ${c.past ?'text-slate-400' : phase === 'during' ?'text-emerald-600' :'text-amber-600'}" data-at="${target}" data-prefix="${prefix}">${escapeHTML(prefix + c.text)}</span>`}
                     <button data-action="edit-plan" data-id="${escapeHTML(p.id)}" class="p-1.5 text-slate-300 hover:text-amber-500 rounded-lg"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
                     <button data-action="delete-plan" data-id="${escapeHTML(p.id)}" class="p-1.5 text-slate-300 hover:text-red-500 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
                 </div>
@@ -11446,7 +11634,7 @@
             const note = $('planReminderNote');
             if (note) note.textContent = classReminderOn
                 ?'到時間會用通知提醒你，App 關著也會響。拖曳可以把計劃搬到別的區塊（手機長按一下再拖）。'
-                :'⚠️ 還沒開「提醒」，所以只有畫面上的倒數，不會有通知。到右上角齒輪的「設定 › 通知」開啟。';
+                :'還沒開「提醒」，所以只有畫面上的倒數，不會有通知。到右上角齒輪的「設定 › 通知」開啟。';
 
             const now = Date.now();
             const buckets = {};
@@ -11457,7 +11645,7 @@
                而且沒有空區塊就沒有地方可以把計劃拖進去。 */
             const zones = PLAN_ZONES.map(z => {
                 const meta = PLAN_ZONE_META[z];
-                const list = (buckets[z] || []).sort((a, b) => Number(a.at) - Number(b.at));
+                const list = (buckets[z] || []).sort((a, b) => (planSortAt(a) - planSortAt(b)) || 0);
                 const rows = list.length
                     ? list.map(p => planRowHTML(p, now)).join('')
                     : `<div class="text-center py-4 text-xs text-slate-300 font-medium">${meta.addable ?'把計劃拖進來，或按右上角新增' :'目前沒有'}</div>`;
@@ -11481,7 +11669,7 @@
             </section>`;
             }).join('');
 
-            const doneList = (buckets.done || []).sort((a, b) => Number(b.at) - Number(a.at));
+            const doneList = (buckets.done || []).sort((a, b) => ((planHasTime(b) ? Number(b.at) : -Infinity) - (planHasTime(a) ? Number(a.at) : -Infinity)) || 0);
             const doneBlock = doneList.length ? `
             <section class="pt-2">
                 <div class="text-xs font-black text-slate-400 mb-2 px-1">${PLAN_DONE_LABEL}・${doneList.length}</div>
@@ -11560,7 +11748,7 @@
                「今天 8:30」照舊，實際上是「今天 15:00」——而畫面上那一行
                的確寫著 15:00，只是沒有人會去重讀一筆自己剛剛才拖過的計劃。 */
             const src = new Date(Number(p.at)), dst = new Date(at);
-            const bumped = src.getHours() !== dst.getHours() || src.getMinutes() !== dst.getMinutes();
+            const bumped = planHasTime(p) && src.getHours() !== dst.getHours() || src.getMinutes() !== dst.getMinutes();
             const hm = (d) => d.toLocaleString('zh-TW', { hour:'2-digit', minute:'2-digit' });
             try {
                 await savePlans();
@@ -11886,11 +12074,12 @@
             /* datetime-local 要的是本地時間字串，不能直接丟 ISO（那是 UTC，
                會整個差八小時——而且看起來只是「時間怪怪的」，不會報錯）。 */
             const dflt = zone ? zoneDefaultAt(zone, Date.now()) : null;
-            const d = p ? new Date(Number(p.at))
+            /* 沒排時間的那種（見 planHasTime）開起來兩格都是空的，存檔時照舊要選時間。 */
+            const d = p ? (planHasTime(p) ? new Date(Number(p.at)) : null)
                         : (dflt ? new Date(dflt) : null);
             /* 預設結束時間是開始的一小時後。新增一筆時最常見的就是一小時的事，
                預填之後多數人不必動它——而留空會逼每個人都填兩次。 */
-            const e = p ? new Date(planEnd(p)) : (d ? new Date(d.getTime() + 3600000) : null);
+            const e = p ? (planHasTime(p) ? new Date(planEnd(p)) : null) : (d ? new Date(d.getTime() + 3600000) : null);
             const pad = (n) => String(n).padStart(2,'0');
             const local = (x) => `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
             /* ★ 拖到「本周／未來」時要把日期清空。
@@ -12058,7 +12247,12 @@
             const subs = normalizePlanSubs(planModalSubs);
             if (rep && subs.length) return showToast('重複的計劃不能加子任務，請先清掉子任務或取消重複');
 
-            const rec = { id: id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            /* ★★ `...prev` 放最前面：表單沒管到的欄位要原樣留著（2026-12-04，計劃重構 Phase 0）。
+               以前是重新組一個物件，存一次檔，表單不認得的欄位就全部消失。
+               下一版會多 courseId／due／estMin／prio 這些欄位——使用者在新版設好、
+               回到這一版改個標題，那些設定會被安靜地洗掉，而且是寫回雲端。 */
+            const rec = { ...prev,
+                          id: id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
                           title, at, end, lead: Number($('planLead').value) || 0,
 
                           note: getVal('planNote'), done: !!(id && prev.done),
@@ -12208,7 +12402,7 @@
             const note = $('countdownReminderNote');
             if (note) note.textContent = classReminderOn
                 ?`勾了提醒的倒數會在當天早上 ${COUNTDOWN_HOUR} 點通知你。`
-                :'⚠️ 還沒開「提醒」，所以勾了也不會通知。到右上角齒輪的「設定 › 通知」開啟。';
+                :'還沒開「提醒」，所以勾了也不會通知。到右上角齒輪的「設定 › 通知」開啟。';
 
             if (userCountdowns.length === 0) {
                 box.innerHTML = '<div class="col-span-full text-center py-8 text-slate-400 font-medium">還沒有倒數。按上面的「新增倒數」加一個，例如開學、比賽、生日。</div>';
@@ -12231,7 +12425,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-bold text-slate-800 truncate">${escapeHTML(c.title)}</div>
-                            <div class="text-xs text-slate-500">${escapeHTML(c.date)}${c.notify ?' ・🔔' :''}</div>
+                            <div class="text-xs text-slate-500">${escapeHTML(c.date)}${c.notify ?` ・${lu('bell','w-3 h-3')}` :''}</div>
                         </div>
                         <div class="flex gap-1 shrink-0">
                             <button data-action="edit-countdown" data-id="${escapeHTML(c.id)}" class="p-1.5 text-slate-300 hover:text-sky-500 rounded-lg"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
@@ -13598,9 +13792,9 @@
             const fs = inp.files ? [...inp.files] : [];
             const pdfN = fs.filter(isPdfFile).length, picN = fs.length - pdfN;
             const msg = !fs.length ? ''
-                : pdfN && picN ? '⚠️ PDF 和照片請分開傳'
-                : pdfN > 1 ? '⚠️ PDF 一次傳一份就好'
-                : picN > PHOTO_MAX_COUNT ? `⚠️ 照片一次最多 ${PHOTO_MAX_COUNT} 張`
+                : pdfN && picN ? 'PDF 和照片請分開傳'
+                : pdfN > 1 ? 'PDF 一次傳一份就好'
+                : picN > PHOTO_MAX_COUNT ? `照片一次最多 ${PHOTO_MAX_COUNT} 張`
                 : picN ? `已選 ${picN} 張照片，存檔時會壓縮、照順序合成一份 PDF`
                 : '';
             el.textContent = msg;
@@ -14285,10 +14479,10 @@
             const seen = `<button data-action="ss-seen" data-id="${escapeHTML(u.id)}" class="px-3 py-1 rounded-full text-xs font-black transition ${p.v ?'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' :'bg-slate-100 text-slate-500 hover:bg-slate-200'}" title="${escapeHTML(p.v ?'點一下改回還沒看完' :'看完了就點一下（影片看到九成也會自己勾）')}">${p.v ?'✓ 看完了' :'○ 標成看完了'}</button>`;
             const prac = u.quizId ? pill(p.p, '練過了', '還沒練過') : '';
             const review = !u.quizId || !p.b ? ''
-                : ssUnitDue(u, Date.now()) ? '<span class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-700" title="照遺忘曲線排的：按「練 5 題」複習">🔁 該複習了</span>'
+                : ssUnitDue(u, Date.now()) ? '<span class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-700" title="照遺忘曲線排的：按「練 5 題」複習">' + lu('repeat','w-3 h-3') + ' 該複習了</span>'
                 : `<span class="text-xs font-bold text-slate-400" title="照遺忘曲線排的複習日">下次複習 ${ssDueLabel(p.due)}</span>`;
             const where = p.t >= 5 && !p.v ? `<span class="text-xs font-bold text-slate-400">上次看到 ${ssFmt(p.t)}</span>` :'';
-            const notes = p.n.length ? `<span class="text-xs font-bold text-amber-600">📝 ${p.n.length} 則筆記</span>` :'';
+            const notes = p.n.length ? `<span class="text-xs font-bold text-amber-600">${lu('notebook-pen','w-3 h-3')} ${p.n.length} 則筆記</span>` :'';
             return seen + prac + review + where + notes;
         }
         function ssCourseProgHTML(courseId) {
@@ -14296,7 +14490,7 @@
             const { done, total, due } = ssCourseProg(courseId);
             if (!total) return '';
             const pct = Math.round(done / total * 100);
-            return `<div class="mt-auto">${due ? `<p class="text-xs font-black text-amber-600 mb-1">🔁 ${due} 個單元該複習</p>` :''}<div class="flex justify-between text-xs font-black text-slate-500 mb-1"><span>${done}／${total} 單元</span><span>${pct}%</span></div>
+            return `<div class="mt-auto">${due ? `<p class="text-xs font-black text-amber-600 mb-1">${lu('repeat','w-3 h-3')} ${due} 個單元該複習</p>` :''}<div class="flex justify-between text-xs font-black text-slate-500 mb-1"><span>${done}／${total} 單元</span><span>${pct}%</span></div>
                 <div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width:${pct}%"></div></div></div>`;
         }
         /* 進度變了只改那幾小塊，不重畫整張清單——重畫會把正在播的影片抽掉重載。 */
@@ -16349,7 +16543,7 @@
                     example: getVal('addWordExample'),
                     createdAt: Date.now(),
                 });
-                showToast(`「${english}」已加入單字冊 🔒`);
+                showToast(`「${english}」已加入單字冊（只有你看得到）`);
                 closeModal('addWordModal');
             } catch (e) {
                 showToast("加入失敗…");
@@ -16619,7 +16813,7 @@
         }
 
         function vocabBookCard(b, editable) {
-            const badge = vocabScope ==='mine' ?'🔒 只有你看得到' : vocabScope ==='builtin' ?'內建' :'公有';
+            const badge = vocabScope ==='mine' ?`${lu('lock','w-3 h-3')} 只有你看得到` : vocabScope ==='builtin' ?'內建' :'公有';
             return `
                 <div data-action="open-vocab-book" data-id="${escapeHTML(b.id)}" class="cursor-pointer bg-white rounded-3xl p-6 shadow-sm border-2 border-slate-100 hover:border-blue-300 transition-colors flex flex-col group relative">
                     <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
@@ -16890,7 +17084,7 @@
             try {
                 if (id) await updateDoc(doc(db, p, id), { title, description, folderId });
                 else await setDoc(doc(collection(db, p)), { title, description, folderId, createdAt: Date.now() });
-                showToast(id ?"單字冊更新成功" : (vocabScope ==='mine' ?"建立成功，只有你看得到 🔒" :"單字冊建立成功"));
+                showToast(id ?"單字冊更新成功" : (vocabScope ==='mine' ?"建立成功，只有你看得到" :"單字冊建立成功"));
                 closeModal('vocabBookModal');
                 if (id === currentViewVocabBookId) {
                     $('vocabDetailsTitle').textContent = title;
@@ -18850,7 +19044,7 @@
             shuffleQuestionsOn = !shuffleQuestionsOn;
             try { localStorage.setItem('eeblackcat-quiz-shuffle', shuffleQuestionsOn ?'1' :'0'); } catch (e) {}
             updateShuffleToggleUI();
-            showToast(shuffleQuestionsOn ?'題目會隨機排序 🔀' :'題目照原順序出現');
+            showToast(shuffleQuestionsOn ?'題目會隨機排序' :'題目照原順序出現');
         }
 
         /* ---- 題數（2026-10-06）---- */
@@ -19844,7 +20038,7 @@
         function quizFolderCardHTML(k) {
             const units = (k.units ||[]).filter(u => u.k > 0);
             return `<div data-action="open-quiz-folder" data-id="${escapeHTML(k.id)}" class="cursor-pointer bg-white rounded-3xl p-6 shadow-sm border-2 border-slate-100 hover:border-slate-400 transition-colors flex flex-col">
-                <div class="flex items-center gap-3 mb-2 pointer-events-none"><span class="text-3xl">📁</span><h4 class="text-xl font-black text-slate-900 break-words min-w-0">${escapeHTML(k.courseName ||k.title)}</h4></div>
+                <div class="flex items-center gap-3 mb-2 pointer-events-none"><span class="text-amber-500">${lu('folder','w-8 h-8')}</span><h4 class="text-xl font-black text-slate-900 break-words min-w-0">${escapeHTML(k.courseName ||k.title)}</h4></div>
                 <p class="text-sm text-slate-500 font-bold pointer-events-none">${units.length} 個單元・${k.count || 0} 題</p>
                 <p class="text-[11px] font-bold text-slate-400 mt-3 pointer-events-none">點開看各單元</p>
             </div>`;
@@ -19912,7 +20106,7 @@
                 if (quizFolderId && !folder) quizFolderId ='';
                 if (folder) {
                     filtered = quizFolderItems(folder);
-                    folderHead = `<div class="col-span-full flex items-center gap-3 flex-wrap"><button data-action="back-to-quiz-folders" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition flex items-center gap-2 shadow-sm text-sm"><i data-lucide="arrow-left" class="w-4 h-4 pointer-events-none"></i> 上一層</button><h3 class="text-lg font-black text-slate-800">📁 ${escapeHTML(folder.courseName ||folder.title)}</h3></div>`;
+                    folderHead = `<div class="col-span-full flex items-center gap-3 flex-wrap"><button data-action="back-to-quiz-folders" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition flex items-center gap-2 shadow-sm text-sm"><i data-lucide="arrow-left" class="w-4 h-4 pointer-events-none"></i> 上一層</button><h3 class="text-lg font-black text-slate-800 flex items-center gap-2">${lu('folder','w-5 h-5')} ${escapeHTML(folder.courseName ||folder.title)}</h3></div>`;
                 } else {
                     filtered = filtered.map(k => (k.units ||[]).length ? { ...k, _folder: true } : k);
                 }
@@ -19968,8 +20162,8 @@
                         <p class="text-sm text-emerald-600 font-bold mb-2 flex items-center gap-1"><i data-lucide="book" class="w-3 h-3"></i> ${escapeHTML(k.courseName ||'未指定課程')}</p>
                         <div class="flex items-center gap-2 mb-4">
                             <span class="text-xs font-black px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500">${n} 題</span>
-                            ${k._builtin ?'<span class="text-xs font-black px-2 py-0.5 rounded-lg bg-amber-50 text-amber-600">🏫 站上內建</span>'
-                              : kahootScope ==='mine' ?'<span class="text-xs font-black px-2 py-0.5 rounded-lg bg-blue-50 text-blue-500">🔒 只有你看得到</span>' :''}
+                            ${k._builtin ?'<span class="text-xs font-black px-2 py-0.5 rounded-lg bg-amber-50 text-amber-600">' + lu('school','w-3 h-3') + ' 站上內建</span>'
+                              : kahootScope ==='mine' ?'<span class="text-xs font-black px-2 py-0.5 rounded-lg bg-blue-50 text-blue-500">' + lu('lock','w-3 h-3') + ' 只有你看得到</span>' :''}
                         </div>
                     </div>
                     <button data-action="start-kahoot" data-id="${escapeHTML(k.id)}"${unitAttr} ${n === 0 ?'disabled' :''} class="w-full py-3 rounded-xl font-bold shadow-md transition-colors flex justify-center items-center gap-2 ${n === 0 ?'bg-slate-200 text-slate-400 cursor-not-allowed' :'bg-emerald-500 text-white hover:bg-emerald-400'}">
@@ -20059,7 +20253,7 @@
                     <div class="flex justify-between items-start gap-2 mb-1.5">
                         <span class="font-black text-slate-800 text-sm break-words min-w-0">Q${idx + 1}. ${escapeHTML(item.q)}${
                             isMultiQ(item) ?'<span class="ml-1 align-middle text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">多選</span>' :''}${
-                            item.say ?'<span class="ml-1 align-middle text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">🎧 聽力</span>' :''}</span>
+                            item.say ?'<span class="ml-1 align-middle text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">' + lu('headphones','w-3 h-3') + ' 聽力</span>' :''}</span>
                         <div class="flex shrink-0 items-center gap-1">
                             <button data-action="move-draft-q" data-index="${idx}" data-dir="up" ${idx === 0 ?'disabled' :''} class="p-1 ${idx === 0 ?'text-slate-200' :'text-slate-400 hover:text-slate-700'}"><i data-lucide="chevron-up" class="w-4 h-4 pointer-events-none"></i></button>
                             <button data-action="move-draft-q" data-index="${idx}" data-dir="down" ${idx === draftQuestions.length - 1 ?'disabled' :''} class="p-1 ${idx === draftQuestions.length - 1 ?'text-slate-200' :'text-slate-400 hover:text-slate-700'}"><i data-lucide="chevron-down" class="w-4 h-4 pointer-events-none"></i></button>
@@ -20183,7 +20377,7 @@
                     showToast("測驗更新成功");
                 } else {
                     await setDoc(doc(collection(db, p)), { ...payload, createdAt: Date.now() });
-                    showToast("建立成功，只有你看得到 🔒");
+                    showToast("建立成功，只有你看得到");
                 }
                 closeModal('createKahootModal');
             } catch { showToast("儲存失敗…"); }
@@ -20771,12 +20965,12 @@
             const total = books.reduce((s, b) => s + (b.questions ||[]).length, 0);
             return `
                 <div data-action="open-wb-folder" class="wb-card cursor-pointer bg-white rounded-3xl p-5 shadow-sm border-2 border-rose-100 hover:border-rose-300 transition-colors flex flex-col">
-                    <div class="flex items-center gap-3 mb-2 pointer-events-none"><span class="text-3xl">📁</span><h4 class="text-xl font-black text-slate-900">錯題庫</h4></div>
+                    <div class="flex items-center gap-3 mb-2 pointer-events-none"><span class="text-amber-500">${lu('folder','w-8 h-8')}</span><h4 class="text-xl font-black text-slate-900">錯題庫</h4></div>
                     <p class="text-sm text-slate-500 font-bold pointer-events-none">${books.length
                         ? `${books.length} 本錯題冊・${total} 題`
                         : '答錯時按「加入錯題庫」，題目就會收到這裡'}</p>
                     <div class="flex items-center gap-2 mt-3 pointer-events-none">
-                        <span class="text-xs font-black px-2 py-0.5 rounded-lg bg-blue-50 text-blue-500">🔒 只有你看得到</span>
+                        <span class="text-xs font-black px-2 py-0.5 rounded-lg bg-blue-50 text-blue-500">${lu('lock','w-3 h-3')} 只有你看得到</span>
                     </div>
                     <p class="text-[11px] font-bold text-slate-400 mt-3 pointer-events-none">點開看裡面的錯題冊，也可以自己開新的一本</p>
                 </div>`;
@@ -20812,7 +21006,7 @@
             const books = wbBooks();
             const head = `<div class="col-span-full flex items-center gap-3 flex-wrap">
                     <button data-action="wb-folder-back" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold hover:bg-slate-50 transition-colors flex items-center gap-2 shadow-sm text-sm"><i data-lucide="arrow-left" class="w-4 h-4 pointer-events-none"></i> 上一層</button>
-                    <h3 class="text-lg font-black text-slate-800">📁 錯題庫</h3>
+                    <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">${lu('folder','w-5 h-5')} 錯題庫</h3>
                     <button data-action="wb-new" class="ml-auto px-4 py-2 bg-rose-500 text-white rounded-xl font-bold hover:bg-rose-400 transition-colors flex items-center gap-2 shadow-sm text-sm"><i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i> 新增錯題冊</button>
                 </div>`;
             return head + (books.length ? books.map(wrongbookCardHTML).join('')
@@ -21188,7 +21382,7 @@
         function listenNoteHTML(q, groups) {
             const L = listenOf(q, groups);
             if (!L) return '';
-            return `<div class="quiz-listen-script mb-3"><p class="text-[11px] font-black text-slate-400 mb-1">🎧 聽力題・逐字稿</p><p class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">${L.script ? mathHTML(L.script) :'（這一題是音檔，沒有附逐字稿）'}</p></div>`;
+            return `<div class="quiz-listen-script mb-3"><p class="text-[11px] font-black text-slate-400 mb-1">${lu('headphones','w-3 h-3')} 聽力題・逐字稿</p><p class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">${L.script ? mathHTML(L.script) :'（這一題是音檔，沒有附逐字稿）'}</p></div>`;
         }
         /* 出題表單的「試聽」。 */
         function draftSayTest(btn) {
@@ -23616,9 +23810,9 @@
             box.innerHTML = CAT_KINDS.map(([id, name]) => {
                 const have = owned.includes(id), on = id === userCat;
                 return `<button type="button" data-action="pick-cat" data-cat="${id}" ${have && signed ? '' : 'disabled'}
-                    aria-pressed="${on}" class="mycat-opt px-3 py-2 rounded-xl text-xs font-black border-2 transition-colors
+                    aria-pressed="${on}" class="mycat-opt inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1.5 rounded-xl text-xs font-black border-2 transition-colors
                     ${on ? 'bg-emerald-500 text-white border-emerald-500' : have ? 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400' : 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'}"
-                    >${have ? '' : '🔒 '}${escapeHTML(name)}</button>`;
+                    ><img src="lobby/avatars/avatar_${id}.webp" alt="" width="28" height="28" loading="lazy" class="w-7 h-7 shrink-0 ${have ? '' : 'opacity-40 grayscale'}">${have ? '' : lu('lock','w-3 h-3') + ' '}${escapeHTML(name)}</button>`;
             }).join('');
         }
         async function pickCat(id) {
@@ -23702,12 +23896,14 @@
 
         /* `pre`：applyAuthState 提早發出去的那一次讀取（理由見那裡）。沒給就自己讀。 */
         async function loadPrivateSchedule(profileData, pre) {
+            scheduleExtra = {};   // 換帳號時不能帶著上一個人的
             const p = schedulePath();
             if (!p) return {};
             try {
                 const snap = await (pre || getDoc(doc(db, p,'schedule')));
                 if (snap.exists()) {
                     scheduleLoaded = true;
+                    rememberScheduleExtra(snap.data());
                     const cells = snap.data().cells || {};
                     /* 節次時間、加開的節次、課程庫開關都跟課表在同一份文件。
                        ★ cells 要一起傳進去：加開的節次除了自己勾的那幾節，
@@ -23740,6 +23936,18 @@
             }
         }
 
+        /* ★★ 課表文件裡「這一版不認得的頂層欄位」（2026-12-04，計劃重構 Phase 0）。
+           下一版會加學期開始／結束日（termStart／termEnd）。存檔是 setDoc 整份覆寫，
+           不把它們帶回去的話，使用者在這一版改一格課表，學期日期就被清掉了。
+           只記這一版自己不寫的欄位；自己寫的那幾個照舊由下面那行決定。 */
+        const SCHEDULE_OWN_KEYS = ['cells', 'slots', 'extraSlots', 'eeCourses', 'updatedAt'];
+        let scheduleExtra = {};
+        function rememberScheduleExtra(data) {
+            scheduleExtra = {};
+            for (const [k, v] of Object.entries(data || {}))
+                if (!SCHEDULE_OWN_KEYS.includes(k)) scheduleExtra[k] = v;
+        }
+
         /* ★ 整包覆寫。沒讀回來過就寧可存檔失敗（有吐司），
            也不要拿一張空課表蓋掉使用者整個學期。 */
         async function savePrivateSchedule(cells) {
@@ -23752,7 +23960,8 @@
                ★ extraSlots（自己加開的夜間節次）同一條規則，漏掉的症狀是
                「每存一次課表，晚上那幾列就少一次」。 */
             await setDoc(doc(db, p,'schedule'),
-                         { cells, slots: userSlotTimes, extraSlots: userExtraSlots,
+                         { ...scheduleExtra,
+                           cells, slots: userSlotTimes, extraSlots: userExtraSlots,
                            eeCourses: eeCourseSearch, updatedAt: Date.now() });
         }
 
@@ -24180,7 +24389,7 @@
             const req = myPromoteReq;
             let body;
             if (!next) {
-                body = `<p class="text-sm text-slate-500 font-medium">你已經是最高階了 ✨</p>`;
+                body = `<p class="text-sm text-slate-500 font-medium">你已經是最高階了 ${lu('sparkles','w-4 h-4 text-amber-500')}</p>`;
             } else if (!PROMOTE_OPEN.includes(next)) {
                 body = `<p class="text-sm text-slate-500 font-medium">下一階是<span class="font-bold text-slate-700">${escapeHTML(next)}</span>，由站長直接指派，不開放申請。</p>`;
             } else if (req === undefined) {
@@ -24302,7 +24511,7 @@
                         <span class="font-bold text-slate-800 text-sm">${escapeHTML(r.name ||'無名小貓')}</span>
                         <span class="text-xs text-slate-400 break-all">${escapeHTML(r.email ||'')}</span>
                         ${r.ev === true ? '<span class="text-[11px] font-black text-emerald-600">✓ 信箱驗證過</span>'
-                                        : '<span class="text-[11px] font-black text-amber-600" title="用帳號密碼註冊不用收信就能填任何信箱：先私下確認是本人再核准">⚠️ 信箱沒驗證過，不一定是本人</span>'}
+                                        : '<span class="text-[11px] font-black text-amber-600" title="用帳號密碼註冊不用收信就能填任何信箱：先私下確認是本人再核准">' + lu('triangle-alert','w-3 h-3') + ' 信箱沒驗證過，不一定是本人</span>'}
                     </div>
                     <div class="text-xs font-black text-slate-500 mb-1">${escapeHTML(r.from ||'')} → <span class="text-fuchsia-600">${escapeHTML(r.to ||'')}</span>・${r.createdAt ? new Date(r.createdAt).toLocaleDateString() :''}</div>
                     <p class="text-sm text-slate-600 whitespace-pre-line mb-2">${escapeHTML(r.note ||'')}</p>

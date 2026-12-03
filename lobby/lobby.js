@@ -1839,7 +1839,7 @@
         function onDown(e) {
             dragged = false;
             if (!btn || (e.button && e.button !== 0) || still() || air) return;
-            grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, px: e.clientX, vx: 0, ang: 0, av: 0, lifted: false };
+            grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, vx: 0, vy: 0, th: 0, w: 0, ang: 0, av: 0, lifted: false };
             try { btn.setPointerCapture(e.pointerId); } catch (_) {}
             grab.holdT = setTimeout(function () { if (grab && !grab.lifted) lift(); }, 260);
         }
@@ -1858,7 +1858,7 @@
         function lift() {
             if (!grab || !btn) return;
             clearTimeout(timer); mv = null; air = null; cur = null;
-            grab.lifted = true; grab.px = grab.x; flip = 1;
+            grab.lifted = true; grab.px = grab.x; grab.py = grab.y; flip = 1;
             btn.classList.add('held'); btn.classList.remove('talk');
             state = 'held'; play('held');
             heldStep(0);
@@ -1867,22 +1867,54 @@
         function unhold() {
             if (!btn) return;
             btn.classList.remove('held');
-            btn.dataset.held = ''; btn.dataset.rot = '';
+            btn.dataset.held = ''; btn.dataset.rot = ''; btn.dataset.av = '';
         }
-        /* 拎著的每一格：手指在哪，前爪就在哪；身體照手的橫向速度往反方向擺（彈簧＋阻尼，放著不動會晃幾下停下來）。 */
+        /* 拎著的每一格（2026-12-03 改成真的複擺，GB：「晃動幅度更符合物理一點」）。
+           以前是「彈簧把角度拉向 手速×0.045」：手停下來身體就被彈簧硬拉回去，擺的週期、幅度都跟貓多大沒關係。
+           現在是一個支點會動的複擺（physical pendulum）：
+               θ'' = −(g − a_y)/L · sinθ − a_x/L · cosθ − 2ζω₀·θ' − c·|θ'|θ'
+           θ 是身體偏離正下方的角度（身體往右偏為正）、a_x／a_y 是手指（支點）的加速度、L 是等效擺長 I/(m·d)。
+           手往右一加速，等於有一股往左的慣性力推身體 → 身體落後、往左擺；手突然停，身體照慣性繼續往前甩過去再晃回來。
+           手往上提（a_y < 0）等效重力變大、擺得快；往下放則變小，下放得比重力還快的話繩子會「鬆掉」，這裡夾在 0.25g 以上。
+           ★ L 與 d 是我從每隻的 GLB 在 cat_hang 姿勢下用網格體積真的算出來的（PEND 那張表），不是猜的：
+             黑貓 L＝0.357 m，週期 2π√(L/g) ≈ 1.1 秒；獵豹 0.586 m、1.4 秒。換成畫面上的公尺（已乘上 vis/bodyScale），
+             大貓擺得比較慢，但不會慢到跟牠在畫面上的大小不配。
+           ★ 每一格切成 ≤ 1/120 秒的小步（半隱式 Euler）：手機掉格（dt 到 0.1 秒）時一大步積分會越擺越大。 */
+        var PEND = {   // [等效擺長 L（m）, 前爪到質心 d（m）]，畫面公尺
+            black: [0.357, 0.274], white: [0.355, 0.272], yellow: [0.356, 0.273], orange: [0.376, 0.290], calico: [0.352, 0.269],
+            ragdoll: [0.429, 0.328], siamese: [0.363, 0.281], mainecoon: [0.509, 0.386], cheetah: [0.586, 0.461], pallas: [0.438, 0.317]
+        };
+        var PEND_ZETA = 0.12, PEND_DRAG = 0.18, PEND_SOFT = 55 * Math.PI / 180, PEND_MAX = 80 * Math.PI / 180;
         function heldStep(dt) {
             var g = grab;
             if (dt > 0) {
-                var v = (g.x - g.px) / dt; g.px = g.x;
-                g.vx += (v - g.vx) * Math.min(1, dt * 12);
-                var want = Math.max(-38, Math.min(38, g.vx * 0.045));
-                g.av += ((want - g.ang) * 90 - g.av * 7) * dt;
-                g.ang += g.av * dt;
+                var pm = PEND[curCat()] || PEND.black, L = pm[0] * SIZE / 0.8;
+                /* 手指的速度先濾一下（觸控點每格會抖 1～2px，直接微分兩次加速度全是雜訊），再對濾過的速度微分。 */
+                var vxR = Math.max(-4000, Math.min(4000, (g.x - g.px) / dt)), vyR = Math.max(-4000, Math.min(4000, (g.y - g.py) / dt));
+                g.px = g.x; g.py = g.y;
+                var al = 1 - Math.exp(-dt * 25);
+                var vx = g.vx + (vxR - g.vx) * al, vy = g.vy + (vyR - g.vy) * al;
+                var ax = (vx - g.vx) / dt, ay = (vy - g.vy) / dt;
+                g.vx = vx; g.vy = vy;
+                /* 一下子甩很猛時（滑鼠一格跳 200px）加速度上限 3g，用 tanh 軟夾，不會一格就甩到頂。 */
+                ax = 3 * GPX * Math.tanh(ax / (3 * GPX)); ay = 3 * GPX * Math.tanh(ay / (3 * GPX));
+                var gEff = Math.max(0.25 * GPX, GPX - ay), w0 = Math.sqrt(GPX / L);
+                var n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+                for (var i = 0; i < n; i++) {
+                    var over = Math.abs(g.th) - PEND_SOFT;
+                    var wall = over > 0 ? -40 * over * (g.th > 0 ? 1 : -1) : 0;   // 超過 55° 慢慢變硬（貓會縮起來，不會整隻翻上去）
+                    var acc = -(gEff / L) * Math.sin(g.th) - (ax / L) * Math.cos(g.th) - 2 * PEND_ZETA * w0 * g.w - PEND_DRAG * Math.abs(g.w) * g.w + wall;
+                    g.w += acc * h; g.th += g.w * h;
+                    if (Math.abs(g.th) > PEND_MAX) { g.th = PEND_MAX * (g.th > 0 ? 1 : -1); g.w *= -0.3; }
+                }
+                /* 畫面的 rotate 是順時針為正；繞上面的抓點順時針轉，身體會往左。所以 角度 = −θ。 */
+                g.ang = -g.th * 180 / Math.PI; g.av = -g.w * 180 / Math.PI;
             }
             btn.dataset.held = '1';
             btn.dataset.gx = g.x.toFixed(1);
-            /* hang 這支的原點在腳底（不是前爪）：前爪在原點上方約 0.46 格，所以原點要放在手指下面這麼多，前爪才會剛好在手指上。 */
-            btn.dataset.gy = (g.y + SIZE * HANG_PAW).toFixed(1); btn.dataset.rot = g.ang.toFixed(2);
+            /* ★ 3D：cat_hang 這支的原點就在前爪（2026-12-03 用 FK 量過十隻：hand.L／R 在原點上下 2cm 以內），抓點直接給手指。
+               以前這裡多加了 0.46 格（以為原點在腳底），3D 貓的前爪一直吊在手指下面一大截。 */
+            btn.dataset.gy = g.y.toFixed(1); btn.dataset.rot = g.ang.toFixed(2); btn.dataset.av = g.av.toFixed(1);
             /* 按鈕（序列圖、點擊範圍）也跟著：上緣中間＝抓點 */
             lastX = g.x; lastY = g.y + SIZE * HANG_PAW;
             btn.style.transform = 'translate(' + (g.x - SIZE / 2).toFixed(1) + 'px,' + (g.y - SIZE * 0.14).toFixed(1) + 'px) rotate(' + g.ang.toFixed(1) + 'deg)';
@@ -1892,7 +1924,10 @@
         function drop(g) {
             unhold();
             var fl = floorY(), sy = Math.min(g.y + SIZE * HANG_PAW, fl - 20);
-            var tx = clampFloor(g.x + Math.max(-160, Math.min(160, g.vx * 0.18)));
+            /* 甩著放：飛出去的是質心，速度＝手的速度＋擺動帶的切線速度（d·θ'·cosθ）。手停住、身體正往前甩的那一下放手，一樣會往前飛。 */
+            var pm = PEND[curCat()] || PEND.black;
+            var vRel = g.vx + pm[1] * (SIZE / 0.8) * (g.w || 0) * Math.cos(g.th || 0);
+            var tx = clampFloor(g.x + Math.max(-180, Math.min(180, vRel * 0.18)));
             lastX = g.x; lastY = sy; rx = tx; cur = null;
             flip = tx >= g.x ? 1 : -1;
             draw(g.x, sy);

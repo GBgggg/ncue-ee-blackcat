@@ -51,17 +51,20 @@
 :root{
     --paper:#eaeaee; --paper-raised:#f7f7f9; --paper-sunk:#dcdce0;
     --ink:#1c1c1e; --ink-2:#48484a; --ink-3:#63636a;
-    --rule:#d3d3d8; --accent:#7a5905; --accent-fill:#7a5905;
-    --accent-bright:#8a6605;
-    --accent-soft:rgba(0,0,0,.055);
+    /* ★ 2026-12-03 GB 決定三個子站各用自己 logo 的顏色（以前全站同一個金）：錯題本青、電路綠、文書橘。
+       四階的用途不變：--accent 是字（對紙 ≥4.5）、--accent-fill 是實心按鈕的底（上面白字 ≥4.5）、
+       --accent-bright 只給非文字（框、圈選，≥3）、--accent-soft 是淡底。數字是用 WCAG 公式算的，見 架構.md。 */
+    --rule:#d3d3d8; --accent:#ad380a; --accent-fill:#c2410c;
+    --accent-bright:#d4500c;
+    --accent-soft:rgba(234,88,12,.1);
     --ease:cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast:.09s; --dur-base:.18s;
 }
 html.dark{
     --paper:#131316; --paper-raised:#232326; --paper-sunk:#0d0d0f;
     --ink:#f2f2f7; --ink-2:#c7c7cc; --ink-3:#98989d;
-    --rule:#3a3a3e; --accent:#e8c46a; --accent-fill:#8a6a12;
-    --accent-bright:#e8c46a; --accent-soft:rgba(255,255,255,.08);
+    --rule:#3a3a3e; --accent:#fb923c; --accent-fill:#c2410c;
+    --accent-bright:#fb923c; --accent-soft:rgba(251,146,60,.14);
 }
 
 *{box-sizing:border-box}

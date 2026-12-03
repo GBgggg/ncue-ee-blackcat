@@ -1,4 +1,4 @@
-/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 88629b9ad5fea0aa */
+/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 8aa03c96251aeb9d */
 *, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -2444,6 +2444,10 @@ video {
   padding-left: 0.25rem;
 }
 
+.pl-1\.5 {
+  padding-left: 0.375rem;
+}
+
 .pl-11 {
   padding-left: 2.75rem;
 }
@@ -2486,6 +2490,10 @@ video {
 
 .pr-20 {
   padding-right: 5rem;
+}
+
+.pr-3 {
+  padding-right: 0.75rem;
 }
 
 .pr-4 {
@@ -2534,6 +2542,10 @@ video {
 
 .align-text-bottom {
   vertical-align: text-bottom;
+}
+
+.align-\[-0\.15em\] {
+  vertical-align: -0.15em;
 }
 
 .font-mono {

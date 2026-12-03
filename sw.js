@@ -11,7 +11,7 @@
  */
 /* 改了 CORE 就要改版本號，否則 install 時 addAll 的清單不會重跑，
    新加的檔案永遠不會進預快取。 */
-const CACHE = 'blackcat-v234';
+const CACHE = 'blackcat-v240';
 /* ★★ 推播金鑰的快取。下面 activate 那段會刪掉「不是這一版 CACHE」的
    所有快取，**這個一定要排除掉**——洗掉的話，頁面下次訂閱會帶一把新鑰匙
    上去，Worker 認得是舊的那把於是回 403，症狀是
@@ -98,7 +98,7 @@ const CORE = ['./', './index.html', './logomain.jpg', './manifest.json',
                  它不是「翻到才需要」的內容，是紙本身。少了它筆記還是有橫線
                  （CSS 漸層接得住），但頁首與紙紋會不見——而那看起來很像
                  「這一版把紙改壞了」，沒有人會知道那只是圖沒進快取。 */
-              './notepaper.webp', './notepaper-dark.webp',
+              './notepaper-ruled.svg', './notepaper-grid.svg', './notepaper-dot.svg', './notepaper-blank.svg',   // 紙（2026-12-03 改向量；舊的 notepaper*.webp 不再用）
               /* ⚠️ 2026-08-28：這裡原本寫著「筆記那頁的三支排版函式庫不能加進來，
                  addAll 對跨來源網址會整批失敗」，而且刻意不寫出它們的名字。
                  **那段話現在整段都不成立了**，留著會讓下一輪的自己以為
