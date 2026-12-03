@@ -43,13 +43,18 @@ const TUMBLE_C = 0.17;
 
 /* 每個動作預設面向哪裡（度）：0＝正對畫面，正的往畫面右邊轉。
    坐著的那幾個照序列圖（Blender 裡轉 200°＝往右偏 20°）；走路與跳改成真的側身。 */
-const FACE = { idle: 0, look: 0, groom: 0, lie: 12, liedown: 6, sleep: 12, land: 0, stand: 0, walk: 80, jumpup: 90, jumpdown: 90, hang: 0,
-               tilt: 0, wash: 0, scratch: 0, stretch: 70, loafdown: 4, loaf: 6, run: 85, fall: 30, yawn: 0, meerkat: 0,
-               crawl: 82, crouch: 82, pounce: 90, held: 165,
-               /* 2026-11-30：只有 3D 才有的 8 個動作（lobby.js 的 CAT3），角度照 Antigravity 做動作時的建議。 */
-               wave: 0, meow: 0, blep: 0, bat: 0, knead: 65, startle: 85, wiggle: 82, roll: 20,
-               /* 2026-12-02 兔猻專屬：坐著把粗尾巴捲到前腳邊取暖（動作檔裡尾巴已經繞好，TAILWRAP 不能再疊） */
-               tailwarm: 0 };
+const FACE = {
+    /* ★ 2026-12-03 GB：「非走動的動作不要轉側面」。以前伸懶腰 70°、踩奶 65°、嚇一跳 85°、趴／睡 6～12° 都會自己轉身，
+         坐在原地也一直轉來轉去。現在只有真的在水平移動的動作（走、跑、匍匐→扭屁股→撲、跳）轉側面，其他全部正對畫面。 */
+    idle: 0, look: 0, groom: 0, wash: 0, scratch: 0, tilt: 0, yawn: 0, meerkat: 0,
+    land: 0, stand: 0, hang: 0, tailwarm: 0,
+    wave: 0, meow: 0, blep: 0, bat: 0,
+    stretch: 0, knead: 0, startle: 0, roll: 0,
+    lie: 0, liedown: 0, sleep: 0, loafdown: 0, loaf: 0, fall: 0,
+    walk: 80, run: 85, gallop: 85, crawl: 82, crouch: 82, wiggle: 82,
+    pounce: 90, jumpup: 90, jumpdown: 90,
+    held: 165    // 被拎起來：後頸朝鏡頭（lobby.js 給抓點與擺盪）
+};
 /* 2026-11-26：主頁那隻貓的三個新動作，glb 裡沒有專屬的動作檔，用現成的拼：
    - crawl（匍匐前進）：走路的動作檔慢放，再疊一部分「趴著」的姿勢（POSE 的權重）→ 身體壓低、腳半彎著一步一步往前蹭。
    - crouch（撲之前蹲低、屁股左右扭）：走路停在第一格，疊更多「趴著」，臀部自己左右扭。
@@ -426,7 +431,7 @@ class Cat3D {
             const r = el.getBoundingClientRect();
             ax = r.left + r.width / 2; ay = r.bottom - GROUND * size;
         }
-        let face = FACE[name] != null ? FACE[name] : 20;
+        let face = FACE[name] != null ? FACE[name] : 0;   // 表裡沒有的動作一樣正對畫面（GB：非走動的不轉側面）
         if (flipped) face = -face;
         /* data-face：大廳跑向洞口時，lobby.js 直接給真正的朝向（已含左右），蓋過上面的預設與翻面 */
         if (d.face) face = parseFloat(d.face);

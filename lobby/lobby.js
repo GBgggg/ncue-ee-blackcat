@@ -143,23 +143,39 @@
     });
     /* 各品種的動作邏輯（2026-12-02 GB：「不同大小或品種貓有不同的運動邏輯…也不是所有的貓科動物動作都一樣」）。
        數字是 AG #37 的 species_motion_spec.json（照真貓影片：兔猻、獵豹、布偶、緬因、暹羅），欄位：
-         cad   走路步頻倍數（<1 腿長或身體重，一步比較慢）   str  步幅倍數       run  跑步速度倍數
-         jump  撲的高度倍數    wait 坐著發呆時間倍數    roll 趴著時翻肚皮的機率   nap 趴著時睡著的機率
+         ws／rs 畫面上走路／跑步一個動作循環往前走幾公尺（AG #39 量著地的肉球 hand.L/R＋toe.L/R、已乘上畫面大小）
+         cr    匍匐的步幅是走路的幾倍（走路動作疊趴姿後腳縮短，約 0.49）
+         pd／ph 撲的距離範圍與弧高（公尺）  paw 跳下最後一格前腳尖低於落點幾格  hopR 能跳到多遠的方框（倍數）
+         gallop 獵豹衝刺改播 cat_gallop，數字是播放時間倍數
+         cad   走路步頻倍數（<1 腿長或身體重，一步比較慢）   run  跑步速度倍數
+         wait 坐著發呆時間倍數    roll 趴著時翻肚皮的機率   nap 趴著時睡著的機率
          w     各動作被抽到的權重倍數（0＝這種貓不做，例如獵豹不揣手、不踩奶）
          extra 只有這種貓會做的動作：[名字, 權重, 動作檔秒數]（兔猻把尾巴捲到前腳邊取暖）
        ★ 只在 3D 貓上場時套用：序列圖只有黑貓一種，套了會變成「黑貓走路忽快忽慢」。
-       ★ 步頻和步幅一起改：px（每秒走幾 px）＝原本 × cad × str，播放時間 ÷ cad——腳步跟位移對得上，不會在地上滑。 */
+       ★ 不滑步的條件：每播完一個動作循環，往前走的距離＝那一個循環裡肉球踩地往後推的距離（ws／rs）。
+         步頻只改播放速度：px × cad、播放時間 ÷ cad，一個循環走的距離不變。
+       ★ 2026-12-03 GB：「走動的動作重新測量位移距離，跳躍距離也重新計算」。以前走路照 Blender 腳本寫的 0.14m、
+         跑步 0.42m——那是單腳往後蹬的距離，沒除以著地時間的比例；量出來真的是 0.227m、1.28m，所以以前腳一直往後滑。 */
     var BREED = {
-        black:     {},
-        white:     { cad: 1.02, str: 0.98, jump: 1.02, wait: 1.05, w: { groom: 1.6, wash: 1.5, tilt: 1.3, stretch: 1.2, scratch: 0.7 } },
-        yellow:    { cad: 0.98, run: 0.98, jump: 0.98, wait: 1.05, roll: 0.45, nap: 0.55, w: { wave: 1.5, knead: 1.4, stretch: 1.3, blep: 1.3 } },
-        orange:    { cad: 0.90, str: 0.96, run: 0.86, jump: 0.80, wait: 1.28, roll: 0.58, nap: 0.72, w: { loaf: 1.8, knead: 2.0, lie: 1.6, yawn: 1.6, blep: 1.5, walk: 0.8, crawl: 0.65 } },
-        calico:    { cad: 1.06, str: 1.02, run: 1.08, jump: 1.08, wait: 0.90, roll: 0.32, nap: 0.45, w: { bat: 1.6, crawl: 1.35, meerkat: 1.35, tilt: 1.4, look: 1.2 } },
-        ragdoll:   { cad: 0.85, str: 1.04, run: 0.80, jump: 0.68, wait: 1.32, roll: 0.78, nap: 0.78, w: { lie: 2.2, loaf: 1.7, yawn: 1.5, knead: 1.5, groom: 1.3, crawl: 0.35, scratch: 0.5, meerkat: 0.5, bat: 0.55 } },
-        siamese:   { cad: 1.14, str: 1.06, run: 1.18, jump: 1.25, wait: 0.72, roll: 0.25, nap: 0.35, w: { meow: 3.0, tilt: 2.0, look: 1.5, bat: 1.7, wave: 1.5, walk: 1.4, crawl: 1.4, meerkat: 1.4, loaf: 0.55, lie: 0.65 } },
-        mainecoon: { cad: 0.82, str: 1.22, run: 0.92, jump: 0.85, wait: 1.15, roll: 0.45, nap: 0.55, w: { stretch: 1.9, walk: 1.4, wave: 1.6, bat: 1.5, groom: 1.3, look: 1.2, crawl: 0.75 } },
-        cheetah:   { cad: 0.72, str: 1.48, run: 1.45, jump: 1.15, wait: 1.10, roll: 0.08, nap: 0.40, w: { loaf: 0, knead: 0, blep: 0.15, wave: 0.25, bat: 0.35, walk: 1.6, look: 1.5, stretch: 1.4, crawl: 1.2, lie: 1.2, groom: 0.7, meerkat: 0.4 } },
-        pallas:    { cad: 0.84, str: 0.82, run: 0.70, jump: 0.58, wait: 1.35, roll: 0.18, nap: 0.45, w: { look: 1.35, meerkat: 1.5, crawl: 1.45, loaf: 1.5, blep: 1.3, yawn: 1.2, walk: 0.85, wave: 0.4, bat: 0.4, scratch: 0.6, knead: 0.5 },
+        black:     { ws: 0.227, cr: 0.49, rs: 1.280, pd: [0.70, 1.01], ph: 0.225, paw: 0.105, hopR: 1.00 },
+        white:     { ws: 0.222, cr: 0.49, rs: 1.254, pd: [0.69, 0.99], ph: 0.231, paw: 0.103, hopR: 1.02,
+                     cad: 1.02, wait: 1.05, w: { groom: 1.6, wash: 1.5, tilt: 1.3, stretch: 1.2, scratch: 0.7 } },
+        yellow:    { ws: 0.227, cr: 0.49, rs: 1.280, pd: [0.68, 0.98], ph: 0.219, paw: 0.105, hopR: 0.98,
+                     cad: 0.98, run: 0.98, wait: 1.05, roll: 0.45, nap: 0.55, w: { wave: 1.5, knead: 1.4, stretch: 1.3, blep: 1.3 } },
+        orange:    { ws: 0.241, cr: 0.49, rs: 1.357, pd: [0.60, 0.86], ph: 0.181, paw: 0.112, hopR: 0.82,
+                     cad: 0.90, run: 0.86, wait: 1.28, roll: 0.58, nap: 0.72, w: { loaf: 1.8, knead: 2.0, lie: 1.6, yawn: 1.6, blep: 1.5, walk: 0.8, crawl: 0.65 } },
+        calico:    { ws: 0.222, cr: 0.49, rs: 1.254, pd: [0.72, 1.04], ph: 0.244, paw: 0.103, hopR: 1.08,
+                     cad: 1.06, run: 1.08, wait: 0.90, roll: 0.32, nap: 0.45, w: { bat: 1.6, crawl: 1.35, meerkat: 1.35, tilt: 1.4, look: 1.2 } },
+        ragdoll:   { ws: 0.254, cr: 0.49, rs: 1.434, pd: [0.55, 0.79], ph: 0.150, paw: 0.118, hopR: 0.72,
+                     cad: 0.85, run: 0.80, wait: 1.32, roll: 0.78, nap: 0.78, w: { lie: 2.2, loaf: 1.7, yawn: 1.5, knead: 1.5, groom: 1.3, crawl: 0.35, scratch: 0.5, meerkat: 0.5, bat: 0.55 } },
+        siamese:   { ws: 0.229, cr: 0.51, rs: 1.290, pd: [0.86, 1.24], ph: 0.288, paw: 0.107, hopR: 1.22,
+                     cad: 1.14, run: 1.18, wait: 0.72, roll: 0.25, nap: 0.35, w: { meow: 3.0, tilt: 2.0, look: 1.5, bat: 1.7, wave: 1.5, walk: 1.4, crawl: 1.4, meerkat: 1.4, loaf: 0.55, lie: 0.65 } },
+        mainecoon: { ws: 0.291, cr: 0.51, rs: 1.640, pd: [0.79, 1.14], ph: 0.200, paw: 0.138, hopR: 0.92,
+                     cad: 0.82, run: 0.92, wait: 1.15, roll: 0.45, nap: 0.55, w: { stretch: 1.9, walk: 1.4, wave: 1.6, bat: 1.5, groom: 1.3, look: 1.2, crawl: 0.75 } },
+        cheetah:   { ws: 0.484, cr: 0.48, rs: 2.130, pd: [1.38, 1.99], ph: 0.275, paw: 0.167, hopR: 1.35, gallop: 0.72,
+                     cad: 0.72, run: 1.45, wait: 1.10, roll: 0.08, nap: 0.40, w: { loaf: 0, knead: 0, blep: 0.15, wave: 0.25, bat: 0.35, walk: 1.6, look: 1.5, stretch: 1.4, crawl: 1.2, lie: 1.2, groom: 0.7, meerkat: 0.4 } },
+        pallas:    { ws: 0.241, cr: 0.48, rs: 1.350, pd: [0.48, 0.69], ph: 0.131, paw: 0.132, hopR: 0.62,
+                     cad: 0.84, run: 0.70, wait: 1.35, roll: 0.18, nap: 0.45, w: { look: 1.35, meerkat: 1.5, crawl: 1.45, loaf: 1.5, blep: 1.3, yawn: 1.2, walk: 0.85, wave: 0.4, bat: 0.4, scratch: 0.6, knead: 0.5 },
                      extra: [['tailwarm', 22, 3.04]] }
     };
     function breedOf(k) { return BREED[k] || BREED.black; }
@@ -1328,13 +1344,28 @@
         /* 跑：一步往前 0.42m（cat2_idle2.py 的 RUN.stride），換算方式跟走路一樣，腳才不會在地上滑（約 200px／秒）。
            萬一 CAT.run 被拿掉，退回把走路加快 2.5 倍播。 */
         var RUN = CAT.run ? { name: 'run', spd: 1, px: SIZE / 0.8 * 0.42 / CAT.run[1] } : { name: 'walk', spd: 0.4, px: WALK.px / 0.4 * 1.6 };
+        /* 跑步一圈真的推 1.28m，原速播（0.33 秒一圈）會到 600px／秒、一下就跑出畫面：放慢成 1.85 倍時間播，
+           位移照著一起慢，一樣不滑步（約 330px／秒）。 */
+        var RUN_SPD = 1.85;
+        var GPX = 1850 * SIZE / 128;   // 跳躍用的重力（px／秒²）：11.56 m/s² 換成這一格的大小
         /* 匍匐前進：走路的動作檔放慢到 0.55 倍（腳一步一步蹭），往前的速度跟著打折，腳才不會在地上滑。 */
         var CRAWL = { name: 'crawl', spd: 1 / 0.55, px: WALK.px * 0.55 };
         /* 現在這隻的品種係數（見 BREED）；不是 3D 貓就當黑貓。 */
-        function br() { return is3d(btn) ? breedOf(curCat()) : BREED.black; }
+        function br() { return is3d(btn) ? breedOf(curCat()) : SPRITE; }
+        /* 序列圖模式（沒有 3D 的瀏覽器）：序列圖是 Blender 照舊步幅算的，照舊的數字走才不滑。 */
+        var SPRITE = { sprite: true };
         function gait(g) {
-            var b = br(), cad = b.cad || 1, k = g === RUN ? (b.run || 1) : cad * (b.str || 1);
-            return { name: g.name, spd: g.spd / (g === RUN ? (b.run || 1) : cad), px: g.px * k };
+            var b = br(), m = SIZE / 0.8, cad = b.cad || 1;
+            if (b.sprite) return g;
+            if (g === RUN && b.gallop)       // 獵豹：旋轉飛奔，一圈 2.13m、1.0417s 的動作檔播成 0.75s
+                return { name: 'gallop', spd: b.gallop, px: m * b.rs / (1.0417 * b.gallop) };
+            if (g === RUN) {
+                var r = b.run || 1;
+                return { name: g.name, spd: RUN_SPD / r, px: m * (b.rs || 1.28) / (CAT.run[1] * RUN_SPD) * r };
+            }
+            var ws = (b.ws || 0.227) * (g === CRAWL ? (b.cr || 0.49) : 1);
+            var cyc = CAT.walk[1] * g.spd;                  // 這個步態播一個循環要幾秒（匍匐是走路放慢）
+            return { name: g.name, spd: g.spd / cad, px: m * ws / cyc * cad };
         }
         var EDGE = 28;   // 貓的中心離方框左右邊至少這麼遠（側身走路時身體約 60px 長，再近就半隻懸空）
         /* 哪些東西算「方框」。只認主頁上的：別的分頁、別的子分頁藏起來時寬高是 0，自然不算。
@@ -1503,9 +1534,14 @@
             if (!a.dur) {
                 var d = Math.hypot(g.x - a.sx, g.y - a.sy);
                 if (a.drop) a.dur = Math.max(0.3, Math.min(0.95, Math.sqrt(2 * Math.max(0, g.y - a.sy) / DROP_G)));
-                else a.dur = Math.max(0.4, Math.min(0.85, 0.28 + d / 1000));
                 /* 往上跳：最高點要比目標高一截再落下來；往下跳：只往上彈一點點。 */
                 a.h = a.drop ? 0 : (g.y < a.sy ? (a.sy - g.y) * 0.45 + 36 : 26 + Math.min(30, d * 0.05));
+                /* 滯空時間照重力算（2026-12-03，以前是 0.28＋距離/1000 的直線）：上升到最高點 √(2·上升高度/g)，
+                   再落到終點 √(2·下降高度/g)。夾在 0.32～0.85 秒：太短看不到動作，太長像飄。 */
+                if (!a.drop) {
+                    var ey0 = g.y - (a.down ? SIZE * pawDrop() : 0), peak = Math.min(a.sy, ey0) - a.h;
+                    a.dur = Math.max(0.32, Math.min(0.85, Math.sqrt(2 * (a.sy - peak) / GPX) + Math.sqrt(2 * (ey0 - peak) / GPX)));
+                }
             }
             var t = (now - a.t0) / 1000 - a.wait;
             if (t <= 0) { draw(a.sx, a.sy); return; }
@@ -1517,7 +1553,7 @@
             /* 跳下：最後一格前腳往下伸，腳尖比格子的「地面」低約 0.14 格（cat2_jump3.py 的骨盆固定高度）。
                拋物線終點抬高這麼多，前腳剛好碰到下面那一層；落地換成 land 時才放到真正的地面。 */
             else {
-                var ey = g.y - (a.down ? SIZE * PAW_DROP : 0);
+                var ey = g.y - (a.down ? SIZE * pawDrop() : 0);
                 draw(a.sx + (g.x - a.sx) * u, a.sy + (ey - a.sy) * u - a.h * 4 * u * (1 - u));
             }
             if (u >= 1) {
@@ -1529,6 +1565,8 @@
                 kick();
             }
         }
+        /* 跳下最後一格前腳尖低於落點幾格：3D 貓照品種量（jumpdown 最後一格，AG #39），序列圖照舊 0.14 */
+        function pawDrop() { var b = br(); return is3d(btn) && b.paw ? b.paw : PAW_DROP; }
         function walkStep(dt) {
             var dir = mv.to >= rx ? 1 : -1;
             rx += dir * mv.v * dt;
@@ -1645,7 +1683,8 @@
                 if (v.el === cur) return;
                 var px = Math.max(v.a, Math.min(v.b, lastX + (Math.random() - 0.5) * 160));
                 var dx = Math.abs(px - lastX), dy = Math.abs(v.top - lastY);
-                if (dx > 340 || dy > 400 || (dy < 6 && dx < 40)) return;
+                var hr = br().hopR || 1;                    // 腿短的兔猻跳不了那麼遠、獵豹跳得比較遠
+                if (dx > 340 * hr || dy > 400 * hr || (dy < 6 && dx < 40)) return;
                 var w = 1 / (1 + (dx + dy) / 160);
                 opts.push({ to: { el: v.el, rx: px - v.r.left }, x: px, w: w }); tot += w;
             });
@@ -1677,7 +1716,9 @@
         function crawl() {
             var s = span();
             if (!s) return sit();
-            var go = 120 + Math.random() * 100, jump = 70 + Math.random() * 40;
+            var b = br(), pd = b.pd || [70 * 0.8 / SIZE, 110 * 0.8 / SIZE];   // 序列圖：照舊 70～110px
+            /* 撲的距離照品種（AG #39：用 jumpdown 伸展的身長算，兔猻 0.48～0.69m、獵豹 1.38～1.99m）；序列圖黑貓同黑貓 */
+            var go = 120 + Math.random() * 100, jump = (pd[0] + Math.random() * (pd[1] - pd[0])) * SIZE / 0.8;
             var dir = Math.random() < 0.5 ? -1 : 1;
             if ((dir > 0 ? s[1] - rx : rx - s[0]) < go + jump) dir = -dir;
             var room = dir > 0 ? s[1] - rx : rx - s[0];
@@ -1700,8 +1741,12 @@
             clearTimeout(timer); mv = null;
             x = clampFloor(x);
             flip = x >= rx ? 1 : -1;
-            air = { sx: lastX, sy: lastY, to: { el: null, rx: x }, t0: 0, wait: 0, dur: 0.42, h: (30 + Math.random() * 14) * (br().jump || 1), pounce: true };
-            state = 'jump'; play('pounce', true, false, 0.42 / CAT.jumpdown[1]);
+            /* 弧高照品種（公尺），滯空時間照拋物線算：上去再下來＝2×√(2h/g)＝√(8h/g)。以前一律 0.42 秒，
+               兔猻撲得低卻飄那麼久，像在月球上。 */
+            var b = br(), h = b.ph ? b.ph * SIZE / 0.8 * (0.9 + Math.random() * 0.2) : 30 + Math.random() * 14;
+            var dur = Math.sqrt(8 * h / GPX);
+            air = { sx: lastX, sy: lastY, to: { el: null, rx: x }, t0: 0, wait: 0, dur: dur, h: h, pounce: true };
+            state = 'jump'; play('pounce', true, false, dur / CAT.jumpdown[1]);
             kick();
         }
         function liedown() {

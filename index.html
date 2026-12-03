@@ -133,6 +133,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="小黑貓">
     <link rel="apple-touch-icon" href="logomain.jpg">
+    <!-- 分頁小圖示用去背版（2026-12-03 GB：「不要正方形外框，貓咪 logo 本身的圓形外框就作為外框」）。
+         加到主畫面的 apple-touch-icon 還是正方形 jpg：iOS 會把透明的地方塗黑。 -->
+    <link rel="icon" href="logomain.webp">
     <!-- ★ 大廳（2026-10-16）：從外面打開首頁時先出現的夜街；別的頁「交棒」過來時也是它接手，
          留在左下角的那隻黑貓也是它。普通 script、放在 <head>：body 一長出來就要蓋上去，
          不能等最下面那個 module（它要先等 Firebase）。為什麼這樣做見 lobby/lobby.js 檔頭。
@@ -2031,7 +2034,7 @@
         #mainHeader > div { padding-top: 8px; padding-bottom: 8px; }
         #mainHeader h1 { color: var(--ink) !important; font-size: 19px !important; font-weight: 700 !important; letter-spacing: -0.01em; }
         #mainHeader .text-emerald-500 { color: var(--ink-3) !important; letter-spacing: 0.08em; }
-        #logoBtn img { width: 34px; height: 34px; border-color: var(--rule) !important; box-shadow: none !important; }
+        #logoBtn img { width: 34px; height: 34px; box-shadow: none !important; }
         /* 帳號鈕：一顆淡灰膠囊，跟分頁列同一個語彙 */
         #adminBtn {
             background-color: var(--accent-tab) !important;
@@ -2476,9 +2479,10 @@
         #mainHeader #siteNameEn { font-family: var(--font-mono); color: var(--accent) !important; font-weight: 400; letter-spacing: 0.18em !important; }
         #mainHeader #siteNameEn::after { content: '_'; margin-left: 2px; animation: cyberCaret 1.08s steps(1, end) infinite; }
         @keyframes cyberCaret { 50% { opacity: 0; } }
-        /* logo：一圈霓虹（深色）／一個錯位的黃影子（淺色，2077 的招牌）。 */
-        #logoBtn img { box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 1px var(--neon-yellow) !important; border: 0 !important; }
-        html.dark #logoBtn img { box-shadow: 0 0 0 1.5px var(--neon-cyan), 0 0 14px rgba(0, 240, 255, 0.55), 0 0 26px rgba(255, 42, 109, 0.30) !important; }
+        /* logo：以前這裡是一圈霓虹／錯位的黃影子（box-shadow）。logo 去背之後 box-shadow 是沿著「圖片的方框」畫的，
+           變成貓頭外面套一個正方形框（2026-12-03 GB：「不要正方形外框，貓咪 logo 本身的圓形外框就作為外框」）。
+           ★ #logoBtn img 是 id 選擇器，權重比 .cat-logo 高，兩邊都 !important 時這裡贏——所以要在這裡明寫 none。 */
+        #logoBtn img { box-shadow: none !important; border: 0 !important; }
         /* 帳號鈕：切角的面板，不是膠囊。 */
         #adminBtn {
             border-radius: 2px !important;
@@ -8326,6 +8330,8 @@
                 date: '2026-12-02',
                 title: '手機也能看電路',
                 items: [
+                    ['logo 不再有正方形框', '頁首那張 logo 去背之後，外面還套著一個正方形的邊框和黃影子：那是以前為了圓形 logo 畫的陰影，去背後就沿著圖片的方框畫出來了。拿掉之後只剩霓虹圈本身當外框。瀏覽器分頁上的小圖示也換成去背版。'],
+                    ['貓不再原地轉身、腳不再滑', '三件事一起改。一、伸懶腰、踩奶、嚇一跳、趴下、睡覺這些不會移動的動作，以前會自己轉成側面，現在都正對畫面，只有走、跑、匍匐、撲、跳才轉側面。二、走路的距離重新量：以前照「一隻腳往後蹬多遠」算（0.14 公尺），沒算到腳只有一半時間踩在地上，實際一步走 0.227 公尺，所以以前腳一直在地上往後滑；跑步也一樣（0.42→1.28 公尺）。每種貓照自己的腿長和畫面大小各量一次，獵豹衝刺改成真的旋轉飛奔。三、跳躍照重力算：撲的距離和高度照品種，滯空時間照拋物線，兔猻撲得低就落得快，不會再像在月球上飄。'],
                     ['每種貓有自己的動法', '以前十隻貓除了長相，動作邏輯一模一樣。現在照真貓影片分開調（Antigravity 找了兔猻、獵豹、布偶、緬因、暹羅的影片）：獵豹腿長，一步跨得大、步子慢，不揣手也不踩奶；兔猻腿短、撲得低、常發呆，會把粗尾巴捲到前腳邊取暖，畫面上也放大到黑貓的 1.2 倍；布偶貓懶，愛趴、常翻肚皮睡著；暹羅貓話多、愛歪頭、尾巴甩得比較勤；橘貓愛揣手、踩奶。走路時步頻和步幅一起改，腳不會在地上滑。'],
                     ['logo 去背、貓耳伸出圈外', '以前 logo 是一張深色正方形的圖，網站再把它裁成圓——霓虹圈外面還有一圈深色底，耳朵尖也被裁掉。現在五張 logo 都去背了：霓虹圈就是整個 logo 的圓，兩隻耳朵伸出圈外。頁首、選單、開站動畫、登入視窗、關於頁都換了；分享到 LINE 的預覽圖和加到手機主畫面的圖示還是正方形那張（那兩個地方不能透明）。'],
                     ['尾巴慢下來、兔猻和獵豹重捏', '坐著的貓每隔幾秒會突然甩一下尾巴，一秒甩兩三趟、幅度很大，看起來像在生氣。現在改成 5～14 秒才慢慢掃一次，速度大約是以前的十五分之一。坐著和趴著時尾巴也改成平貼在地上，不會再懸在半空。兔猻頭變寬、耳朵更明顯、四隻腳換成厚毛靴；獵豹耳朵從壓扁改回直立的小圓耳。其他貓的動作一格都沒動。'],
