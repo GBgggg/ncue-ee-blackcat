@@ -203,11 +203,12 @@ html.lobby-on, html.lobby-on body { overflow: hidden !important; }
 .lb-fall.on { opacity: 1; }
 /* 開場白光與回憶照片（2026-11-17，做法與理由見 lobby.js 的 fallFx）。
    白光是一顆圓心在畫面左下角、邊緣柔的白色圓，從蓋住整個畫面縮到沒有——所以白是往左下收、隧道從右上露出來。
+   2026-12-08：白光外緣加一圈粉→冰青的珍珠光（配《Shelter》版隧道），中心照樣純白，跟隧道正中那條白光接得上。
    ★ 只動 transform（顯示卡自己做，不重畫）。第一版用 clip-path＋filter: blur，隧道影片與 3D 貓同時開工的那一秒
      主執行緒卡住，動畫整段沒演就被拿掉了。
    ★ 元素本身只有 100vmax，用 scale 放大到蓋滿：直接做成五倍大的話那一層貼圖要好幾千 px 見方。 */
 .lb-flash { position: absolute; left: 0; top: 100%; width: 100vmax; height: 100vmax; margin: -50vmax 0 0 -50vmax; z-index: 2; pointer-events: none;
-    border-radius: 50%; background: radial-gradient(circle, #fff 0, #fff 56%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%; background: radial-gradient(circle, #fff 0, #fff 50%, rgba(255, 214, 244, 0.88) 60%, rgba(145, 240, 255, 0.36) 68%, rgba(255, 255, 255, 0) 74%);
     transform: scale(5.6); will-change: transform; animation: lbFlash 0.95s cubic-bezier(0.55, 0, 0.25, 1) 0.08s both; }
 @keyframes lbFlash { from { transform: scale(5.6); } to { transform: scale(0); } }
 .lb-fall.swirl { animation: lbSwirl 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -222,13 +223,17 @@ html.lobby-on, html.lobby-on body { overflow: hidden !important; }
                 0 calc(var(--w) * 0.55) calc(var(--w) * 0.4) calc(var(--w) * -0.14) rgba(255, 255, 255, 0.6);
     transform: translate3d(0, var(--y0), 0) rotate(var(--r)); will-change: transform;
     animation: lbPhoto var(--d) linear var(--dl) infinite; }
+/* 玻璃斜光（2026-12-08，《Shelter》版隧道一起換）：照片像浮在空中的玻璃相片。只疊漸層，不動 transform 動畫。 */
+.lb-photo::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, transparent 45%, rgba(140, 240, 255, 0.12) 100%); }
 @keyframes lbPhoto { from { transform: translate3d(0, var(--y0), 0) rotate(var(--r)); } to { transform: translate3d(0, var(--y1), 0) rotate(var(--r)); } }
 #lobby.falling .lb-hud { color: #ff2a6d; text-shadow: 0 0 6px rgba(255, 255, 255, 0.9); }
-/* 四個角暗下去（參考圖的畫面邊緣是暗的），中間的白光才顯得亮。貓、裂縫、提示字要在它上面。 */
+/* 四個角暗下去（參考圖的畫面邊緣是暗的），中間的白光才顯得亮。
+   2026-12-08 換成《Shelter》版隧道時改成深靛紫、淡一點：新隧道左邊本來就是暗紫，舊的黑紫蓋上去邊緣會糊成一片。貓、裂縫、提示字要在它上面。 */
 #lobby.falling .lb-cat, #lobby.falling .lb-rift, #lobby.falling .lb-hud { z-index: 2; }
 #lobby.falling::after {
     content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(12, 2, 14, 0.55) 85%, rgba(6, 0, 8, 0.85) 100%);
+    background: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgba(18, 6, 36, 0.44) 84%, rgba(8, 3, 20, 0.78) 100%);
 }
 /* 次元裂縫（2026-10-22 第二版）：形狀、星點、電弧都是 lobby.js 的 rift() 畫的 SVG。
    ★ 發光（drop-shadow）放在 svg 上、不放在 .lb-rift：開闔動畫會動 .lb-rift 的 filter（brightness），會把光蓋掉。 */

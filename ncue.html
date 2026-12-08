@@ -1313,12 +1313,21 @@
         .plan-zone[data-zone="tomorrow"]  { --zone: #00707a; }
         .plan-zone[data-zone="week"]      { --zone: #3b2fc9; }
         .plan-zone[data-zone="later"]     { --zone: #6e5c00; }
+        .plan-zone[data-zone="inbox"]     { --zone: #475569; }
+        /* 自訂重複的星期幾（勾選框藏起來，字本身當按鈕） */
+        .plan-wd { cursor: pointer; position: relative; }
+        .plan-wd-cb { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+        .plan-wd span { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
+                        border-radius: .75rem; font-weight: 900; font-size: .875rem; background: #f1f5f9; color: #475569; }
+        .plan-wd input:checked + span { background: #f59e0b; color: #fff; }
+        .plan-wd input:focus-visible + span { outline: 2px solid #f59e0b; outline-offset: 2px; }
         /* 深色模式換深色版的系統色（暗色壓在黑卡片上不到 2，等於分類消失）。 */
         html.dark .plan-zone[data-zone="yesterday"] { --zone: #ff4d6d; }
         html.dark .plan-zone[data-zone="today"]     { --zone: #00f0ff; }
         html.dark .plan-zone[data-zone="tomorrow"]  { --zone: #fcee0a; }
         html.dark .plan-zone[data-zone="week"]      { --zone: #a78bff; }
         html.dark .plan-zone[data-zone="later"]     { --zone: #39ff88; }
+        html.dark .plan-zone[data-zone="inbox"]     { --zone: #c3cbd8; }
         /* 標題與「＋新增」跟著區塊的顏色走；標題前面一顆色點（提醒事項的語彙）。 */
         .plan-zone-label { color: var(--zone); }
         .plan-zone-label::before {
@@ -3632,6 +3641,49 @@
             </div><!-- /#home-sub-schedule -->
 
             <div id="home-sub-plan" class="hidden">
+            <!-- ==================== 讀書計時（YPT 那一種）====================
+                 2026-12-08 GB 決定把讀書計時**併進計劃這一頁**，不再是另一個子分頁：
+                 計劃列上有 ▶ 之後，「要做什麼」跟「現在在讀什麼」本來就是同一件事，
+                 分兩頁只是讓人切來切去。整站還是只有一個計時器——就是這一個。
+                 上面是看板（今天讀了多久＋暫停／繼續／停止），中間是計劃，
+                 下面是科目與讀書紀錄（#home-user-study-more）。兩塊一起跟著登入狀態開關。
+                 ★ 畫面上的秒數是算出來的不是累加的，所以關掉分頁、鎖屏都不影響。 -->
+            <div id="home-user-study" class="hidden">
+                <div class="bg-slate-900 relative overflow-hidden rounded-[2rem] p-5 md:p-6 mb-6 text-white shadow-2xl border-4 border-slate-800">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-3">
+                            <span id="studyTodayLabel" class="text-xs font-black text-slate-400">今天</span>
+                            <span id="studyWeekSum" class="text-xs font-black text-slate-400"></span>
+                        </div>
+                        <div class="text-center pt-4 pb-1">
+                            <!-- ★ tabular-nums：不等寬的話秒數每跳一次整串數字都在左右晃 -->
+                            <div id="studyClock" class="text-4xl md:text-5xl font-black tabular-nums leading-none">00:00:00</div>
+                            <p class="text-xs font-bold text-slate-400 mt-3 min-h-[1rem] flex items-center justify-center gap-1.5 flex-wrap">
+                                <span id="studyRunNote"></span>
+                                <span id="studySegClock" class="tabular-nums font-black text-emerald-400"></span>
+                            </p>
+                        </div>
+                        <!-- 控制項只有「跑起來之後」才有意義，所以**開始**不在這裡：
+                             開始計時整站只有一個入口，就是底下科目清單那一排
+                             （見 renderSubjectBank 的說明）。 -->
+                        <div class="flex gap-2 justify-center mt-4">
+                            <button id="studyPauseBtn" data-action="study-pause"
+                                    class="hidden tap-44 px-5 py-3 bg-white/10 text-white rounded-2xl font-bold hover:bg-white/20 transition text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="pause" class="w-4 h-4 pointer-events-none"></i> 暫停
+                            </button>
+                            <button id="studyResumeBtn" data-action="study-resume"
+                                    class="hidden tap-44 px-5 py-3 bg-amber-500 text-white rounded-2xl font-bold shadow hover:bg-amber-600 transition text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="play" class="w-4 h-4 pointer-events-none"></i> 繼續
+                            </button>
+                            <button id="studyStopBtn" data-action="study-stop"
+                                    class="hidden tap-44 px-5 py-3 bg-white/10 text-white rounded-2xl font-bold hover:bg-white/20 transition text-sm flex items-center justify-center gap-2">
+                                <i data-lucide="square" class="w-4 h-4 pointer-events-none"></i> 停止
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
             <!-- ==================== 計劃（有時間、會通知）====================
                  課表是「每週重複」的，計劃是絕對時間點——資料、提醒、
                  去重的邏輯完全不同，所以後端另開一張 events 表（見 Worker）。
@@ -3660,75 +3712,33 @@
                     </div>
                     <p id="quickPlanPreview" class="text-xs font-bold text-slate-400 mt-2 min-h-[1.25rem] break-words"></p>
                 </div>
+                <!-- 兩種看法（2026-12-08，方案 D Phase 2a）：分區清單／今日軸。
+                     記在這台裝置（localStorage），跟錯題複習的方式同一個理由。 -->
+                <div id="planViewToggle" class="flex gap-2 mb-4" role="group" aria-label="計劃的看法"></div>
+                <div id="planTimeline" class="hidden"></div>
                 <div id="planList" class="space-y-3">
                     <div class="text-center py-8 text-slate-400 font-medium">載入中...</div>
                 </div>
             </div>
-            </div><!-- /#home-sub-plan -->
-
-            <!-- ==================== 讀書計時（YPT 那一種）====================
-                 掛在「計劃」這個大分頁底下，不另開一個大分頁——
-                 讀書計時本來就是「今天打算讀什麼」的延伸，而且整站只能有一個計時器
-                 （計劃表那邊也列著番茄鐘，做成兩個是這裡最容易犯的錯）。
-                 ★ 畫面上的秒數是算出來的不是累加的，所以關掉分頁、鎖屏都不影響。 -->
-            <div id="home-sub-timer" class="hidden">
-            <div id="home-user-study" class="hidden">
-                <!-- ==== 看板（2026-08-20 改版，照 `計時器.jpg` 那一種排法）====
-                     ★ 最上面那串大數字是「**今天**總共讀了多久」，不是「這一段」。
-                     每天想知道的本來就是今天的總量；這一段的秒數退到底下那行小字
-                     與正在跑的那一列科目上，兩個數字同時看得到，不必猜大的是哪一種。
-                     ★ 這一塊一定要同時有 `relative overflow-hidden`：墨塊上的字色
-                     由 `.bg-slate-900.relative.overflow-hidden:not(#mainHeader)` 那幾條
-                     接管（見檔案上方「墨塊上的字要走亮的那一組」）。少了它，
-                     text-slate-400 會拿到給白紙算的深色，對比 1.07——
-                     那不是「有點難讀」，是整行看不見，而且畫面上不會有任何異狀。 -->
-                <div class="bg-slate-900 relative overflow-hidden rounded-[2rem] p-5 md:p-8 mb-6 text-white shadow-2xl border-4 border-slate-800">
-                    <div class="relative z-10">
-                        <div class="flex items-center justify-between gap-3">
-                            <span id="studyTodayLabel" class="text-xs font-black text-slate-400">今天</span>
-                            <span id="studyWeekSum" class="text-xs font-black text-slate-400"></span>
-                        </div>
-                        <div class="text-center pt-4 pb-1">
-                            <!-- ★ tabular-nums：不等寬的話秒數每跳一次整串數字都在左右晃 -->
-                            <div id="studyClock" class="text-5xl md:text-6xl font-black tabular-nums leading-none">00:00:00</div>
-                            <p class="text-xs font-bold text-slate-400 mt-3 min-h-[1rem] flex items-center justify-center gap-1.5 flex-wrap">
-                                <span id="studyRunNote"></span>
-                                <span id="studySegClock" class="tabular-nums font-black text-emerald-400"></span>
-                            </p>
-                        </div>
-                        <!-- 控制項只有「跑起來之後」才有意義，所以**開始**不在這裡：
-                             開始計時整站只有一個入口，就是底下科目清單那一排
-                             （見 renderSubjectBank 的說明）。 -->
-                        <div class="flex gap-2 justify-center mt-4">
-                            <button id="studyPauseBtn" data-action="study-pause"
-                                    class="hidden tap-44 px-5 py-3 bg-white/10 text-white rounded-2xl font-bold hover:bg-white/20 transition text-sm flex items-center justify-center gap-2">
-                                <i data-lucide="pause" class="w-4 h-4 pointer-events-none"></i> 暫停
-                            </button>
-                            <button id="studyResumeBtn" data-action="study-resume"
-                                    class="hidden tap-44 px-5 py-3 bg-amber-500 text-white rounded-2xl font-bold shadow hover:bg-amber-600 transition text-sm flex items-center justify-center gap-2">
-                                <i data-lucide="play" class="w-4 h-4 pointer-events-none"></i> 繼續
-                            </button>
-                            <button id="studyStopBtn" data-action="study-stop"
-                                    class="hidden tap-44 px-5 py-3 bg-white/10 text-white rounded-2xl font-bold hover:bg-white/20 transition text-sm flex items-center justify-center gap-2">
-                                <i data-lucide="square" class="w-4 h-4 pointer-events-none"></i> 停止
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
+            <!-- 讀書計時的科目與紀錄（併進計劃頁之後放在計劃底下）。 -->
+            <div id="home-user-study-more" class="hidden">
                 <div class="bg-white rounded-[2rem] p-4 md:p-8 shadow-xl border-4 border-slate-100 mb-8">
                     <!-- 科目與掛在底下的計劃。整塊由 renderSubjectBank() 填，
                          因為它的內容同時受課表、計劃、與使用者自訂的清單影響——
                          寫死在 HTML 的話三者任何一個變了都不會跟著動。
                          ★ 那個「打字輸入科目」的欄位收進「編輯科目」裡了：
                          主畫面上點一下科目就開始，整頁只有那一種開始方式。 -->
+                    <h3 class="text-xl font-black text-slate-800 flex items-center gap-2 mb-4">
+                        <i data-lucide="timer" class="w-5 h-5 text-amber-500"></i> 讀書計時
+                    </h3>
                     <datalist id="studySubjectList"></datalist>
                     <div id="studySubjectBank" class="mb-6"></div>
                     <p class="text-xs font-bold text-slate-400 mb-5">關掉分頁或鎖屏都不會停——秒數是用開始時間算的，不是一秒一秒加上去的。</p>
                     <div id="studyBody"></div>
                 </div>
             </div>
-            </div><!-- /#home-sub-timer -->
+            </div><!-- /#home-sub-plan -->
+
 
             <!-- ==================== 倒數（只記日期）====================
                  跟計劃刻意分開。倒數是「離某一天還有幾天」的牌子，
@@ -4782,6 +4792,19 @@
         <div class="bg-white rounded-[2.5rem] w-full max-h-[90vh] overflow-y-auto max-w-md p-6 md:p-8 shadow-2xl border-t-8 border-teal-400">
             <h3 class="text-2xl font-bold mb-1 text-slate-900 text-center">節次與時間</h3>
             <p class="text-xs font-bold text-slate-400 mb-5 text-center">每間學校的鐘點不一樣，這裡改成你自己的；晚上有課再自己加上去</p>
+            <!-- 學期起訖日（2026-12-08）。存在課表那份文件的頂層（termStart／termEnd，'YYYY-MM-DD'），
+                 Phase 0 起舊版存課表會原樣帶回去（scheduleExtra），不會被洗掉。 -->
+            <div class="grid grid-cols-2 gap-3 mb-1">
+                <div>
+                    <label class="text-xs font-bold text-slate-400 mb-1 block" for="termStartInput">學期開始（選填）</label>
+                    <input type="date" id="termStartInput" class="w-full px-3 py-2.5 bg-slate-50 rounded-xl border-none focus:ring-2 focus:ring-teal-400 font-bold text-sm">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-400 mb-1 block" for="termEndInput">學期結束（選填）</label>
+                    <input type="date" id="termEndInput" class="w-full px-3 py-2.5 bg-slate-50 rounded-xl border-none focus:ring-2 focus:ring-teal-400 font-bold text-sm">
+                </div>
+            </div>
+            <p class="text-xs font-bold text-slate-400 mb-5">填了之後，學期外的日子（寒暑假）計劃的今日軸不會放課。</p>
             <div id="slotTimeRows" class="space-y-2"></div>
             <p class="text-xs font-bold text-slate-400 mt-5 mb-2">晚上有課的話，自己加上去（只有你自己看得到）</p>
             <div id="slotTimeAdd" class="flex flex-wrap items-center gap-2"></div>
@@ -4842,6 +4865,16 @@
         </div>
     </div>
 
+    <!-- 錯題複習的翻卡／拼字（2026-12-08）。克漏字與聽音選字走原本的測驗畫面，這兩種要翻面、要打字，另開一個。 -->
+    <div id="vocabDrillModal" class="fixed inset-0 bg-slate-900/90 flex items-center justify-center z-[70] p-4 hidden">
+        <div class="bg-white rounded-[2.5rem] w-full max-h-[90vh] overflow-y-auto max-w-md p-6 md:p-8 shadow-2xl border-t-8 border-emerald-400">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <h3 id="vocabDrillTitle" class="text-xl font-black text-slate-900">錯題複習</h3>
+                <button data-action="vocab-drill-close" class="p-2 text-slate-300 hover:text-slate-600 rounded-xl" aria-label="關閉（答過的會記下來）"><i data-lucide="x" class="w-5 h-5 pointer-events-none"></i></button>
+            </div>
+            <div id="vocabDrillBody"></div>
+        </div>
+    </div>
     <div id="addWordModal" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center z-[70] p-4 hidden">
         <div class="bg-white rounded-[2.5rem] w-full max-h-[90vh] overflow-y-auto max-w-md p-6 md:p-8 shadow-2xl border-t-8 border-blue-400">
             <h3 class="text-2xl font-black mb-1 text-slate-900">加入單字冊</h3>
@@ -5437,13 +5470,36 @@
                     <input type="text" id="planSubject" list="planSubjectList" maxlength="40" placeholder="從課表挑一門，或自己打"
                            class="w-full px-5 py-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold" aria-label="科目（選填）">
                     <datalist id="planSubjectList"></datalist>
-                    <p class="text-xs font-bold text-slate-400 mt-1">填了之後，這筆計劃會掛在「讀書計時」那一頁的同名科目底下。</p>
+                    <p class="text-xs font-bold text-slate-400 mt-1">填了之後，這筆計劃會掛在下面「讀書計時」的同名科目底下，按 ▶ 計時也會記在這個科目。</p>
+                </div>
+                <!-- 優先順序、估計時間（2026-12-08，Phase 1b）。都是選填。 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 mb-1 block" for="planPrio">優先（選填）</label>
+                        <select id="planPrio" class="w-full px-4 py-3 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold">
+                            <option value="">不設</option><option value="hi">高</option><option value="mid">中</option><option value="lo">低</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 mb-1 block" for="planEst">估計要幾分鐘（選填）</label>
+                        <input type="number" id="planEst" min="5" max="1440" step="5" inputmode="numeric" placeholder="例如 90"
+                               class="w-full px-4 py-3 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold">
+                    </div>
                 </div>
                 <!-- ★ datetime-local 是絕對時間點，跟課表的「星期幾＋第幾節」是兩種東西。
                      這正是後端要另開一張表的原因。 -->
                 <!-- ★ 計劃是一段時間，不是一個時間點。兩個欄位擺在一起，
                      形狀本身就說明了這件事，不必靠說明文字。 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 先不排時間（2026-12-08，Phase 1a）：勾了就沒有開始／結束，只留一個選填的截止日，存進「待排」。 -->
+                <label class="flex items-center gap-2 text-sm font-bold text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="planNoTime" class="w-4 h-4 rounded">
+                    先不排時間（放進待排）
+                </label>
+                <div id="planDueWrap" class="hidden">
+                    <label class="text-xs font-bold text-slate-400 mb-1 block" for="planDue">截止日（選填）</label>
+                    <input type="date" id="planDue" class="w-full px-4 py-3 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold">
+                </div>
+                <div id="planTimeWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="text-xs font-bold text-slate-400 mb-1 block" for="planAt">開始</label>
                         <input type="datetime-local" id="planAt" class="w-full px-4 py-3 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold">
@@ -5462,8 +5518,13 @@
                             <option value="">不重複</option>
                             <option value="daily">每天</option>
                             <option value="weekly">每週（同一天）</option>
+                            <option value="weekdays">平日（一到五）</option>
+                            <option value="custom">自訂星期幾</option>
                             <option value="monthly">每月（同一號）</option>
                         </select>
+                        <div id="planRepDaysWrap" class="hidden flex flex-wrap gap-1.5 mt-2" role="group" aria-label="要重複的星期幾">
+                            <label class="plan-wd"><input type="checkbox" value="1" class="plan-wd-cb"><span>一</span></label><label class="plan-wd"><input type="checkbox" value="2" class="plan-wd-cb"><span>二</span></label><label class="plan-wd"><input type="checkbox" value="3" class="plan-wd-cb"><span>三</span></label><label class="plan-wd"><input type="checkbox" value="4" class="plan-wd-cb"><span>四</span></label><label class="plan-wd"><input type="checkbox" value="5" class="plan-wd-cb"><span>五</span></label><label class="plan-wd"><input type="checkbox" value="6" class="plan-wd-cb"><span>六</span></label><label class="plan-wd"><input type="checkbox" value="0" class="plan-wd-cb"><span>日</span></label>
+                        </div>
                     </div>
                     <div>
                         <label class="text-xs font-bold text-slate-400 mb-1 block" for="planRepUntil">重複到（選填）</label>
@@ -6831,6 +6892,7 @@
                      style: ROLE_COLORS[currentUserRole] || ROLE_COLORS['見習生'] };
         }
         let userDisplayName ='無名小貓', userSchedule = {};
+        let scheduleExtra = {};   // 課表文件裡這一版不認得／另外管的頂層欄位（學期起訖日在這裡，見 rememberScheduleExtra）
         /* ★ 課表跟計劃是同一個坑：存檔是 setDoc 整包 `cells`，不是增量更新。
            課表沒有「載入空窗」（面板要等 loadPrivateSchedule 回來才顯示），
            但**讀失敗**那條路一樣會弄丟資料：原本讀不到就回 `{}`，
@@ -8346,6 +8408,24 @@
          *    2026-08-26 之前那七十六筆技術版原文封存在 docs/更新紀錄-技術版.md。
          * ========================================================== */
         const CHANGELOG = [
+            {
+                date: '2026-12-08',
+                title: '待排、順延，複習有四種方式，題庫多了國考',
+                items: [
+                    ['計劃多了「待排」', '還沒想好什麼時候做的事，現在可以先丟進最下面的「待排」，不用硬選一個時間。新增計劃時勾「先不排時間」就好，也可以只填一個截止日，待排會照截止日排，快到了會變色提醒。在快速新增那一行只打「交報告」或「週五 交報告」（沒寫幾點），也會直接放進待排，週五當截止日。想排的時候把它拖到「今天」或「明天」就好。'],
+                    ['重複可以選平日或自訂星期幾', '計劃的重複多了「平日（一到五）」和「自訂星期幾」，像是每週一三五去健身。週末建立的平日計劃，第一次會落在下週一。'],
+                    ['計劃可以標優先和估計時間', '新增或編輯計劃時多了「優先」（高／中／低）和「估計要幾分鐘」，列上會顯示出來。快速新增那一行也能直接打：「#電路學 !高 寫第三章 估1.5h」，#後面是科目、!高 是優先、估後面是預計花多久；有寫開始時間但沒寫結束的話，會用估計時間當長度。從待排拖到今天時，也會照估計時間撐開。'],
+                    ['計劃多了「今日軸」', '計劃頁上面可以切換「分區清單」和「今日軸」。今日軸把今天的課、排了時間的計劃和中間的空堂照時間排成一條，紅線是現在幾點。空堂旁邊有「＋ 排一件事」，會開新增視窗並把時間填成那段空堂；下面的待排每一筆有「排空堂」，按了會放進今天第一個放得下的空堂（長度照估計時間，沒填就一小時）。你選哪一種看法會記在這台裝置上。'],
+                    ['可以設學期起訖日', '課表的「節次與時間」視窗多了「學期開始」和「學期結束」兩格（選填）。填了之後，寒暑假這些學期外的日子，今日軸就不會再把課排進去。'],
+                    ['讀書計時併進計劃了', '「讀書計時」不再是另一個子分頁，跟計劃放在同一頁：最上面是今天讀了多久和暫停／停止，中間是計劃，下面是科目和讀書紀錄。今天、沒做完、待排這三區的計劃旁邊多了一顆 ▶，按下去就開始計時，科目照這筆計劃；已經在計時別的東西時不會把它蓋掉，會提醒你先停止。打勾完成的計劃也會記下完成時間。'],
+                    ['過期的計劃不會再被自動刪掉', '以前昨天沒做完的計劃只留一天，之後就自動消失。現在它們會一直留在最上面的「沒做完」，每一筆旁邊有兩顆按鈕：「順延」搬到今天（時間照舊，已經過了就排到下一個整點），「待排」先收起來。兩筆以上的時候可以一次「全部順延」。'],
+                    ['錯題複習可以換方式', '錯題複習那張卡多了「方式」：原本的克漏字之外，還有「翻卡」（先看英文想意思，翻面對答案，自己按記得或不記得）、「聽音選字」（只聽發音，從四個長得很像的字裡選出聽到的那個）和「拼字」（看中文和例句，自己拼出來）。不管用哪一種，記得的字都會照遺忘曲線往後排，跟原本是同一份進度。'],
+                    ['查字典收字更快', '查字典時按「加入單字冊」，如果你還沒有任何一本單字冊，會直接幫你建一本「快查生字本」，不用先跑去別頁建。'],
+                    ['自己的單字也會排複習了', '錯題複習那張卡下面多了「複習我的單字」：你自己單字冊裡的字（包括查字典收進來的），會照遺忘曲線排到期日，到期的用翻卡、聽音選字或拼字複習（克漏字需要內建單字庫的例句，所以這裡會改成翻卡）。'],
+                    ['內建題庫多了醫學和法律國考', '測驗的內建題庫多了兩個分類：「醫學國考」（藥學、牙醫學、中醫臨床醫學、臨床心理學、獸醫病理學）和「法律國考」（法學緒論、法學大意、行政法），一共八份、兩千多題，來源是公開授權的 TMMLU+ 題庫。法律題是歷屆考題，之後修過的法條可能讓答案不同，卡片上有寫。'],
+                    ['掉進洞裡的隧道換回白光花瓣', '從大廳跳進洞裡時那段往下掉的畫面，換回原本那條白光和花瓣碎片的隧道，再參考《Shelter》MV 重畫：兩邊是紫色到櫻粉的玻璃晶面，中間一道白光，旁邊有光束和星芒，手機直的看也不會拉長變形。開場的白光邊緣多了一圈淡淡的粉藍光，飄過去的回憶照片多了一層玻璃反光。檔案也比原本的小一點。'],
+                ],
+            },
             {
                 date: '2026-12-04',
                 title: '計劃改版前的準備',
@@ -10474,7 +10554,16 @@
                 : `<span class="text-xs font-bold text-slate-300">晚上的節次都加上了</span>`;
         }
 
+        /* 學期起訖日（只回格式對的；可以只有一邊）。 */
+        function termOf() {
+            const ok = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+            const x = scheduleExtra || {};
+            return { termStart: ok(x.termStart) ? x.termStart : '', termEnd: ok(x.termEnd) ? x.termEnd : '' };
+        }
         function openSlotTimeModal() {
+            const t = termOf();
+            if ($('termStartInput')) $('termStartInput').value = t.termStart;
+            if ($('termEndInput')) $('termEndInput').value = t.termEnd;
             slotModalExtras = [...userExtraSlots];
             renderSlotTimeModal(null);
             openModal('slotTimeModal');
@@ -10532,17 +10621,26 @@
         }
 
         async function commitSlotTimes(slots, extras) {
-            const beforeTimes = userSlotTimes, beforeExtras = userExtraSlots;
+            const beforeTimes = userSlotTimes, beforeExtras = userExtraSlots, beforeTerm = scheduleExtra;
+            /* 學期起訖日跟節次一起存（同一份文件、同一個按鈕）。空的就**拿掉鍵**。 */
+            const ts = $('termStartInput') ? $('termStartInput').value : '', te = $('termEndInput') ? $('termEndInput').value : '';
+            if (ts && te && te < ts) return showToast('學期結束不能早於開始');
+            const nextExtra = { ...scheduleExtra };
+            if (ts) nextExtra.termStart = ts; else delete nextExtra.termStart;
+            if (te) nextExtra.termEnd = te; else delete nextExtra.termEnd;
+            scheduleExtra = nextExtra;
             applySlotTimes(slots, extras, userSchedule);
             try {
                 await savePrivateSchedule(userSchedule);
                 renderSchedule();
                 syncReminderSubscription();   // 提醒清單帶的是每一節的開始時間
                 closeModal('slotTimeModal');
+                if (typeof renderPlans === 'function') renderPlans();   // 今日軸看學期起訖日
                 showToast('節次與時間已更新');
             } catch (e) {
                 // 存不起來就把畫面也退回去，不要讓使用者以為改成功了
                 applySlotTimes(beforeTimes, beforeExtras, userSchedule);
+                scheduleExtra = beforeTerm;
                 console.warn('節次時間存檔失敗', e);
                 showToast(scheduleLoaded ? '儲存失敗…' : '讀不到雲端的課表，這次先不存（避免蓋掉原本的）');
             }
@@ -10703,7 +10801,7 @@
         /* 五個區塊。順序就是畫面上由上而下的順序。
            ★「昨日」在最上面是刻意的：那是「昨天沒做完」的東西，
            擺在最下面等於鼓勵大家忽略它，而它才是最需要處理的一批。 */
-        const PLAN_ZONES = ['yesterday','today','tomorrow','week','later'];
+        const PLAN_ZONES = ['yesterday','today','tomorrow','week','later','inbox'];
         /* ★ 這裡原本每一區還帶一個 `tone`（rose／emerald／amber／sky／violet），
            用來組 `text-${tone}-600` 這類 Tailwind 類別。已經拿掉：
            那些類別會被 <style> 的接管規則壓平，emerald 與 sky 都變成同一個磚紅，
@@ -10711,12 +10809,15 @@
            現在顏色由 CSS 的 `.plan-zone[data-zone=…]` 決定，
            留著 `tone` 只會讓下一個人以為改它有用。 */
         const PLAN_ZONE_META = {
-'yesterday': { label:'昨日', hint:'過了今天還沒打勾的。拖到其他區塊就能重新安排，放著的話明天會自動清掉',
+'yesterday': { label:'沒做完', hint:'日子過了還沒打勾的。按「順延」搬到今天，或「待排」先收起來',
                addable:false },
 'today':     { label:'今天', hint:'', addable:true },
 'tomorrow':  { label:'明天', hint:'', addable:true },
 'week':      { label:'本周', hint:'七天內',   addable:true, pickDate:true },
-'later':     { label:'未來', hint:'七天以後', addable:true, pickDate:true }
+'later':     { label:'未來', hint:'七天以後', addable:true, pickDate:true },
+/* 待排（2026-12-08，計劃重構 Phase 1a）：還沒排時間的計劃。可以只有截止日（`due`），也可以什麼都沒有。
+   ★ 放最下面：上面五區是「時間軸上的事」，這一區是「還沒放上時間軸的事」，兩種東西不要混在中間。 */
+'inbox':     { label:'待排', hint:'還沒排時間的。有截止日的照截止日排；拖到上面的區塊就排進去', addable:true, noTime:true }
         };
         /* 已完成不佔區塊，收在最下面單獨一區——它不是「待安排」的東西。 */
         const PLAN_DONE_LABEL = '已完成';
@@ -10782,10 +10883,17 @@
          * 打勾記在 `doneOn`（那一天的 YYYY-MM-DD），不能改 `done`——
          * 改 done 的話整條規則的每一次都會變成已完成。
          * ========================================================== */
+        /* 優先順序（Phase 1b）。放在這裡（檔案前面）：列、快速新增、編輯視窗都會讀，晚宣告會撞到暫時性死區。 */
+        const PLAN_PRIO = { hi: '高', mid: '中', lo: '低' };
         const PLAN_REP_META = {
-'daily':   { label:'每天' },
-'weekly':  { label:'每週' },
-'monthly': { label:'每月' }
+'daily':    { label:'每天' },
+'weekly':   { label:'每週' },
+'monthly':  { label:'每月' },
+/* 2026-12-08（計劃重構 Phase 1b）：平日、自訂星期幾。兩種都是「一天一天往後找下一個符合的日子」。
+   ★ 自訂（custom）的日子存在 `repDays`（0＝星期日…6＝星期六）；`repDays` 空的或全是壞值時
+     isRepeating 回 false——不然 repStep 找不到下一天，會在 guard 撞滿之前一直空轉。 */
+'weekdays': { label:'平日' },
+'custom':   { label:'自訂' }
         };
         /* ★ 展開的窗口刻意只有兩週。不設上限的話，一筆「每天」的計劃
            會把「未來」區塞進幾百列，而且看起來像是真的存了幾百筆資料。
@@ -10799,13 +10907,38 @@
         const PLAN_PUSH_AHEAD_MS = 30 * 86400000;
         const PLAN_DONE_KEEP = 60;          // doneOn 只留最近幾筆，否則文件會一直長大
 
-        const isRepeating = (p) => !!(p && PLAN_REP_META[p.rep]);
+        /* 自訂重複的星期幾：整數 0–6、去重、排序；壞值丟掉。 */
+        function planRepDays(p) {
+            const raw = Array.isArray(p && p.repDays) ? p.repDays : [];
+            return [...new Set(raw.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => a - b);
+        }
+        /* 這條規則在哪幾個星期幾發生；不是「挑星期幾」的規則回 null。 */
+        function planRepDaySet(p) {
+            if (!p) return null;
+            if (p.rep === 'weekdays') return new Set([1, 2, 3, 4, 5]);
+            if (p.rep === 'custom') return new Set(planRepDays(p));
+            return null;
+        }
+        const isRepeating = (p) => !!(p && PLAN_REP_META[p.rep] && (p.rep !== 'custom' || planRepDays(p).length > 0));
+        /* 列上那個小標籤的字：自訂的寫出是哪幾天（「每週一三五」），其他照表。 */
+        function planRepLabel(p) {
+            if (!p || !PLAN_REP_META[p.rep]) return '';
+            if (p.rep !== 'custom') return PLAN_REP_META[p.rep].label;
+            const WD = '日一二三四五六';
+            return '每週' + planRepDays(p).map(n => WD[n]).join('');
+        }
 
         /* 往下一次。★ 每月不能直接 setMonth(+1)：1/31 加一個月會變成 3/3
            （二月沒有 31 號，Date 會安靜地往後滾），於是「每月 31 號」的計劃
            會冒出在三月三日，看起來像時間隨機跑掉。
            所以先把日期歸 1、換月、再夾到當月的最後一天。 */
-        function repStep(d, rep, anchorDay) {
+        function repStep(d, rep, anchorDay, daySet) {
+            /* 挑星期幾的：一天一天往後，最多七步（daySet 保證非空，見 isRepeating）。 */
+            if (daySet) {
+                let g = 0;
+                do { d.setDate(d.getDate() + 1); } while (!daySet.has(d.getDay()) && ++g < 7);
+                return;
+            }
             if (rep === 'daily')  { d.setDate(d.getDate() + 1); return; }
             if (rep === 'weekly') { d.setDate(d.getDate() + 7); return; }
             d.setDate(1);
@@ -10838,10 +10971,11 @@
             const until = Number(plan.repUntil);
             const stop = isFinite(until) ? Math.min(toTs, until) : toTs;
             const anchorDay = new Date(at).getDate();
+            const daySet = planRepDaySet(plan);
             const d = new Date(at);
             /* 快轉。一筆一年前建立的「每天」，一天一天走過來是三百多圈；
                雖然不會錯，但每次重畫都跑一次就沒必要了。 */
-            if (plan.rep === 'daily') {
+            if (plan.rep === 'daily' || daySet) {
                 const days = Math.floor((fromTs - at) / 86400000);
                 if (days > 0) d.setDate(d.getDate() + days);
             } else if (plan.rep === 'weekly') {
@@ -10859,7 +10993,10 @@
             /* guard 是防無窮迴圈用的。★ 沒有它的話，rep 寫錯一個字
                （repStep 什麼都沒做）就會讓整頁當掉，而且是白畫面。 */
             let guard = 0;
-            while (d.getTime() < fromTs && guard++ < 800) repStep(d, plan.rep, anchorDay);
+            /* ★ 挑星期幾的規則，起點（或快轉落下的那天）本身不一定是符合的日子：
+               週六建立的「平日」第一次是下週一，不是那個週六。只往後找、不往前（AG #52 第二條邊界）。 */
+            if (daySet && !daySet.has(d.getDay())) repStep(d, plan.rep, anchorDay, daySet);
+            while (d.getTime() < fromTs && guard++ < 800) repStep(d, plan.rep, anchorDay, daySet);
             /* ★ 這裡沒有再檢查一次「不能早於 at」，是因為快轉的三段都寫成
                「只往前、不往後」（`if (days > 0)`、`if (weeks > 0)`、`if (months > 0)`）。
                補一個檢查看起來比較保險，但那條 if 永遠成立，等於一段永遠測不到的
@@ -10867,7 +11004,7 @@
                哪天有人把快轉改成無條件套用，那一條才會真的紅。 */
             while (d.getTime() <= stop && out.length < (cap || PLAN_REP_CAP) && guard++ < 1600) {
                 out.push(planOccurrence(plan, d.getTime(), span));
-                repStep(d, plan.rep, anchorDay);
+                repStep(d, plan.rep, anchorDay, daySet);
             }
             return out;
         }
@@ -10943,7 +11080,7 @@
            ★ `at` 與 `now` 兩邊都要換。只改一邊的話，凌晨那四個小時會
            整批差一天，而白天完全正常——最難查的那一種。 */
         function planZone(plan, now) {
-            if (!planHasTime(plan)) return 'later';   // 沒排時間的，這一版先放「未來」（下一版有自己的待排箱）
+            if (!planHasTime(plan)) return 'inbox';   // 沒排時間的進待排（Phase 0 那一版先放「未來」）
             const at = Number(plan.at);
             const d = countdownDays(dayKeyOf(at), dayKeyOf(now));
             if (d === null) return 'later';
@@ -10961,30 +11098,46 @@
             return planZone(plan, now);
         }
 
-        /* 過期太久的自動清掉。★ 這是整個計劃表**唯一會弄丟資料**的地方，
-           所以定義要寫死並且測到：昨日區只留「昨天」那一天，
-           再往前的（今天以前兩天含以上）在下一次載入時刪除。
-           使用者的說法是「昨日過了一天後自動刪除」——也就是它只活一天。
+        /* ★★ 不再自動刪除（2026-12-08，計劃重構 Phase 1a）。
+           以前「昨日」區只活一天：前天以前沒打勾的，下一次開站整筆刪掉，而且救不回來。
+           那是整個計劃表唯一會刻意弄丟資料的地方。現在改成留在「沒做完」，由使用者自己決定：
+             順延 — 搬到今天，時分與長度照舊（planPostponed）
+             待排 — 拿掉時間收進待排（planUnscheduled）
+             刪除 — 跟以前一樣有垃圾桶
+           ★ 「停止自動刪」跟「順延／待排按鈕」一定要同一版上：只停不給按鈕的話，那一區只會一直長。 */
 
-           ★ 已完成的不在這裡刪：那是紀錄，使用者可能想回頭看。 */
+        /* 估計時間怎麼寫：90 → 「1.5 小時」、45 → 「45 分」。 */
+        function fmtEstMin(m) {
+            const n = Math.round(Number(m) || 0);
+            if (n < 60) return n + ' 分';
+            const h = n / 60;
+            return (Number.isInteger(h) ? h : Math.round(h * 10) / 10) + ' 小時';
+        }
 
-        function plansToPurge(plans, now) {
-            /* ★ 跟 planZone 用同一個日界（凌晨四點）。兩邊不一致的話會出現
-               「畫面上還在昨日區、下次開站卻已經被清掉」，而清掉的東西
-               沒有辦法還原——所以這兩支一定要同一個定義。 */
-            const today = dayKeyOf(now);
-            return (plans || []).filter(p => {
-                if (p && p.done) return false;
-                /* ★ 重複計劃永遠不清。它的 `at` 是「第一次」，通常早就過了——
-                   照日期清的話，一筆建立兩天的每週例會會在第三天整條消失，
-                   而使用者只會覺得計劃自己不見了。要停就自己刪或設結束日。 */
-                if (isRepeating(p)) return false;
-                /* ★★ 沒排時間的永遠不清（見 planHasTime）。這一行就是 Phase 0 存在的理由。 */
-                if (!planHasTime(p)) return false;
+        /* 順延到今天。保留時分與長度；時分今天已經過了就推到下一個整點（同拖曳，zoneTargetAt）。
+           今天已經過完（23:59 以後）回 null，由呼叫端改成收進待排。 */
+        function planPostponed(plan, now) {
+            if (!plan || isRepeating(plan)) return null;
+            const at = zoneTargetAt('today', plan, now);
+            if (at === null) return null;
+            const span = planHasTime(plan) ? planEnd(plan) - Number(plan.at) : 3600000;
+            return { ...plan, at, end: at + (isFinite(span) && span > 0 ? span : 0) };
+        }
+        /* 收進待排：拿掉 at 跟 end 這兩個**鍵**（不是設成 null，理由見 planHasTime），其餘原樣。
+           ★ 重複計劃不收：拿掉 at 等於整條規則沒有起點，以後每一次都消失。 */
+        function planUnscheduled(plan) {
+            if (!plan || isRepeating(plan)) return null;
+            const { at, end, ...rest } = plan;
+            return rest;
+        }
 
-                const d = countdownDays(dayKeyOf(Number(p && p.at)), today);
-                return d !== null && d <= -2;
-            });
+        /* 截止日（只有待排的計劃用得到）。存成 'YYYY-MM-DD' 字串——跟倒數同一種寫法，
+           不存毫秒：「哪一天」本來就跟幾點無關，存毫秒的話跨時區或日界一換就差一天。 */
+        const planDueOk = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+        /* 待排區的排序：有截止日的照日期，沒有的排後面（照建立順序）。 */
+        function planInboxSort(a, b) {
+            const da = planDueOk(a.due) ? a.due : '9999', db = planDueOk(b.due) ? b.due : '9999';
+            return da < db ? -1 : da > db ? 1 : 0;
         }
 
         /* 一段時間怎麼寫成一行字。同一天只寫一次日期——
@@ -11005,7 +11158,11 @@
                 ? { month:'numeric', day:'numeric', weekday:'short' }
                 : { year:'numeric', month:'numeric', day:'numeric', weekday:'short' });
             const hm  = (d) => d.toLocaleString('zh-TW', { hour:'2-digit', minute:'2-digit' });
-            if (!planHasTime(plan)) return '還沒排時間';
+            if (!planHasTime(plan)) {
+                if (!planDueOk(plan && plan.due)) return '還沒排時間';
+                const [y, m, dd] = plan.due.split('-').map(Number);
+                return '截止 ' + day(new Date(y, m - 1, dd));
+            }
             if (!isFinite(at)) return '時間有誤';
             if (!isFinite(end) || end === at) return `${day(d1)} ${hm(d1)}`;
             const d2 = new Date(end);
@@ -11083,14 +11240,20 @@
                 const start = Math.round((Number(it.at) - t0) / 60000);
                 const e = planEnd(it);
                 const end = isFinite(e) && e > Number(it.at) ? Math.round((e - t0) / 60000) : start;
+                /* `plan` 掛的是原本那一筆（同一個物件，不複製）：畫卡片要科目、子任務、備註，
+                   不必每張卡再回頭 find 一次（AG #48 第二點）。 */
                 plans.push({ id: it.id, occ: it.occ || '', title: it.title || '', done: !!it.done,
-                             start, end, point: end === start });
+                             start, end, point: end === start, plan: it });
             }
             plans.sort((a, b) => a.start - b.start || a.end - b.end);
 
             /* 分欄：所有區塊照開始時間排，貪婪地放進最左邊空著的那一欄；
-               一群互相重疊（傳遞地）的東西共用一個欄數。點狀的計劃當成 1 分鐘來判斷重疊。 */
-            const all = [...classes, ...plans].sort((a, b) => a.start - b.start || b.end - a.end);
+               一群互相重疊（傳遞地）的東西共用一個欄數。
+               ★ 點狀的計劃（沒有結束時間的舊資料）**不參加分欄**（2026-12-08，AG #48 第三點）：
+               它佔 0 分鐘，畫面上是一條橫跨整欄的細線。參加的話，一筆「10:00 交表單」落在三小時的連堂中間，
+               整塊課會被壓成半寬，只為了旁邊掛一個點。 */
+            for (const x of plans) if (x.point) { x.lane = 0; x.lanes = 1; }
+            const all = [...classes, ...plans.filter(x => !x.point)].sort((a, b) => a.start - b.start || b.end - a.end);
             let group = [], laneEnd = [], groupEnd = -Infinity;
             const close = () => { const n = laneEnd.length; group.forEach(x => { x.lanes = n; }); group = []; laneEnd = []; };
             for (const x of all) {
@@ -11104,18 +11267,23 @@
 
             /* 畫面範圍：預設 08:00–23:00，有東西在外面就撐開（不叫人先去設作息） */
             let wS = winS, wE = winE;
-            for (const x of all) { wS = Math.min(wS, x.start); wE = Math.max(wE, x.end); }
+            for (const x of [...all, ...plans]) { wS = Math.min(wS, x.start); wE = Math.max(wE, x.end); }
 
-            /* 空堂：那天有課才算。把佔用的時段合併，找縫隙。 */
+            /* 空堂：那天有課才算。把佔用的時段合併，找縫隙。
+               ★ 只在預設範圍（winS–winE）裡找，**不是**撐開後的畫面範圍（2026-12-08，AG #48 第一點）。
+               撐開後去找的話，一筆凌晨 01:00 的計劃會把 23:00–01:00 的睡覺時間算成「空堂兩小時」，
+               而且連著晚上那一段變成一條十小時的空堂，還建議人排東西進去。 */
             const gaps = [];
             if (classes.length) {
-                const busy = all.filter(x => x.end > x.start).map(x => [x.start, x.end]).sort((a, b) => a[0] - b[0]);
-                let cur = wS;
+                const busy = all.filter(x => x.end > x.start)
+                    .map(x => [Math.max(x.start, winS), Math.min(x.end, winE)])
+                    .filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+                let cur = winS;
                 for (const [s0, e0] of busy) {
                     if (s0 - cur >= minGap) gaps.push({ start: cur, end: s0, min: s0 - cur });
                     cur = Math.max(cur, e0);
                 }
-                if (wE - cur >= minGap) gaps.push({ start: cur, end: wE, min: wE - cur });
+                if (winE - cur >= minGap) gaps.push({ start: cur, end: winE, min: winE - cur });
             }
             return { key, weekday: wd, inTerm, classes, plans, gaps, window: { start: wS, end: wE } };
         }
@@ -11214,7 +11382,7 @@
         }
 
         function parsePlanText(raw, now) {
-            const res = { ok:false, title:'', at:null, end:null, rep:null,
+            const res = { ok:false, title:'', at:null, end:null, rep:null, unscheduled:false, due:'',
                           dateGiven:false, timeGiven:false, guessed:false, notes:[], reason:'' };
             /* 全形數字轉半形：手機中文輸入法很容易打出「８／２０」。 */
             const text = String(raw || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
@@ -11228,6 +11396,22 @@
             const eat = (m) => { masked = masked.slice(0, m.index) + ' '.repeat(m[0].length) + masked.slice(m.index + m[0].length); };
             const find = (re) => re.exec(masked);
             let m;
+
+            /* 0. 科目、優先、估計時間（2026-12-08，Phase 1b）。三種順序不限，一定最先吃：
+                  「估2小時」不先吃掉的話，第 6 步會把「2小時」當成時長。
+                  ★ `#` 只認開頭或空白後面的（不吃 C#、F#、PR#12）；`!` 只認 !高／!中／!低（全形也行），
+                    句尾的驚嘆號不算。 */
+            let qSubject = '', qPrio = '', qEst = null;
+            m = find(/(^|\s)[#＃]([^\s#＃!！]{1,40})/);
+            if (m) { qSubject = m[2]; eat(m); }
+            m = find(/(^|\s)[!！]\s*(高|中|低)/);
+            if (m) { qPrio = m[2] === '高' ? 'hi' : m[2] === '中' ? 'mid' : 'lo'; eat(m); }
+            m = find(/估\s*(?:計\s*)?(\d+(?:\.\d+)?)\s*(小時|鐘頭|hr|h|分鐘|分|min|m)(?![a-z])/i);
+            if (m) {
+                const v = Number(m[1]), u = m[2].toLowerCase();
+                const mins = /^(小時|鐘頭|hr|h)$/.test(u) ? v * 60 : v;
+                if (mins > 0 && mins <= 24 * 60) { qEst = Math.round(mins); eat(m); }
+            }
 
             /* 1. 時間區間。★ 一定要在單一時間之前跑，
                   否則「3點到5點」只會吃到 3 點，結束時間安靜地變成 4 點。 */
@@ -11410,7 +11594,8 @@
                 if (e.getTime() < start.getTime()) e.setDate(e.getDate() + 1);   // 跨午夜
                 endTs = e.getTime();
             } else {
-                endTs = start.getTime() + (spanMs !== null ? spanMs : 3600000);
+                /* 沒寫結束、也沒寫時長，但有「估 N」→ 用估計時間撐開（AG #52）。 */
+                endTs = start.getTime() + (spanMs !== null ? spanMs : qEst ? qEst * 60000 : 3600000);
             }
 
             /* ---- 剩下的字就是標題 ---- */
@@ -11418,11 +11603,27 @@
             if (!title) { res.reason = '看不出要做什麼，時間後面再寫一句'; return res; }
             if (title.length > 60) title = title.slice(0, 60);
 
-            if (!dateGiven && !timeGiven) res.notes.push('沒寫時間，先排在今天的下一個整點');
+            /* ★ 沒寫時間（也不是重複）就放進待排，不猜時間（2026-12-08，計劃重構 Phase 1a）。
+               以前是排在「今天的下一個整點」或「那天早上九點」——那是猜的，猜錯了還得去改，
+               而沒去改的那筆會在九點響一個使用者從來沒說過的提醒。
+               只寫了日期的，那個日期當成截止日。at／end 照舊算出來（預覽、測試用），存檔時不寫。 */
+            const unscheduled = !timeGiven && !rep;
+            if (unscheduled) {
+                res.unscheduled = true;
+                if (dateGiven) {
+                    const pad2 = (n) => String(n).padStart(2, '0');
+                    res.due = `${start.getFullYear()}-${pad2(start.getMonth() + 1)}-${pad2(start.getDate())}`;
+                    res.notes.push('沒寫時間，當成截止日放進待排');
+                } else res.notes.push('沒寫時間，先放進待排');
+            }
             if (hm && hm.guessed) res.notes.push('時間是猜的，請確認');
 
             if (rep) res.notes.push(PLAN_REP_META[rep].label + '重複');
             res.ok = true; res.title = title;
+            res.subject = qSubject; res.prio = qPrio; res.estMin = qEst;
+            if (qSubject) res.notes.push('科目 ' + qSubject);
+            if (qPrio) res.notes.push('優先' + PLAN_PRIO[qPrio]);
+            if (qEst) res.notes.push('估 ' + fmtEstMin(qEst));
             res.rep = rep;
             res.at = start.getTime(); res.end = endTs;
             res.dateGiven = dateGiven; res.timeGiven = timeGiven;
@@ -11437,7 +11638,8 @@
             if (!String(raw || '').trim()) return QUICK_PLAN_HELP;
             const r = parsePlanText(raw, now);
             if (!r.ok) return '！' + (r.reason || '看不懂這一行');
-            const when = planWhenText({ at: r.at, end: r.end }, now);
+            const when = r.unscheduled ? '待排' + (r.due ? '・' + planWhenText({ due: r.due }, now) : '')
+                                       : planWhenText({ at: r.at, end: r.end }, now);
             const tail = r.notes.length ? '（' + r.notes.join('、') + '）' : '';
             return '→ ' + when + '　' + r.title + tail;
         }
@@ -11583,14 +11785,30 @@
 
             const st = planSubStat(p);
 
-            /* ★ 這一列**不再有「開始計時」的按鈕**（2026-08-18 拿掉）。
-               開始計時只有一個入口：讀書計時那一頁的科目排。
-               兩個入口不會報錯，只會慢慢分岔——而且「要不要帶科目」
-               這種規則在兩邊各寫一次，遲早只有一邊是對的。
-               ★ 留下來的只有這個累計時數，它是**唯讀的資訊不是控制項**：
+            /* ★ 2026-08-18 曾經把這一列的計時鈕拿掉（兩個入口會分岔）；2026-12-08 方案 D 又加回 ▶，
+               但它跟科目排**同一個 data-action、同一支 startStudyFromPlan**，沒有第二套規則。
+               ★ 累計時數是**唯讀的資訊**：
                「這筆計劃我讀多久了」正好是在計劃表上會想知道的事。
                用 `p.id` 不是 `p.occ`：重複計劃的每一次都算在同一筆計劃頭上。 */
             const studied = studyMsOfPlan(studySessions, studyRun, p.id, now);
+            /* 「沒做完」那一區的兩顆按鈕（Phase 1a）。重複計劃的某一次不給：
+               規則只有一條，順延其中一次等於整條往後推（跟拖曳不給拖同一個理由）。 */
+            const overdue = !p.done && !p.repeat && planHasTime(p) && planZone(p, now) === 'yesterday';
+            /* ▶ 讀書計時（Phase 1b）：沒打勾的、今天／沒做完／待排三區才給（明天以後的按了也只是先開始讀）。 */
+            const zoneNow = planZone(p, now);
+            const studyOn = !!(studyRun && studyRun.pid === p.id);
+            const canStudy = !p.done && (studyOn || zoneNow === 'today' || zoneNow === 'yesterday' || zoneNow === 'inbox');
+            const prioTag = PLAN_PRIO[p.prio] ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded-md mr-1 ${p.prio === 'hi' ? 'bg-red-50 text-red-600' : p.prio === 'mid' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}">${PLAN_PRIO[p.prio]}</span>` : '';
+            const estTag = !p.done && Number(p.estMin) > 0 ? `<span class="text-xs font-bold text-slate-400 mr-1">估 ${escapeHTML(fmtEstMin(p.estMin))}</span>` : '';
+            /* 待排的截止日：還剩幾天。過了或就是今天要醒目——待排區不會自己跳到「沒做完」，
+               截止日到了沒人提醒的話，它會安靜地躺在最下面。 */
+            let dueTag = '';
+            if (!p.done && !planHasTime(p) && planDueOk(p.due)) {
+                const [dy, dm, dd] = p.due.split('-').map(Number);
+                const left = countdownDays(dayKeyOfDate(new Date(dy, dm - 1, dd)), dayKeyOf(now));
+                const txt = left === null ? '' : left < 0 ? `過了 ${-left} 天` : left === 0 ? '今天截止' : `還有 ${left} 天`;
+                if (txt) dueTag = `<span class="text-xs font-black mr-1 ${left <= 0 ?'text-red-600' : left <= 2 ?'text-amber-600' :'text-slate-400'}">${txt}</span>`;
+            }
             const subsHTML = st.total ? `
                 <div class="mt-2 pl-9 space-y-1">
                     ${planSubs(p).map(s => `
@@ -11610,7 +11828,7 @@
                     ${p.done ?'<i data-lucide="check" class="w-4 h-4 pointer-events-none"></i>' :''}
                     </button>
                     <div class="min-w-0">
-                        <div class="font-bold truncate ${p.done ?'text-slate-400 line-through' :'text-slate-800'}">${p.repeat ? `<span class="text-[10px] font-black align-middle px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-500 mr-1">${lu('repeat','w-3 h-3')} ${escapeHTML(PLAN_REP_META[p.rep].label)}</span>` :''}${escapeHTML(p.title)}</div>
+                        <div class="font-bold truncate ${p.done ?'text-slate-400 line-through' :'text-slate-800'}">${p.repeat ? `<span class="text-[10px] font-black align-middle px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-500 mr-1">${lu('repeat','w-3 h-3')} ${escapeHTML(planRepLabel(p))}</span>` :''}${escapeHTML(p.title)}</div>
                         <div class="text-xs text-slate-500 truncate">${escapeHTML(when)}${p.note ?'・' + escapeHTML(p.note) :''}</div>
                     </div>
                 </div>
@@ -11620,6 +11838,12 @@
                     ${studied ? `<span class="text-[10px] font-black text-slate-400 mr-1" title="這筆計劃累計讀了多久">${escapeHTML(fmtStudyDur(studied))}</span>` :''}
                     ${st.total ? `<span class="text-[10px] font-black text-slate-400 mr-1">${st.done}/${st.total}</span>` :''}
                     ${(p.done || !planHasTime(p)) ?'' : `<span class="plan-countdown text-xs font-black mr-1 ${c.past ?'text-slate-400' : phase === 'during' ?'text-emerald-600' :'text-amber-600'}" data-at="${target}" data-prefix="${prefix}">${escapeHTML(prefix + c.text)}</span>`}
+                    ${dueTag}
+                    ${prioTag}${estTag}
+                    ${canStudy ? `<button data-action="study-plan" data-id="${escapeHTML(p.id)}" title="${studyOn ? '計時中' : '開始讀書計時（科目照這筆計劃）'}" aria-label="${studyOn ? '計時中' : '開始計時'}"
+                        class="tap-44 p-1.5 rounded-lg ${studyOn ? 'text-amber-600 bg-amber-50' : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'}">${lu(studyOn ? 'timer' : 'play', 'w-4 h-4 pointer-events-none')}</button>` : ''}
+                    ${overdue ? `<button data-action="postpone-plan" data-id="${escapeHTML(p.id)}" title="搬到今天，時間照舊" class="tap-44 px-2 py-1 rounded-lg text-xs font-black text-emerald-600 hover:bg-emerald-50">順延</button>
+                    <button data-action="unschedule-plan" data-id="${escapeHTML(p.id)}" title="先拿掉時間，收進待排" class="tap-44 px-2 py-1 rounded-lg text-xs font-black text-slate-500 hover:bg-slate-100">待排</button>` :''}
                     <button data-action="edit-plan" data-id="${escapeHTML(p.id)}" class="p-1.5 text-slate-300 hover:text-amber-500 rounded-lg"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
                     <button data-action="delete-plan" data-id="${escapeHTML(p.id)}" class="p-1.5 text-slate-300 hover:text-red-500 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
                 </div>
@@ -11628,9 +11852,146 @@
             </div>`;
         }
 
+        /* ---- 今日軸（2026-12-08，方案 D Phase 2a）----
+           用 Phase 0 寫好的 buildDayTimeline（純函式、測試釘好）把今天的課、計劃、空堂排成一條。
+           ★ 畫成**一列一列照時間排**，不是照分鐘比例的絕對定位：手機上比例軸的一小時只有幾十像素，
+             30 分鐘的課連標題都放不下；而照順序排的話衝堂的兩塊只是上下相鄰，不必分欄。
+           ★ 計劃那一列直接用 planRowHTML（同一個打勾、▶、編輯），不另寫一份卡片。 */
+        const PLAN_VIEWS = [{ id:'list', label:'分區清單', icon:'list' }, { id:'today', label:'今日軸', icon:'clock' }];
+        function planView() {
+            let v = '';
+            try { v = localStorage.getItem('blackcat-plan-view') || ''; } catch (e) {}
+            return PLAN_VIEWS.some(x => x.id === v) ? v : 'list';
+        }
+        function setPlanView(v) {
+            if (!PLAN_VIEWS.some(x => x.id === v)) return;
+            try { localStorage.setItem('blackcat-plan-view', v); } catch (e) {}
+            renderPlans();
+        }
+        const fmtHM = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+        const fmtDurMin = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? (m ? `${h} 小時 ${m} 分` : `${h} 小時`) : `${m} 分`; };
+
+        /* 今天要畫的東西（純函式，給畫面也給測試）：照開始時間排好的一串，
+           每一項 { kind:'class'|'plan'|'gap', start, end, ... }。同一刻開始的：課 → 計劃 → 空堂。 */
+        function planTimelineRows(tl) {
+            const order = { class: 0, plan: 1, gap: 2 };
+            const rows = [
+                ...(tl.classes || []).map(c => ({ kind: 'class', ...c })),
+                ...(tl.plans || []).map(x => ({ kind: 'plan', ...x })),
+                ...(tl.gaps || []).map(g => ({ kind: 'gap', ...g })),
+            ];
+            return rows.sort((a, b) => a.start - b.start || order[a.kind] - order[b.kind]);
+        }
+        /* 把一筆待排排進今天第一個放得下、而且還沒過去的空堂。
+           需要的長度＝估計時間（沒填就 60 分），空堂比它短就整段用掉；比 15 分還短的空堂不排。
+           回傳 { at, end } 或 null（今天沒有空堂了）。 */
+        function planGapSlot(gaps, needMin, dayBase, now) {
+            const t0 = new Date(dayBase); t0.setHours(0, 0, 0, 0);
+            const nowMin = Math.ceil((now - t0.getTime()) / 60000 / 5) * 5;   // 對齊到 5 分鐘
+            const need = needMin > 0 ? needMin : 60;
+            for (const g of gaps || []) {
+                const s0 = Math.max(g.start, nowMin);
+                const room = g.end - s0;
+                if (room < 15) continue;
+                const len = Math.min(need, room);
+                return { at: t0.getTime() + s0 * 60000, end: t0.getTime() + (s0 + len) * 60000 };
+            }
+            return null;
+        }
+        function todayTimeline(now) {
+            return buildDayTimeline(userSchedule, timeSlots, planBoardItems(userPlans, now), dayBaseOf(now), termOf());
+        }
+        function renderPlanTimeline(now) {
+            const box = $('planTimeline');
+            if (!box) return;
+            const tl = todayTimeline(now);
+            const t0 = dayBaseOf(now).getTime();
+            const nowMin = (now - t0) / 60000;
+            const rows = planTimelineRows(tl);
+            const items = planBoardItems(userPlans, now);
+            const byKey = new Map(items.map(p => [p.id + '|' + (p.occ || ''), p]));
+            let nowDrawn = false;
+            const nowLine = () => `<div class="flex items-center gap-2 py-1" aria-label="現在 ${fmtHM(nowMin)}">
+                    <span class="text-[11px] font-black text-red-500 w-12 text-right tabular-nums">${fmtHM(nowMin)}</span>
+                    <span class="flex-1 h-0.5 bg-red-400 rounded-full"></span></div>`;
+            const html = rows.map(r => {
+                let pre = '';
+                if (!nowDrawn && r.start > nowMin && nowMin >= tl.window.start && nowMin <= tl.window.end) { pre = nowLine(); nowDrawn = true; }
+                const time = `<div class="w-12 shrink-0 text-right pt-2"><div class="text-xs font-black tabular-nums text-slate-600">${fmtHM(r.start)}</div>${r.end > r.start ? `<div class="text-[10px] font-bold tabular-nums text-slate-400">${fmtHM(r.end)}</div>` : ''}</div>`;
+                if (r.kind === 'class') {
+                    return pre + `<div class="flex gap-2">${time}
+                        <div class="flex-1 min-w-0 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3">
+                            <div class="flex items-center gap-2"><span class="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600">課表</span>
+                            <span class="font-black text-slate-800 truncate">${escapeHTML(r.name || '（沒填課名）')}</span></div>
+                            ${r.loc ? `<div class="text-xs font-bold text-slate-400 mt-1">${escapeHTML(r.loc)}</div>` : ''}
+                        </div></div>`;
+                }
+                if (r.kind === 'gap') {
+                    const past = r.end <= nowMin;
+                    return pre + `<div class="flex gap-2">${time}
+                        <div class="flex-1 min-w-0 rounded-2xl border-2 border-dashed ${past ? 'border-slate-200 opacity-60' : 'border-emerald-300'} px-4 py-2 flex items-center justify-between gap-2">
+                            <span class="text-sm font-black ${past ? 'text-slate-400' : 'text-emerald-700'}">空堂 ${escapeHTML(fmtDurMin(r.min))}</span>
+                            ${past ? '' : `<button data-action="plan-add-in-gap" data-start="${escapeHTML(String(r.start))}" data-end="${escapeHTML(String(r.end))}" class="tap-44 px-3 py-1.5 rounded-xl text-xs font-black text-emerald-700 hover:bg-emerald-50">＋ 排一件事</button>`}
+                        </div></div>`;
+                }
+                const p = byKey.get(r.id + '|' + (r.occ || '')) || r.plan;
+                return pre + `<div class="flex gap-2">${time}<div class="flex-1 min-w-0">${planRowHTML(p, now)}</div></div>`;
+            }).join('') + (!nowDrawn && nowMin >= tl.window.start && nowMin <= tl.window.end ? nowLine() : '');
+
+            /* 待排：今天可以塞進空堂的那些（有截止日的先）。 */
+            const inbox = items.filter(p => !p.done && !planHasTime(p)).sort(planInboxSort);
+            const inboxHTML = inbox.length ? `
+                <section class="plan-zone p-3 mt-5" data-zone="inbox">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div><span class="plan-zone-label text-sm font-black">待排</span><span class="text-xs font-bold text-slate-400 ml-1">${inbox.length}</span>
+                        <div class="text-[11px] text-slate-400 font-medium">按「排空堂」放進今天第一個放得下的空堂（長度照估計時間，沒填就一小時）</div></div>
+                    </div>
+                    <div class="space-y-2">${inbox.map(p => `<div class="flex items-start gap-2"><div class="flex-1 min-w-0">${planRowHTML(p, now)}</div>
+                        <button data-action="plan-into-gap" data-id="${escapeHTML(p.id)}" class="tap-44 shrink-0 mt-2 px-3 py-1.5 rounded-xl text-xs font-black text-emerald-700 border-2 border-emerald-300 hover:bg-emerald-50">排空堂</button></div>`).join('')}</div>
+                </section>` : '';
+
+            const wd = new Date(t0).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' });
+            const empty = !rows.length
+                ? `<div class="text-center py-8 text-sm text-slate-400 font-medium">今天還沒有課，也還沒有排時間的計劃。${tl.inTerm ? '' : '（今天不在學期內，課表不顯示）'}</div>` : '';
+            box.innerHTML = `<div class="text-xs font-black text-slate-400 mb-3">${escapeHTML(wd)}・課 ${tl.classes.length} 堂・計劃 ${tl.plans.length} 件・空堂 ${tl.gaps.filter(g => g.end > nowMin).length} 段</div>
+                <div class="space-y-2">${empty}${html}</div>${inboxHTML}`;
+        }
+        /* 「＋ 排一件事」：開新增視窗，時間預填成那段空堂（最多一小時）。 */
+        function addPlanInGap(startMin, endMin) {
+            openPlanModal(null, 'today');
+            const t0 = dayBaseOf(Date.now()).getTime();
+            const s0 = Math.max(Number(startMin), Math.ceil((Date.now() - t0) / 60000 / 5) * 5);
+            const e0 = Math.min(Number(endMin), s0 + 60);
+            const pad = (n) => String(n).padStart(2, '0');
+            const local = (ms) => { const x = new Date(ms); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`; };
+            if ($('planNoTime')) { $('planNoTime').checked = false; updatePlanNoTimeUI(); }
+            setVals({ planAt: local(t0 + s0 * 60000), planEnd: local(t0 + e0 * 60000) });
+        }
+        /* 「排空堂」：待排 → 今天第一個放得下的空堂。先改畫面再存檔，失敗還原。 */
+        async function planIntoGap(id) {
+            const p = userPlans.find(x => x.id === id);
+            if (!p || planHasTime(p)) return;
+            const now = Date.now();
+            const slot = planGapSlot(todayTimeline(now).gaps, Number(p.estMin) || 0, dayBaseOf(now), now);
+            if (!slot) return showToast('今天沒有放得下的空堂了（空堂只算有課的日子）');
+            const before = userPlans;
+            userPlans = userPlans.map(x => x.id === id ? { ...x, at: slot.at, end: slot.end } : x);
+            renderPlans();
+            try { await savePlans(); updatePlanTicker(); showToast(`排進 ${planWhenText({ at: slot.at, end: slot.end }, now)}`); }
+            catch (e) { userPlans = before; renderPlans(); showToast('存檔失敗，請稍後再試'); }
+        }
+
         function renderPlans() {
             const box = $('planList');
             if (!box) return;
+            /* 看法切換 */
+            const view = planView();
+            const tg = $('planViewToggle');
+            if (tg) tg.innerHTML = PLAN_VIEWS.map(v => { const on = v.id === view; return `<button data-action="set-plan-view" data-view="${escapeHTML(v.id)}" aria-pressed="${on ? 'true' : 'false'}"
+                class="tap-44 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-1.5 transition-colors ${on ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">${lu(v.icon, 'w-4 h-4 pointer-events-none')}${escapeHTML(v.label)}</button>`; }).join('');
+            if ($('planTimeline')) $('planTimeline').classList.toggle('hidden', view !== 'today');
+            box.classList.toggle('hidden', view === 'today');
+            if (view === 'today') { renderPlanTimeline(Date.now()); icons(); }
             const note = $('planReminderNote');
             if (note) note.textContent = classReminderOn
                 ?'到時間會用通知提醒你，App 關著也會響。拖曳可以把計劃搬到別的區塊（手機長按一下再拖）。'
@@ -11645,7 +12006,8 @@
                而且沒有空區塊就沒有地方可以把計劃拖進去。 */
             const zones = PLAN_ZONES.map(z => {
                 const meta = PLAN_ZONE_META[z];
-                const list = (buckets[z] || []).sort((a, b) => (planSortAt(a) - planSortAt(b)) || 0);
+                const list = (buckets[z] || []).sort(z === 'inbox' ? planInboxSort : (a, b) => (planSortAt(a) - planSortAt(b)) || 0);
+                const nPost = z === 'yesterday' ? list.filter(p => !p.repeat && !p.done).length : 0;
                 const rows = list.length
                     ? list.map(p => planRowHTML(p, now)).join('')
                     : `<div class="text-center py-4 text-xs text-slate-300 font-medium">${meta.addable ?'把計劃拖進來，或按右上角新增' :'目前沒有'}</div>`;
@@ -11663,7 +12025,7 @@
                     </div>
                     ${meta.addable
                         ? `<button data-action="add-plan-zone" data-zone="${z}" class="tap-44 plan-zone-add shrink-0 px-3 py-1.5 rounded-xl text-xs font-black transition">＋ 新增</button>`
-                        : ''}
+                        : nPost >= 2 ? `<button data-action="postpone-all-plans" class="tap-44 plan-zone-add shrink-0 px-3 py-1.5 rounded-xl text-xs font-black transition">全部順延</button>` : ''}
                 </div>
                 <div class="space-y-2">${rows}</div>
             </section>`;
@@ -11726,11 +12088,12 @@
         async function movePlanToZone(id, zone) {
             const p = userPlans.find(x => x.id === id);
             if (!p) return;
-            if (zone === 'yesterday') return showToast('昨日只收過期的計劃，不能自己放進去');
+            if (zone === 'yesterday') return showToast('「沒做完」只收日子過了的計劃，不能自己放進去');
             /* ★ 重複計劃拖不動：拖的是「其中一次」，但資料只有一條規則，
                搬了等於把整條規則往後推——畫面上只有那一列動了，
                其餘每一次也跟著跑掉，而且沒有任何提示。 */
             if (isRepeating(p)) return showToast('重複計劃要改時間請用編輯（拖曳會動到每一次）');
+            if (zone === 'inbox') return planHasTime(p) ? unschedulePlan(id) : undefined;
             const now = Date.now();
             const at = zoneTargetAt(zone, p, now);
             if (at === null){
@@ -11741,14 +12104,17 @@
                 openPlanModal(id, zone);
                 return;
             }
-            const span = planEnd(p) - Number(p.at);         // 維持原本的長度
+            /* 維持原本的長度；從待排拖出來的（本來沒有時間）先給一小時，跟新增的預設一樣。 */
+            const span = planHasTime(p) ? planEnd(p) - Number(p.at) : (Number(p.estMin) > 0 ? p.estMin * 60000 : 3600000);
             userPlans = userPlans.map(x => x.id === id
                 ? { ...x, at, end: at + (isFinite(span) && span > 0 ? span : 0) } : x);
             /* ★ 時分被往後推的時候要說一聲。搬完不講的話，使用者以為
                「今天 8:30」照舊，實際上是「今天 15:00」——而畫面上那一行
                的確寫著 15:00，只是沒有人會去重讀一筆自己剛剛才拖過的計劃。 */
             const src = new Date(Number(p.at)), dst = new Date(at);
-            const bumped = planHasTime(p) && src.getHours() !== dst.getHours() || src.getMinutes() !== dst.getMinutes();
+            /* ★ 括號要包住後面兩個比較：少了括號，從待排拖出來的（src 是 Invalid Date）
+               會被判成「時間被推過」，吐司寫著「Invalid Date 已經過了」。 */
+            const bumped = planHasTime(p) && (src.getHours() !== dst.getHours() || src.getMinutes() !== dst.getMinutes());
             const hm = (d) => d.toLocaleString('zh-TW', { hour:'2-digit', minute:'2-digit' });
             try {
                 await savePlans();
@@ -11978,7 +12344,13 @@
                 const keep = list.slice(-PLAN_DONE_KEEP);
                 userPlans = userPlans.map(x => x.id === id ? { ...x, doneOn: keep } : x);
             } else {
-                userPlans = userPlans.map(x => x.id === id ? { ...x, done: !x.done } : x);
+                /* 完成時間 `doneAt`（Phase 1b）：打勾記下來，取消就**拿掉鍵**（同 at 的約定）。
+                   之後「已完成的清掉」「這週做完幾件」都要它；重複計劃照舊記在 doneOn 上。 */
+                userPlans = userPlans.map(x => {
+                    if (x.id !== id) return x;
+                    if (x.done) { const { doneAt, ...rest } = x; return { ...rest, done: false }; }
+                    return { ...x, done: true, doneAt: Date.now() };
+                });
             }
             /* 這一次是「打勾」還是「取消打勾」——動畫只在打勾時播。 */
             const after = userPlans.find(x => x.id === id) || {};
@@ -12112,10 +12484,22 @@
                     : (meta ? `這一筆會放進「${meta.label}」` :'');
                 hint.classList.toggle('hidden', !hint.textContent);
             }
+            /* 待排：編輯一筆沒時間的、或從「待排」那一區按新增 → 預設勾著。 */
+            const noTime = p ? !planHasTime(p) : !!(zone && PLAN_ZONE_META[zone] && PLAN_ZONE_META[zone].noTime);
+            if ($('planNoTime')) $('planNoTime').checked = noTime;
+            if ($('planDue')) $('planDue').value = (p && planDueOk(p.due)) ? p.due : '';
+            updatePlanNoTimeUI();
             $('planLead').value = String(p ? p.lead : 10);
+            if ($('planPrio')) $('planPrio').value = (p && PLAN_PRIO[p.prio]) ? p.prio : '';
+            if ($('planEst')) $('planEst').value = (p && Number(p.estMin) > 0) ? String(Math.round(p.estMin)) : '';
             /* 重複規則。★ `repUntil` 存的是毫秒，date 欄位要的是 YYYY-MM-DD，
                直接把毫秒塞進去的話欄位會是空的——看起來像「沒設過結束日」。 */
             if ($('planRepeat')) $('planRepeat').value = (p && PLAN_REP_META[p.rep]) ? p.rep :'';
+            /* 自訂的星期幾：沒設過就預設「開始那天的星期幾」，勾一下就能用。 */
+            {
+                const set = new Set(p && p.rep === 'custom' ? planRepDays(p) : []);
+                for (const cb of document.querySelectorAll('#planRepDaysWrap input')) cb.checked = set.has(Number(cb.value));
+            }
             if ($('planRepUntil'))
                 $('planRepUntil').value = (p && isFinite(Number(p.repUntil)))
                     ? todayStr(new Date(Number(p.repUntil))) :'';
@@ -12127,6 +12511,27 @@
             renderPlanSubEditor();
             updatePlanSubUI();
             openModal('planModal');
+        }
+
+        function planModalRepDays() {
+            return [...document.querySelectorAll('#planRepDaysWrap input')].filter(cb => cb.checked)
+                .map(cb => Number(cb.value)).sort((a, b) => a - b);
+        }
+        /* 優先順序與估計時間（Phase 1b）。空的就**拿掉鍵**（回傳 undefined 的欄位，呼叫端 delete）。 */
+        function planModalExtras() {
+            const pr = getVal('planPrio'), est = Math.round(Number(getVal('planEst')));
+            return { prio: PLAN_PRIO[pr] ? pr : undefined, estMin: est > 0 && est <= 24 * 60 ? est : undefined };
+        }
+        const dropUndef = (o) => { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o; };
+
+        /* 勾「先不排時間」：時間那兩格收起來、截止日打開，重複規則鎖住（重複一定要有起點）。 */
+        function updatePlanNoTimeUI() {
+            const on = !!($('planNoTime') && $('planNoTime').checked);
+            const tw = $('planTimeWrap'), dw = $('planDueWrap'), rp = $('planRepeat');
+            if (tw) tw.classList.toggle('hidden', on);
+            if (dw) dw.classList.toggle('hidden', !on);
+            if (rp) { if (on) rp.value = ''; rp.disabled = on; }
+            if (typeof updatePlanRepeatHint === 'function') updatePlanRepeatHint();
         }
 
         /* ---- 編輯視窗裡的子任務 ---- */
@@ -12204,7 +12609,8 @@
             const title = getVal('planTitle');
             const atStr = getVal('planAt');
             if (!title) return showToast('請填要做什麼');
-            if (!atStr) return showToast('請選時間');
+            if ($('planNoTime') && $('planNoTime').checked) return saveUnscheduledFromModal(title);
+            if (!atStr) return showToast('請選時間，或勾「先不排時間」');
             const at = new Date(atStr).getTime();
             if (!isFinite(at)) return showToast('時間格式不太對');
             /* 結束留空就當成「一個時間點」，跟舊資料的行為一致。 */
@@ -12229,6 +12635,8 @@
             const id = getVal('editPlanId');
             const prev = id ? (userPlans.find(x => x.id === id) || {}) : {};
             const rep = ($('planRepeat') && PLAN_REP_META[$('planRepeat').value]) ? $('planRepeat').value : null;
+            const repDays = rep === 'custom' ? planModalRepDays() : null;
+            if (rep === 'custom' && !repDays.length) return showToast('自訂重複要至少勾一個星期幾');
             /* ★ 結束日存成**那一天的最後一刻**。存成午夜零點的話，
                「重複到 8/20」會在 8/20 當天就不再出現——少一次，而且不報錯。 */
             let repUntil = null;
@@ -12261,9 +12669,13 @@
                              寫錯不會報錯，只會有一邊安靜地讀不到東西。 */
                           subject: getVal('planSubject').slice(0, 40),
                           rep, repUntil, subs,
+                          ...planModalExtras(),
                           /* 改規則不清打勾紀錄：把每週三改成每週四，先前打過的
                              那幾天還是做過了。 */
                           doneOn: Array.isArray(prev.doneOn) ? prev.doneOn : [] };
+            /* 自訂星期幾：有才寫，不是自訂就**拿掉這個鍵**。 */
+            if (repDays && repDays.length) rec.repDays = repDays; else delete rec.repDays;
+            dropUndef(rec);
             /* ★ 跟快速新增同一個坑：先改清單再存檔，存檔失敗就得還原，
                否則畫面上是新的、重整之後又變回舊的，中間沒有任何訊息。 */
             const beforePlans = userPlans;
@@ -12287,6 +12699,84 @@
             } finally { btn.disabled = false; }
         }
 
+        /* 「先不排時間」的存檔。★ 跟有時間的那條分開寫，因為要**拿掉** at／end 兩個鍵，
+           而上面那條是 `{ ...prev, at, end }`——共用的話，舊的 at 會從 prev 一路被帶下來。 */
+        async function saveUnscheduledFromModal(title) {
+            const id = getVal('editPlanId');
+            const prev = id ? (userPlans.find(x => x.id === id) || {}) : {};
+            if (isRepeating(prev)) return showToast('重複的計劃不能改成待排（每一次都需要一個時間）');
+            syncPlanSubsFromInputs();
+            const subs = normalizePlanSubs(planModalSubs);
+            const due = getVal('planDue');
+            const { at: _a, end: _e, due: _d, ...keep } = prev;
+            const rec = { ...keep,
+                          id: id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+                          title, lead: Number($('planLead').value) || 0,
+                          note: getVal('planNote'), done: !!(id && prev.done),
+                          subject: getVal('planSubject').slice(0, 40),
+                          rep: null, repUntil: null, subs,
+                          doneOn: Array.isArray(prev.doneOn) ? prev.doneOn : [] };
+            if (planDueOk(due)) rec.due = due;
+            Object.assign(rec, planModalExtras()); dropUndef(rec);
+            delete rec.repDays;
+            const beforePlans = userPlans;
+            if (id) userPlans = userPlans.map(p => p.id === id ? rec : p);
+            else {
+                if (userPlans.length >= PLAN_MAX) return showToast(`最多 ${PLAN_MAX} 個計劃`);
+                userPlans = [...userPlans, rec];
+            }
+            const btn = $('confirmSavePlan');
+            btn.disabled = true;
+            try {
+                await savePlans();
+                closeModal('planModal');
+                pendingZoneMove = null;
+                renderPlans(); updatePlanTicker();
+                showToast(id ?'計劃已更新（待排）' :'已放進待排');
+            } catch (e) {
+                userPlans = beforePlans;
+                console.error(e);
+                showToast('存檔失敗，請稍後再試');
+            } finally { btn.disabled = false; }
+        }
+
+        /* 順延／收進待排（「沒做完」那一區的按鈕）。先改畫面再存檔，失敗就還原（同這一區其他地方）。 */
+        async function postponePlans(ids) {
+            const now = Date.now();
+            const want = new Set(ids);
+            let moved = 0, toInbox = 0;
+            const before = userPlans;
+            userPlans = userPlans.map(p => {
+                if (!want.has(p.id)) return p;
+                const q = planPostponed(p, now);
+                if (q) { moved++; return q; }
+                const r = planUnscheduled(p);          // 今天已經過完了：改收進待排
+                if (r) { toInbox++; return r; }
+                return p;
+            });
+            if (!moved && !toInbox) return;
+            renderPlans();
+            try {
+                await savePlans(); updatePlanTicker();
+                showToast(toInbox ? `今天已經過完了，${toInbox} 筆收進待排` : moved > 1 ? `${moved} 筆順延到今天` : '順延到今天');
+            } catch (e) { userPlans = before; renderPlans(); showToast('存檔失敗，請稍後再試'); }
+        }
+        async function unschedulePlan(id) {
+            const before = userPlans;
+            let ok = false;
+            userPlans = userPlans.map(p => { if (p.id !== id) return p; const r = planUnscheduled(p); if (r) { ok = true; return r; } return p; });
+            if (!ok) return showToast('重複的計劃不能收進待排');
+            renderPlans();
+            try { await savePlans(); updatePlanTicker(); showToast('收進待排'); }
+            catch (e) { userPlans = before; renderPlans(); showToast('存檔失敗，請稍後再試'); }
+        }
+        function postponeAllPlans() {
+            const now = Date.now();
+            const ids = planBoardItems(userPlans, now)
+                .filter(p => !p.done && !p.repeat && planGroup(p, now) === 'yesterday').map(p => p.id);
+            return postponePlans(ids);
+        }
+
         /* 重複的那一行說明。★ 不寫的話「每週」到底是星期幾要自己去對開始日期，
            而選錯的症狀是「它出現在我沒預期的那一天」，看不出哪裡設錯。 */
         function updatePlanRepeatHint() {
@@ -12296,12 +12786,17 @@
             const atStr = getVal('planAt');
             const d = atStr ? new Date(atStr) : null;
             const ok = d && isFinite(d.getTime());
-            if (!PLAN_REP_META[rep]) { hint.textContent =''; return; }
+            if (!PLAN_REP_META[rep]) { hint.textContent =''; if ($('planRepDaysWrap')) $('planRepDaysWrap').classList.add('hidden'); return; }
+            const dw = $('planRepDaysWrap');
+            if (dw) dw.classList.toggle('hidden', rep !== 'custom');
             if (!ok) { hint.textContent ='重複的日子由「開始」那一格決定，先選開始時間'; return; }
             const wd = d.toLocaleString('zh-TW', { weekday:'long' });
-            hint.textContent = rep === 'daily'   ? '每天同一個時間'
-                             : rep === 'weekly'  ? `每個${wd}`
-                             :                     `每個月 ${d.getDate()} 號（該月沒有這一天就算最後一天）`;
+            const days = planModalRepDays();
+            hint.textContent = rep === 'daily'    ? '每天同一個時間'
+                             : rep === 'weekly'   ? `每個${wd}`
+                             : rep === 'weekdays' ? '星期一到五，同一個時間（從開始那天起，週末不算）'
+                             : rep === 'custom'   ? (days.length ? `${planRepLabel({ rep:'custom', repDays: days })}，同一個時間` : '在下面勾要重複的星期幾')
+                             :                      `每個月 ${d.getDate()} 號（該月沒有這一天就算最後一天）`;
         }
 
         function updateQuickPlanPreview() {
@@ -12319,6 +12814,11 @@
             const rec = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
                           title: r.title, at: r.at, end: r.end, lead: 10, note: '', done: false,
                           rep: r.rep || null, repUntil: null, doneOn: [] };
+            /* 待排：**沒有 at／end 這兩個鍵**（不是 null，見 planHasTime）。 */
+            if (r.unscheduled) { delete rec.at; delete rec.end; if (r.due) rec.due = r.due; }
+            if (r.subject) rec.subject = r.subject.slice(0, 40);
+            if (r.prio) rec.prio = r.prio;
+            if (r.estMin) rec.estMin = r.estMin;
             const btn = $('quickPlanBtn');
             if (btn) btn.disabled = true;
             /* ★ 存檔失敗要把清單還原。不還原的話畫面上多了一筆、
@@ -12948,6 +13448,8 @@
         function startStudyFromPlan(id){
             const p = (userPlans || []).find(x => x && x.id === id);
             if (!p) return;
+            /* ★ 已經在計時的時候不能直接蓋掉（AG #52）：那一段會不見。同一筆就說在計時中，別筆就叫他先停。 */
+            if (studyRun) return showToast(studyRun.pid === id ? '這一筆已經在計時了' : `正在計時「${studyRun.sub || '沒填科目'}」，先到讀書計時按停止再換這一筆`);
             startStudy({ sub: (p.subject || '').trim() || p.title, pid: p.id });
         }
         /* ★ 暫停要記次數。不記的話「暫停一次」跟「停掉再開一段」在資料上
@@ -13018,7 +13520,8 @@
            ★ 而**時間不會因此算錯**——秒數是算出來的不是累加的，
            所以停掉計時器只是停止重畫。 */
         function updateStudyTicker(){
-            const box = $('home-sub-timer');
+            /* 2026-12-08 起看板住在計劃那一頁裡，所以看的是 #home-sub-plan 開著沒有。 */
+            const box = $('home-sub-plan');
             const visible = !!studyRun && !studyRun.pausedAt
                 && !!$('page-home') && !$('page-home').classList.contains('hidden')
                 && !!box && !box.classList.contains('hidden');
@@ -15003,7 +15506,7 @@
            STUDY_SUBS 就成了第二份答案——留著不會報錯，只會在下次有人改其中一份時
            安靜地分岔，所以直接刪掉。ALL_STUDY_SUBS 留著是另一個用途：
            它是 switchStudySub 的白名單（認不得的參數退回預設）。 */
-        const ALL_STUDY_SUBS = ['schedule','missions','plan','timer','countdown','course','solve','cloze','kahoot','vocab'];
+        const ALL_STUDY_SUBS = ['schedule','missions','plan','countdown','course','solve','cloze','kahoot','vocab'];
 
         /* ★ 每一個子分頁住在哪個 page-section、哪個區塊。
            這張表取代原本那串寫死的 toggle——六個子分頁散在三個 page-section，
@@ -15017,7 +15520,6 @@
 'schedule':  { section:'page-home',       block:'home-sub-schedule'  },
 'missions':  { section:'page-home',       block:'home-sub-missions'  },
 'plan':      { section:'page-home',       block:'home-sub-plan'      },
-'timer':     { section:'page-home',       block:'home-sub-timer'     },
 'countdown': { section:'page-home',       block:'home-sub-countdown' },
 'course':    { section:'page-self-study', block:'study-sub-course'   },
 'solve':     { section:'page-self-study', block:'study-sub-solve'    },
@@ -15048,7 +15550,7 @@
         };
         const TAB_SUBS = {
 'home':       ['schedule','missions','countdown'], // 主頁＝課表＋任務＋倒數（任務 2026-08-20 從「壓在計劃上面」搬進來）
-'plan':       ['plan','timer'],          // 計劃＋讀書計時（★ 計時器整站只能有一個，就是這一個）
+'plan':       ['plan'],                  // 計劃（讀書計時 2026-12-08 併進同一頁；★ 計時器整站只能有一個，就是那一個）
             /* ★ 2026-09-21 改成「測驗 → 自學課程 → 解題」。判準換成**每天會按的排前面**：
                測驗是天天開的，自學課程是有空才看的，解題是卡住才用的一種工具。
                原本的順序（自學課程 → 解題 → 測驗）照的是「看教材 → 卡住問 → 去考」
@@ -15127,7 +15629,7 @@
         }
 
         function switchStudySub(sub) {
-            studySub = ALL_STUDY_SUBS.includes(sub) ? sub :'course';
+            studySub = ALL_STUDY_SUBS.includes(sub) ? sub : sub === 'timer' ? 'plan' :'course';   // timer＝舊的讀書計時子分頁（2026-12-08 併進計劃），舊連結與記住的最後一頁導回計劃
             if (studySub !=='solve') solveCtx = null;     // 單元的脈絡只跟著這一次解題（見狀態區）
             quizSub = (studySub ==='vocab') ?'vocab' :'kahoot';
 
@@ -15170,8 +15672,7 @@
                 renderMissions();
             } else if (studySub ==='plan') {
                 renderPlans();
-            } else if (studySub ==='timer') {
-                renderStudy();
+                renderStudy();      // 讀書計時住在同一頁
             } else if (studySub ==='countdown') {
                 renderCountdowns();
             } else {
@@ -16466,10 +16967,19 @@
          * ========================================================== */
         async function openAddWordModal(word) {
             if (!isSignedInMember()) return showToast("登入後才能建立自己的單字冊");
-            const books = state.myVocabBooks;
+            let books = state.myVocabBooks;
             const sel = $('addWordBookSelect');
+            /* 一本都沒有的話直接幫他建一本「快查生字本」（2026-12-08）。以前是叫他先去「單字庫 → 我的」
+               建一本再回來——查到一半被送去別頁，回來的時候那個字已經忘了要收。 */
             if (books.length === 0) {
-                return showToast("先到「單字庫 → 我的」建立一本單字冊");
+                const p = PU('vocabBooks');
+                if (!p) return showToast("請先登入");
+                try {
+                    const ref = doc(collection(db, p));
+                    await setDoc(ref, { title:'快查生字本', description:'查字典時收進來的字', folderId:'', createdAt: Date.now() });
+                    books = [{ id: ref.id, title:'快查生字本', folderId:'' }];
+                    showToast("幫你建了一本「快查生字本」");
+                } catch (e) { return showToast("建立單字冊失敗，請稍後再試"); }
             }
             // 有資料夾之後同名冊子會變多，選項前面補上資料夾名才分得出來
             sel.innerHTML = books.map(b => {
@@ -17944,8 +18454,13 @@
                 const k = srsKey(x.w);
                 if (!k || mseen.has(k) || seen.has(k) || dseen.has(k)) continue;
                 mseen.add(k);
-                marks.push({ w: x.w,
-                    box: Math.min(SRS_STEPS.length, Math.max(1, Math.floor(Number(x.box)) || 1)) });
+                /* `due`（2026-12-08）：自己單字冊的字也有到期日了，給「複習我的單字」用。
+                   舊資料沒有這一欄＝今天就到期。舊版網頁讀到會把它丟掉（它只認 w／box），
+                   丟掉的後果也只是「那個字今天又到期一次」，不會弄丟階數。 */
+                const m = { w: x.w,
+                    box: Math.min(SRS_STEPS.length, Math.max(1, Math.floor(Number(x.box)) || 1)) };
+                if (/^\d{4}-\d{2}-\d{2}$/.test(x.due || '')) m.due = x.due;
+                marks.push(m);
             }
             return { words: srsTrim(out),
                      marks: marks.slice(-SRS_MARK_KEEP),
@@ -18172,7 +18687,7 @@
              ⚠️ 但這邊沒有到期日，所以**不要拿它們互相比較或加總**。
            ⚠️ 已經在排程裡、或已經學會的字一律不碰：同一個字兩邊各有一份階數的話，
              圈裡的數字會跟每日測驗實際考它的階數對不上，而且不報錯。 */
-        function srsMarkResult(sched, answers) {
+        function srsMarkResult(sched, answers, now) {
             const at = new Set(((sched && sched.words) ||[]).map(x => srsKey(x && x.w)));
             const done = new Set(((sched && sched.done) ||[]).map(srsKey));
             const marks = new Map(((sched && sched.marks) ||[])
@@ -18185,8 +18700,13 @@
                 const box = a.correct
                     ? Math.min(SRS_STEPS.length, (Number(cur.box) || 1) + 1)
                     : Math.max(1, (Number(cur.box) || 1) - 1);
-                if (marks.has(k) && (Number(cur.box) || 1) === box) continue;
-                marks.set(k, { w: cur.w || a.word, box });
+                /* ★ 有給 `now` 才寫到期日（2026-12-08，「複習我的單字」）。同一階答對也要把到期日往後推，
+                   所以「階數沒變就跳過」只在沒給 now 的時候成立——不然第 5 階的字答對了，明天還是到期。 */
+                const due = now ? srsDayKeyAfter(SRS_STEPS[box - 1], now) : cur.due;
+                if (marks.has(k) && (Number(cur.box) || 1) === box && due === cur.due) continue;
+                const m = { w: cur.w || a.word, box };
+                if (due) m.due = due;
+                marks.set(k, m);
                 changed = true;
             }
             return changed
@@ -18659,6 +19179,14 @@
                         :'bg-white/10 text-white/60 border-white/10 hover:border-white/30'}">${
                         n === SRS_REV_ALL ?'全部' : `${n} 題`}</button>`;
             }).join('');
+            const rmode = srsRevMode();
+            const modeChips = SRS_REV_MODES.map(m => {
+                const on = m.id === rmode;
+                return `<button data-action="set-srs-rev-mode" data-mode="${escapeHTML(m.id)}" aria-pressed="${on}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-black transition-colors shrink-0 border-2 ${on
+                        ?'bg-emerald-500 text-white border-emerald-500 shadow'
+                        :'bg-white/10 text-white/60 border-white/10 hover:border-white/30'}">${escapeHTML(m.label)}</button>`;
+            }).join('');
             const note = !signedIn ?'複習排程存在你自己的帳號底下，登入才排得起來'
                 : !srsLoaded ?'讀取排程…'
                 : srsRevBusy ? srsRevProgress
@@ -18674,6 +19202,16 @@
                 : `今天有 ${dueHere} 個字到期${dueHere < dueAll ? `（範圍外還有 ${dueAll - dueHere} 個）` :''}${
                     rc && dueHere > rc ? ` · 這一場先考 ${rc} 個` :''}`;
             const canStart = loaded && ready && !srsRevBusy && dueHere > 0;
+            /* 自己單字冊的字（含查字典收的）。沒有自己的字就整行不畫。 */
+            const myAll = loaded ? (state.myVocabWords || []) : [];
+            const myDue = myAll.length ? myVocabDueList(srsSched, myAll, today, ready ? builtinFolderIndex() : null).length : 0;
+            const myLine = !myAll.length ? '' : `
+                    <div class="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-white/10">
+                        <button data-action="start-my-vocab-review" ${myDue ? '' : 'disabled'}
+                            class="px-4 py-2 rounded-xl text-sm font-black transition-colors ${myDue
+                                ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">複習我的單字</button>
+                        <span class="text-xs font-bold text-white/50">${myDue ? `自己單字冊裡今天有 ${myDue} 個要複習（照上面選的方式，克漏字會改成翻卡）` : '自己單字冊的字今天都複習過了'}</span>
+                    </div>`;
             box.innerHTML = `
                 <div class="bg-slate-900 rounded-[2rem] p-5 md:p-6 text-white shadow-xl border-4 border-slate-800 vg-plain">
                     <div class="flex items-start gap-3 mb-4">
@@ -18690,8 +19228,11 @@
                     <div class="flex flex-wrap items-center gap-2 mb-3">
                         <span class="text-[11px] font-black text-white/40 shrink-0">範圍</span>${chips}
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
                         <span class="text-[11px] font-black text-white/40 shrink-0">題數</span>${countChips}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <span class="text-[11px] font-black text-white/40 shrink-0">方式</span>${modeChips}
                     </div>` :''}
                     <div class="flex flex-wrap items-center gap-3">${signedIn ? `
                         <button data-action="start-srs-review" ${canStart ?'' :'disabled'}
@@ -18706,7 +19247,7 @@
                             <i data-lucide="log-in" class="w-4 h-4 pointer-events-none"></i> 登入 / 註冊
                         </button>`}
                         <span class="text-xs font-bold text-white/50">${escapeHTML(note)}</span>
-                    </div>
+                    </div>${myLine}
                 </div>`;
             icons();
         }
@@ -18777,6 +19318,250 @@
              整個範圍抓下來是 25 份檔案，為了複習二十個字抓 25 份是浪費。
            ★ 干擾選項就用**已經載入的所有字**，不是「這個範圍的字」：
              範圍那幾份沒抓下來的話它會是空的，四個選項就出不來了。 */
+        /* ---- 複習方式（2026-12-08，英文分頁 Phase 1：翻卡、聽音選字、拼字）----
+           ★ 記在這台裝置（localStorage），不進排程那份文件：它是「我習慣怎麼複習」，
+             不是學習紀錄；寫進 vocabSrs 的話每切一次就要上傳一次整份排程。
+           ★ 每次都直接讀 localStorage，不放在模組層的變數裡：renderSrsReviewCard
+             可能在這一段宣告之前就被叫到（暫時性死區，CLAUDE.md 第一條）。 */
+        const SRS_REV_MODES = [
+            { id:'cloze',  label:'克漏字' },
+            { id:'flash',  label:'翻卡' },
+            { id:'listen', label:'聽音選字' },
+            { id:'spell',  label:'拼字' },
+        ];
+        function srsRevMode() {
+            let v = '';
+            try { v = localStorage.getItem('blackcat-srs-rev-mode') || ''; } catch (e) {}
+            return SRS_REV_MODES.some(m => m.id === v) ? v : 'cloze';
+        }
+        function setSrsRevMode(v) {
+            if (!SRS_REV_MODES.some(m => m.id === v)) return;
+            try { localStorage.setItem('blackcat-srs-rev-mode', v); } catch (e) {}
+            renderSrsReviewCard();
+        }
+
+        /* 克漏字題 → 聽音選字題。題目只剩一句中文提示，答案那個字用唸的；四個選項還是同字根的那四個字，
+           所以考的是「聽得出 perspective 跟 prospective 的差別」，不是猜意思。
+           ★ 唸的是**例句裡那個字形**（options[correctIdx]），選項也是同一批字形——唸 perspective、
+             選項卻寫 perspectives 的話，聽得出來的人反而會猶豫。 */
+        function srsListenQ(q) {
+            const ans = (q.options || [])[q.correctIdx] || q.word || '';
+            return { ...q, q: '聽發音，選出你聽到的那個字', say: ans, sayLang: 'en-US', script: ans, listenMode: true };
+        }
+        /* 克漏字題 → 翻卡／拼字用的一張卡。例句保留挖空的那一句（拼字要看它猜字形）。 */
+        function srsDrillItem(q) {
+            return { word: q.word || '', answer: (q.options || [])[q.correctIdx] || q.word || '',
+                     chinese: q.chinese || '', engDef: q.engDef || '', sentence: q.q || '' };
+        }
+        /* 拼字對不對。大小寫、頭尾空白、多打的標點都不算錯；原形（單字庫寫的那個）跟例句裡的字形都算對。
+           ★ `clozeForms` 處理 `adviser/advisor`、`achieve(ment)` 這種一格寫兩種的。 */
+        function spellMatch(typed, item) {
+            const norm = (x) => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/^[^a-z]+|[^a-z]+$/g, '');
+            const t = norm(typed);
+            if (!t || !item) return false;
+            const ok = new Set([norm(item.answer), ...clozeForms(item.word).map(norm)]);
+            return ok.has(t);
+        }
+        /* 拼字的提示：首字母 ＋ 每個字母一條底線（空白照留）。 */
+        const spellHint = (ans) => String(ans || '').split('').map((c, i) => i === 0 ? c : c === ' ' ? ' ' : '_').join('');
+
+        let vocabDrill = null;   // { mode, items, i, answers, flipped, judged }
+        function openVocabDrill(mode, items, opt) {
+            const o = opt || {};
+            vocabDrill = { mode, items: items.filter(x => x.word), i: 0, answers: [], flipped: false, judged: null,
+                           personal: !!o.personal, title: o.title || '錯題複習' };
+            if (!vocabDrill.items.length) { vocabDrill = null; return showToast('排不出題目'); }
+            openModal('vocabDrillModal');
+            renderVocabDrill();
+        }
+        function renderVocabDrill() {
+            const box = $('vocabDrillBody');
+            const D = vocabDrill;
+            if (!box || !D) return;
+            const total = D.items.length;
+            const head = $('vocabDrillTitle');
+            if (head) head.textContent = D.title + (D.mode === 'flash' ? '・翻卡' : '・拼字');
+            if (D.i >= total) {
+                const okN = D.answers.filter(a => a.correct).length;
+                box.innerHTML = `
+                    <div class="text-center py-6">
+                        <div class="text-5xl font-black text-slate-900 mb-2">${okN} / ${total}</div>
+                        <p class="text-sm font-bold text-slate-500 mb-6">${D.mode === 'flash' ? '記得的' : '拼對的'}會往後排，沒記住的明天再見。</p>
+                        <button data-action="vocab-drill-close" class="px-6 py-3 rounded-2xl bg-emerald-500 text-white font-black hover:bg-emerald-400">完成</button>
+                    </div>`;
+                return;
+            }
+            const it = D.items[D.i];
+            const prog = `<div class="flex items-center justify-between text-xs font-black text-slate-400 mb-3"><span>${D.i + 1} / ${total}</span>
+                <span>${D.answers.filter(a => a.correct).length} 對</span></div>
+                <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden mb-5"><div class="h-full bg-emerald-500" style="width:${D.i / total * 100}%"></div></div>`;
+            /* 例句：翻面／對答案之後把空格補回那個字；之前維持挖空（拼字要靠它猜字形）。 */
+            const sent = (filled) => it.sentence
+                ? `<p class="text-sm text-slate-600 leading-relaxed mt-3">${escapeHTML(filled ? it.sentence.replace(/_{3,}/g, it.answer) : it.sentence)}</p>` : '';
+            if (D.mode === 'flash') {
+                box.innerHTML = prog + `
+                    <div class="text-center py-4">
+                        <div class="flex items-center justify-center gap-2 mb-2">
+                            <span class="text-3xl md:text-4xl font-black text-slate-900 break-words">${escapeHTML(it.word)}</span>${speakBtnHTML(it.word)}
+                        </div>
+                        ${D.flipped ? `
+                        <div class="text-left mt-4 p-4 rounded-2xl bg-slate-50">
+                            ${it.chinese ? `<div class="text-xl font-black text-emerald-700">${escapeHTML(it.chinese)}</div>` : ''}
+                            ${it.engDef ? `<div class="text-sm text-slate-500 mt-1">${escapeHTML(it.engDef)}</div>` : ''}
+                            ${sent(true)}
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-5">
+                            <button data-action="vocab-drill-grade" data-ok="0" class="py-3 rounded-2xl border-2 border-red-300 text-red-600 font-black hover:bg-red-50">不記得</button>
+                            <button data-action="vocab-drill-grade" data-ok="1" class="py-3 rounded-2xl border-2 border-emerald-400 text-emerald-700 font-black hover:bg-emerald-50">記得</button>
+                        </div>` : `
+                        <p class="text-sm font-bold text-slate-400 mt-6">先在心裡想它的意思，再翻面對答案</p>
+                        <button data-action="vocab-drill-flip" class="mt-4 px-8 py-3 rounded-2xl bg-slate-900 text-white font-black hover:bg-slate-700">翻面</button>`}
+                    </div>`;
+            } else {
+                const J = D.judged;
+                box.innerHTML = prog + `
+                    <div class="py-2">
+                        ${it.chinese ? `<div class="text-2xl font-black text-slate-900">${escapeHTML(it.chinese)}</div>` : ''}
+                        ${it.engDef ? `<div class="text-sm text-slate-500 mt-1">${escapeHTML(it.engDef)}</div>` : ''}
+                        ${sent(!!J)}
+                        <div class="font-mono text-lg tracking-widest text-slate-400 mt-4" aria-label="提示：第一個字母是 ${escapeHTML(it.answer.charAt(0))}，共 ${it.answer.length} 個字元">${escapeHTML(spellHint(it.answer))}</div>
+                        <input id="vocabDrillInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ${J ? 'disabled' : ''}
+                               class="w-full mt-3 px-4 py-3 bg-slate-50 rounded-2xl border-2 ${J ? (J.ok ? 'border-emerald-400' : 'border-red-300') : 'border-transparent'} font-black text-lg outline-none focus:ring-2 focus:ring-emerald-500"
+                               placeholder="打出這個字" aria-label="拼出這個字" value="${escapeHTML(J ? J.typed : '')}">
+                        ${J ? `<div class="mt-3 text-sm font-black ${J.ok ? 'text-emerald-600' : 'text-red-600'}">${J.ok ? '拼對了' : '正確是 ' + escapeHTML(it.answer)}</div>` : ''}
+                        <div class="flex justify-end gap-2 mt-4">
+                            ${J ? `<button data-action="vocab-drill-next" class="px-6 py-3 rounded-2xl bg-slate-900 text-white font-black hover:bg-slate-700">下一題</button>`
+                                : `<button data-action="vocab-drill-giveup" class="px-4 py-3 rounded-2xl text-slate-500 font-black hover:bg-slate-100">不會</button>
+                                   <button data-action="vocab-drill-spell" class="px-6 py-3 rounded-2xl bg-emerald-500 text-white font-black hover:bg-emerald-400">送出</button>`}
+                        </div>
+                    </div>`;
+                const inp = $('vocabDrillInput');
+                if (inp && !J) setTimeout(() => inp.focus(), 0);
+            }
+            icons();
+        }
+        function vocabDrillFlip() {
+            if (!vocabDrill) return;
+            vocabDrill.flipped = true;
+            renderVocabDrill();
+            const it = vocabDrill.items[vocabDrill.i];
+            if (it && SPEAK_OK) speakEnglish(it.word);
+        }
+        function vocabDrillAnswer(ok) {
+            const D = vocabDrill;
+            if (!D || D.i >= D.items.length) return;
+            D.answers.push({ word: D.items[D.i].word, correct: !!ok });
+            D.i++; D.flipped = false; D.judged = null;
+            renderVocabDrill();
+        }
+        function vocabDrillSpell(giveUp) {
+            const D = vocabDrill;
+            if (!D || D.judged || D.i >= D.items.length) return;
+            const typed = giveUp ? '' : (getVal('vocabDrillInput') || '');
+            if (!giveUp && !typed.trim()) return showToast('先打一個字，不會的話按「不會」');
+            const it = D.items[D.i];
+            D.judged = { ok: !giveUp && spellMatch(typed, it), typed };
+            renderVocabDrill();
+            if (SPEAK_OK) speakEnglish(it.word);
+        }
+        function vocabDrillNext() {
+            const D = vocabDrill;
+            if (!D || !D.judged) return;
+            const ok = D.judged.ok;
+            D.judged = null;
+            D.answers.push({ word: D.items[D.i].word, correct: ok });
+            D.i++;
+            renderVocabDrill();
+        }
+        /* 關掉（做完或中途）。★ 中途關掉的話，已經答過的那幾題照樣記：那是真的複習過的證據，
+           丟掉的話使用者白做了，而且明天同一批字原封不動地又排出來。 */
+        function closeVocabDrill() {
+            const D = vocabDrill;
+            vocabDrill = null;
+            closeModal('vocabDrillModal');
+            /* ★ 自己單字冊那一場走 recordVocabSrsResult：只推階數（寫進 marks）、不記完成日，
+               也不會把查不到住處的字塞進排程。 */
+            if (D && D.answers.length)
+                (D.personal ? recordVocabSrsResult(D.answers) : recordSrsResult(D.answers))
+                    .catch(() => showToast("複習排程沒存起來，下次登入再試"));
+        }
+
+        /* ---- 複習我的單字（2026-12-08，英文 Phase 1 的另一半）----
+           自己單字冊（含查字典收進來的「快查生字本」）的字。它們查不到住在內建哪一夾（`f`），
+           所以**不進排程**（08-27 那個「永遠到期」的坑），階數記在 `marks`，現在 `marks` 也帶到期日。
+           ★ 到期：marks 裡沒有＝還沒練過＝今天就到期；有的照 `due`。
+           ★ 已經在排程或已學會的字不算（同一個字兩份階數會對不上，見 srsMarkResult）。
+           ★ 結果走 recordVocabSrsResult（只推階數、不記「今天做過每日測驗」）。 */
+        function myVocabDueList(sched, myWords, todayKey, folderOf) {
+            const inSched = new Set(((sched && sched.words) || []).map(x => srsKey(x && x.w)));
+            const done = new Set(((sched && sched.done) || []).map(srsKey));
+            const marks = new Map(((sched && sched.marks) || []).map(x => [srsKey(x && x.w), x]));
+            const seen = new Set(), due = [], fresh = [];
+            for (const w of myWords || []) {
+                const k = srsKey(w && w.english);
+                if (!k || seen.has(k) || inSched.has(k) || done.has(k)) continue;
+                if (folderOf && folderOf(w.english)) continue;          // 內建也有的字交給排程
+                seen.add(k);
+                const m = marks.get(k);
+                if (!m) fresh.push(w);
+                else if (!m.due || m.due <= todayKey) due.push({ w, d: m.due || '', b: Number(m.box) || 1 });
+            }
+            due.sort((a, b) => a.d.localeCompare(b.d) || a.b - b.b);
+            fresh.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+            return [...due.map(x => x.w), ...fresh];
+        }
+        /* 自己的字 → 翻卡／拼字的卡。例句裡挖得到那個字就挖（拼字靠它猜），挖不到就不給例句。 */
+        function myVocabDrillItem(w) {
+            const word = String(w.english || '').trim();
+            const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\w*`, 'i');
+            const ex = String(w.example || '');
+            const m = word ? ex.match(re) : null;
+            return { word, answer: m ? m[0] : word, chinese: w.chinese || '', engDef: w.engDef || '',
+                     sentence: m ? ex.replace(re, '______') : '' };
+        }
+        /* 聽音選字：干擾選項從自己其他的字裡隨機挑三個（不夠四個字就出不了這一種）。 */
+        function myVocabListenQs(list, pool, rand) {
+            const r = rand || Math.random;
+            const words = [...new Set((pool || []).map(w => String(w.english || '').trim()).filter(Boolean))];
+            if (words.length < 4) return [];
+            return list.map(w => {
+                const ans = String(w.english || '').trim();
+                const others = words.filter(x => srsKey(x) !== srsKey(ans));
+                for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+                const opts = [ans, ...others.slice(0, 3)];
+                for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+                return { q: '聽發音，選出你聽到的那個字', options: opts, correctIdx: opts.indexOf(ans),
+                         say: ans, sayLang: 'en-US', script: ans, listenMode: true,
+                         word: ans, chinese: w.chinese || '', engDef: w.engDef || '' };
+            });
+        }
+        function startMyVocabReview() {
+            if (!isSignedInMember()) return showToast("要先登入");
+            if (!srsLoaded) return showToast("排程還沒讀到，等一下再試");
+            const today = dayKeyOf(Date.now());
+            const all = state.myVocabWords || [];
+            const list = myVocabDueList(srsSched, all, today, builtinFolderIndex());
+            if (!list.length) return showToast("你自己的單字今天都複習過了");
+            const n = srsReviewCount(srsSched) || list.length;
+            const pick = list.slice(0, n);
+            /* 克漏字要內建字庫的同族干擾選項，自己的字做不到，所以克漏字那一格在這裡改成翻卡。 */
+            let mode = srsRevMode();
+            if (mode === 'cloze') mode = 'flash';
+            if (mode === 'listen') {
+                const qs = myVocabListenQs(pick, all);
+                if (!qs.length) return showToast("自己的單字少於 4 個，聽音選字出不了選項，換翻卡或拼字");
+                activeKahoot = { title:'複習我的單字・聽音選字', questions: qs, vocabSrs: true };
+                playQuestions = qs; playAnswers = []; currentQIndex = 0; currentScore = 0;
+                isKahootTransitioning = false; srsDrill = null;
+                $('playKahootModal').classList.remove('hidden');
+                $('playKahootModal').classList.add('flex');
+                renderPlayQuestion();
+            } else {
+                openVocabDrill(mode, pick.map(myVocabDrillItem), { personal: true, title: '複習我的單字' });
+            }
+            showToast(`今天要複習 ${pick.length} 個自己的字`);
+        }
+
         async function startSrsReview() {
             if (srsBusy || srsRevBusy) return;
             if (!isSignedInMember()) return showToast("錯題複習要先登入");
@@ -18828,8 +19613,19 @@
                 count, ask: pick.words.map(w => w.english) });
             if (questions.length < 4) return showToast("今天要複習的字出不了題，換個範圍再試");
 
-            activeKahoot = { title:'錯題複習', questions, cloze: true, srs: true, drill: true };
-            playQuestions = questions;
+            /* 複習的方式（2026-12-08，英文分頁 Phase 1）。四種共用同一份排程、同一支 recordSrsResult：
+               同一個字不管用哪一種方式複習，升降階都記在同一筆上。
+               ★ 出題一律先走克漏字那條（buildClozeQuiz）：它已經處理好「挖得出空」「同字根干擾選項」
+                 這些邊界，其他三種只是換一種問法，不另外挑字。 */
+            const mode = srsRevMode();
+            if (mode === 'flash' || mode === 'spell') {
+                openVocabDrill(mode, questions.map(srsDrillItem));
+                showToast(`今天要複習 ${pick.due} 個字`);
+                return;
+            }
+            const asked = mode === 'listen' ? questions.map(srsListenQ) : questions;
+            activeKahoot = { title: mode === 'listen' ?'錯題複習・聽音選字' :'錯題複習', questions: asked, cloze: true, srs: true, drill: true };
+            playQuestions = asked;
             playAnswers = [];
             currentQIndex = 0;
             currentScore = 0;
@@ -18903,7 +19699,7 @@
             const outLib = list.filter(a => !folderOf(a && a.word));
             if (inLib.length) srsSched = srsApplyResult(srsSched, inLib, folderOf, now,
                                                         builtinValueIndex());
-            if (outLib.length) srsSched = srsMarkResult(srsSched, outLib);
+            if (outLib.length) srsSched = srsMarkResult(srsSched, outLib, now);
             renderSrsCards();
             /* 單字冊那一頁還開著，圈裡的階數要當場換掉——
                不重畫的話要切出去再切回來才看得到，看起來像沒記到。 */
@@ -21909,7 +22705,7 @@
                ★ 判準借 `kahootFeedsSrs()`：會寫回記憶曲線的，就是那幾種英文測驗。
                  公有／我的測驗的題目是自己打的中文，掛一顆英文喇叭上去
                  只會唸出一串怪聲，而使用者不會知道是自己按錯。 */
-            kahootSpeakText = kahootFeedsSrs() ? qData.q : '';
+            kahootSpeakText = kahootFeedsSrs() && !qData.listenMode ? qData.q : '';   // 聽音選字的題幹是中文提示，不唸
             $('kahootSpeakBtn').classList.toggle('hidden', !(SPEAK_OK && kahootSpeakText));
             /* 多選題：清掉上一題勾的，打開「多選」徽章與送出鈕。
                ⚠️ 單選題一定要把這兩塊收回去——留著的話，單選題下面會掛一顆
@@ -23941,7 +24737,8 @@
            不把它們帶回去的話，使用者在這一版改一格課表，學期日期就被清掉了。
            只記這一版自己不寫的欄位；自己寫的那幾個照舊由下面那行決定。 */
         const SCHEDULE_OWN_KEYS = ['cells', 'slots', 'extraSlots', 'eeCourses', 'updatedAt'];
-        let scheduleExtra = {};
+        /* scheduleExtra 宣告搬到狀態區（userSchedule 旁邊）：今日軸會讀學期起訖日（termOf），
+           renderPlans 可能在這一段之前就被叫到（暫時性死區，CLAUDE.md 第一條）。 */
         function rememberScheduleExtra(data) {
             scheduleExtra = {};
             for (const [k, v] of Object.entries(data || {}))
@@ -24101,6 +24898,7 @@
                 $('home-user-plans').classList.remove('hidden');
                 $('home-user-countdowns').classList.remove('hidden');
                 $('home-user-study').classList.remove('hidden');
+                $('home-user-study-more').classList.remove('hidden');
                 $('displayUserName').textContent = userDisplayName;
 
                 renderSchedule();
@@ -24121,18 +24919,9 @@
                     const localOnly = userPlans.filter(p => p && !ids.has(p.id));
                     userPlans = [...remote, ...localOnly];
                     plansLoaded = true;                    // ★ 要在 savePlans 之前
-                    /* ★ 昨日區只活一天：載入時把「今天以前兩天含以上、而且沒打勾」的清掉。
-                       這是整個計劃表唯一會**刻意**弄丟資料的地方，所以：
-                         一、只在真的有東西要刪時才寫回去（不然每次開站都白寫一次）
-                         二、刪掉要說一聲。安靜地消失跟「東西不見了」是同一件事，
-                            而使用者會以為是程式把資料弄丟了。 */
-                    const gone = plansToPurge(userPlans, Date.now());
-                    if (gone.length){
-                        const gids = new Set(gone.map(g => g.id));
-                        userPlans = userPlans.filter(x => !gids.has(x.id));
-                        showToast(`清掉 ${gone.length} 筆過期沒做的計劃`);
-                    }
-                    if (gone.length || localOnly.length)
+                    /* ★ 以前這裡會把「前天以前沒打勾」的整筆刪掉；2026-12-08 起不刪了，
+                       留在「沒做完」等使用者按順延或待排（見 planPostponed）。 */
+                    if (localOnly.length)
                         savePlans().catch(e => console.warn('載入後補存失敗', e));
                     renderPlans(); updatePlanTicker();
                 }).catch(e => {
@@ -24267,6 +25056,7 @@
                 $('home-user-plans').classList.add('hidden');
                 $('home-user-countdowns').classList.add('hidden');
                 $('home-user-study').classList.add('hidden');
+                $('home-user-study-more').classList.add('hidden');
                 userPlans = [];
                 userCountdowns = [];
                 /* ★ 讀書紀錄也是私人資料：留著的話下一個登入的人會在
@@ -24908,6 +25698,14 @@
 'toggle-srs-scope': (t) => toggleSrsScope(t.dataset.scope),
 'set-srs-count':   (t) => setSrsCount(t.dataset.count),
 'set-srs-rev-count': (t) => setSrsRevCount(t.dataset.count),
+'set-srs-rev-mode': (t) => setSrsRevMode(t.dataset.mode),
+'start-my-vocab-review': () => startMyVocabReview(),
+'vocab-drill-flip': () => vocabDrillFlip(),
+'vocab-drill-grade': (t) => vocabDrillAnswer(t.dataset.ok === '1'),
+'vocab-drill-spell': () => vocabDrillSpell(false),
+'vocab-drill-giveup': () => vocabDrillSpell(true),
+'vocab-drill-next': () => vocabDrillNext(),
+'vocab-drill-close': () => closeVocabDrill(),
 'toggle-shuffle':  () => toggleShuffle(),
 'set-kahoot-scope':(t) => setKahootScope(t.dataset.scope),
 'pick-quiz-seg':   (t) => setKahootSeg(t.dataset.seg),
@@ -25050,6 +25848,12 @@
                那顆按鈕——寫第二套流程的話兩邊遲早分岔，而分岔不會報錯。 */
 'click-el': (t) => { const el = $(t.dataset.el); if (el) el.click(); },
 'delete-plan': (t) => deletePlan(t.dataset.id),
+'postpone-plan': (t) => postponePlans([t.dataset.id]),
+'unschedule-plan': (t) => unschedulePlan(t.dataset.id),
+'postpone-all-plans': () => postponeAllPlans(),
+'set-plan-view': (t) => setPlanView(t.dataset.view),
+'plan-add-in-gap': (t) => addPlanInGap(t.dataset.start, t.dataset.end),
+'plan-into-gap': (t) => planIntoGap(t.dataset.id),
 'toggle-plan': (t) => togglePlanDone(t.dataset.id, t.dataset.occ),
 'toggle-plan-sub': (t) => togglePlanSub(t.dataset.id, t.dataset.sub),
 'add-plan-sub': () => addPlanSub(),
@@ -25469,6 +26273,12 @@
                ★ 特意走同一顆按鈕而不是自己再叫一次 lookupWord——
                小卡要貼在按鈕旁邊，而且「空字串要提醒」那一條只寫在按鈕那邊，
                各寫一份的話兩條路的行為遲早會不一樣。 */
+            /* 拼字：Enter＝送出；已經對過答案的話 Enter＝下一題（手不必離開鍵盤）。輸入框每題重畫，所以掛在 modal 上。 */
+            if ($('vocabDrillModal')) $('vocabDrillModal').addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' || !vocabDrill || vocabDrill.mode !== 'spell') return;
+                e.preventDefault();
+                if (vocabDrill.judged) vocabDrillNext(); else vocabDrillSpell(false);
+            });
             $('cambridgeQuickInput').addEventListener('keydown', (e) => {
                 if (e.key !=='Enter') return;
                 const btn = document.querySelector('[data-action="cambridge-quick"]');
@@ -25500,6 +26310,7 @@
                漏掉這一行的症狀是：選了重複，＋加一項還按得下去，
                打完才在存檔那關被退回。 */
             if ($('planRepeat')) $('planRepeat').addEventListener('change', () => { updatePlanRepeatHint(); updatePlanSubUI(); });
+            if ($('planNoTime')) $('planNoTime').addEventListener('change', () => { updatePlanNoTimeUI(); updatePlanSubUI(); });
             if ($('planAt')) $('planAt').addEventListener('change', updatePlanRepeatHint);
             bindPlanDragAndDrop();
             bind('addCountdownBtn', () => openCountdownModal(null));
@@ -25661,7 +26472,7 @@
             //    未登入不訂閱，登出時 resyncScopedSubs() 會清空。只有本人讀得到。
             { key:'myVocabFolders', path: () => PU('vocabFolders'), sort: byOldest, private: true, render: () => renderVocabBooks() },
             { key:'myVocabBooks', path: () => PU('vocabBooks'), sort: byOldest, private: true, render: () => renderVocabBooks() },
-            { key:'myVocabWords', path: () => PU('vocabWords'), sort: byNewest, private: true, render: () => { if (currentViewVocabBookId) renderVocabWords(); } },
+            { key:'myVocabWords', path: () => PU('vocabWords'), sort: byNewest, private: true, render: () => { if (currentViewVocabBookId) renderVocabWords(); renderSrsReviewCard(); } },   // 複習卡上「複習我的單字」的數字要跟著變
             { key:'myKahoots',    path: () => PU('kahoots'),    sort: byNewest, private: true, render: () => renderKahoots() }
         ];
 
