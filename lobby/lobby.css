@@ -45,8 +45,6 @@ html.lobby-on, html.lobby-on body { overflow: hidden !important; }
 
 .lb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
-/* 雨：canvas，一滴一滴照透視畫（lobby.js 的 rainStart），落地濺漣漪。畫布大小由 JS 給。 */
-.lb-rain { position: absolute; left: 0; top: 0; pointer-events: none; }
 
 /* 標題與提示 */
 .lb-hud {
@@ -60,108 +58,82 @@ html.lobby-on, html.lobby-on body { overflow: hidden !important; }
 @keyframes lbCaret { 50% { opacity: 0; } }
 #lobby.tearing .lb-hud { opacity: 0; transition: opacity 0.18s var(--lb-ease-exit); }
 
-/* ---- 洞與浮字（2026-10-22 第五版）----
-   洞：一顆橢圓的按鈕蓋在路面的洞口上（位置由 lobby.js 依背景圖的 cover 換算），平常透明，hover／focus 時洞口亮起來。
-   字：浮在洞中心正上方的全息投影。lobby.js 只給 left/top（字的底邊中間）和 font-size，其餘在這裡。
-   ★ 訊號干擾：字一直有一點紅藍分離（::before/::after 兩份拷貝左右錯開）。洞的訊號干擾不再波及字（干擾只在洞口裡面，2026-10-22）。 */
-.lb-hole {
-    position: absolute; padding: 0; margin: 0; border: 0; border-radius: 50%; cursor: pointer; outline: none;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 22%, transparent) 0, color-mix(in srgb, var(--c) 10%, transparent) 60%,
-                color-mix(in srgb, var(--c) 55%, transparent) 88%, transparent 100%);
-    box-shadow: 0 0 24px color-mix(in srgb, var(--c) 60%, transparent);
-    opacity: 0; transition: opacity 0.18s var(--lb-ease);
+/* ---- 光閘（2026-12-10，賽博天台第五版，AG #58；取代柏油路上的洞與浮字）----
+   一座光閘＝一整顆按鈕：往天上打的光柱（.lb-gbeam）＋卡片（站名、小字）＋欄杆上的發光底座（.lb-gpad）。
+   lobby.js 只給 left/top（底座中間＝欄杆在那一點的高度）與 --lift（手機後排往上浮多少），其餘在這裡。
+   ★ 字上不疊 text-shadow（GB 要求字不要有影子），發光只放在框、光柱、底座上。
+   ★ 不用 backdrop-filter：卡片底色本身夠實（92% 不透明），天台的雨和城市不會透過來干擾字。 */
+.lb-gate {
+    position: absolute; transform: translate(-50%, calc(-100% - var(--lift, 0px)));
+    width: var(--gw, 150px);   /* lobby.js 照相鄰兩座的間距給（84～172px） */
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0; margin: 0; border: 0; background: none; cursor: pointer; outline: none; color: #e8f6ff;
+    font-family: var(--lb-sign-font);
+    transition: opacity 0.26s var(--lb-ease), filter 0.26s var(--lb-ease);
 }
-.lb-hole.hot, .lb-hole:focus-visible { opacity: 1; }
-.lb-hole:focus-visible::after { content: ''; position: absolute; inset: -6px; border: 2px dashed #00f0ff; border-radius: 50%; pointer-events: none; }
-.lb-label {
-    position: absolute; transform: translate(-50%, -100%);
-    display: flex; flex-direction: column; align-items: center; gap: 0.2em;
-    cursor: pointer; color: var(--c); line-height: 1; white-space: nowrap;
-    animation: lbHover 3.6s ease-in-out infinite alternate;
+/* 光柱：從底座往天上打的一道光，上窄下寬的梯形 */
+.lb-gbeam {
+    position: absolute; left: 50%; bottom: 0; width: 72%; height: 200px; transform: translateX(-50%); pointer-events: none;
+    background: linear-gradient(to top, color-mix(in srgb, var(--c) 40%, transparent), color-mix(in srgb, var(--c) 12%, transparent) 48%, transparent);
+    clip-path: polygon(12% 100%, 88% 100%, 100% 0, 0 0);
+    opacity: 0.5; transition: opacity 0.22s var(--lb-ease), height 0.3s var(--lb-ease);
 }
-/* 投影光束：從字底下一條細光往洞口打下去 */
-.lb-label::after {
-    content: ''; position: absolute; left: 50%; top: 100%; width: 1.6em; height: 1.1em; transform: translateX(-50%);
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 30%, transparent), transparent);
-    clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%); pointer-events: none; opacity: 0.7;
+.lb-gcard {
+    position: relative; width: 100%; box-sizing: border-box; margin-bottom: 14px; padding: 10px 10px 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: rgba(9, 8, 20, 0.92); border: 1.5px solid color-mix(in srgb, var(--c) 72%, #fff); border-radius: 10px;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--c) 38%, transparent), inset 0 0 14px color-mix(in srgb, var(--c) 14%, transparent);
+    transition: transform 0.24s var(--lb-ease), box-shadow 0.24s var(--lb-ease), border-color 0.24s var(--lb-ease);
 }
-.lb-label .lb-name {
-    position: relative; font-family: var(--lb-sign-font); font-weight: 900; letter-spacing: 0.06em;
-    color: color-mix(in srgb, var(--c) 55%, #fff);
-    text-shadow: 0 0 0.12em var(--c), 0 0 0.45em var(--c);
-    opacity: 0.92; animation: lbFlicker 7.2s steps(1, end) infinite;
-}
-.lb-label .lb-name::before, .lb-label .lb-name::after {
-    content: attr(data-t); position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; text-shadow: none;
-}
-.lb-label .lb-name::before { color: rgba(255, 30, 90, 0.55); transform: translateX(-0.03em); }
-.lb-label .lb-name::after { color: rgba(0, 220, 255, 0.55); transform: translateX(0.03em); }
-@keyframes lbHover { from { margin-top: 0; } to { margin-top: -0.12em; } }
-/* 霓虹偶爾閃一下：一輪 7.2 秒裡只有最後幾格在動（跟主站大標題的抖動同一個節奏）。 */
-@keyframes lbFlicker {
-    0%, 91%, 93%, 96%, 100% { opacity: 0.92; }
-    92%, 95% { opacity: 0.3; }
-}
-.lb-label.hot .lb-name { animation: none; opacity: 1; color: #fff; text-shadow: 0 0 0.12em var(--c), 0 0 0.6em var(--c), 0 0 1.2em var(--c); }
-/* 桌機限定的產品：觸控裝置上投影沒訊號、洞點不了。
+.lb-gate .lb-name { font-size: clamp(10px, calc((var(--gw, 150px) - 20px) / 7.4), 18px); font-weight: 900; letter-spacing: 0.04em; white-space: nowrap; line-height: 1.1;
+    color: color-mix(in srgb, var(--c) 45%, #fff); }
+.lb-gate .lb-sub { font-size: clamp(9px, calc((var(--gw, 150px) - 16px) / 10.5), 11px); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; color: rgba(232, 246, 255, 0.86); }
+.lb-gpad { width: 84%; height: 6px; border-radius: 999px; background: var(--c);
+    box-shadow: 0 0 10px var(--c), 0 0 24px color-mix(in srgb, var(--c) 70%, transparent);
+    transition: transform 0.24s var(--lb-ease), box-shadow 0.24s var(--lb-ease); }
+/* 滑過去／鍵盤選到／點了：卡片浮起、框變白、光柱拉高、底座變亮 */
+.lb-gate.hot .lb-gcard, .lb-gate.chosen .lb-gcard { transform: translateY(-6px); border-color: #fff;
+    box-shadow: 0 0 26px color-mix(in srgb, var(--c) 80%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
+.lb-gate.hot .lb-name, .lb-gate.chosen .lb-name { color: #fff; }
+.lb-gate.hot .lb-gbeam, .lb-gate.chosen .lb-gbeam { opacity: 1; height: 280px; }
+.lb-gate.hot .lb-gpad, .lb-gate.chosen .lb-gpad { transform: scaleX(1.15); box-shadow: 0 0 16px #fff, 0 0 32px var(--c); }
+.lb-gate:focus-visible .lb-gcard { outline: 2px dashed #00f0ff; outline-offset: 4px; }
+/* 點了之後：其他四座暗下去，選中的那座光柱整條變白（壓低身子那一下充能） */
+#lobby.picked .lb-gate { pointer-events: none; }
+#lobby.picked .lb-gate:not(.chosen) { opacity: 0.14; filter: saturate(0.2) brightness(0.5); }
+.lb-gate.charge .lb-gbeam { height: 420px; background: linear-gradient(to top, rgba(255, 255, 255, 0.85), color-mix(in srgb, var(--c) 55%, transparent) 38%, transparent); }
+/* 手機直放：圖只露中間一小段，五座排成兩排（lobby.js 的 SCENE.tall），卡片的邊距小一點 */
+#lobby[data-lay="tall"] .lb-gcard { padding: 8px 6px 7px; }
+/* 後排浮在半空：底座不畫（畫了像一條發光的線吊在空中），光柱照樣往天上打 */
+.lb-gate.back .lb-gpad { visibility: hidden; }
+/* 桌機限定的產品：觸控裝置上光閘熄燈、點不了，卡片下面寫「用電腦開」。
    條件跟主站 logo 選單的 .desktop-only 同一個 media query（tests/lobby.mjs 釘著）。 */
-.lb-label .lb-off { display: none; }
+.lb-gate .lb-off { display: none; }
 @media (pointer: coarse) and (hover: none) {
-    .lb-hole.desk-only { cursor: default; }
-    /* 只把招牌名字調暗；「用電腦開」不能跟著暗，不然整行融進柏油路看不到（2026-11-30）。
-       底下墊一顆半透明黑色小膠囊讓它讀得到——不用 text-shadow（GB 要求字上不疊任何影子）。 */
-    .lb-label.desk-only { cursor: default; }
-    .lb-label.desk-only .lb-name { animation: none; opacity: 0.5; filter: saturate(0.15) brightness(0.6); }
-    .lb-label.desk-only .lb-off { display: block; font: 0.36em/1 var(--lb-mono); letter-spacing: 0.1em; color: #cbd5e1; background: rgba(0, 0, 0, 0.6); padding: 0.25em 0.5em; border-radius: 999px; width: max-content; margin: 0.3em auto 0; }
+    .lb-gate.desk-only { cursor: default; }
+    .lb-gate.desk-only .lb-name, .lb-gate.desk-only .lb-sub, .lb-gate.desk-only .lb-gbeam, .lb-gate.desk-only .lb-gpad { opacity: 0.45; filter: saturate(0.15); }
+    .lb-gate.desk-only .lb-off { display: block; font: 10px/1 var(--lb-mono); letter-spacing: 0.1em; color: #cbd5e1; }
 }
-#lobby.picked .lb-hole, #lobby.picked .lb-label { pointer-events: none; }
-.lb-label.chosen .lb-name { animation: lbBlink 0.27s steps(1, end) 3; color: #fff; }
-@keyframes lbBlink { 50% { opacity: 0.2; } }
 
-/* ---- 訊號干擾（只在洞口裡面，2026-10-22 第二版）----
-   .lb-gz：就是洞口那塊橢圓（位置由 lobby.js 給，比洞緣再內縮一點），遮罩從 72% 開始淡、到洞緣前就沒了。
-   一直都有：極細的掃描線往下流（::after）、一條慢慢往下捲的跟蹤帶（::before）、雜訊顆粒（.lb-gn）。
-   切片：六條跟背景同一張圖的橫條（--bgs／--bgp 讓它跟原圖對齊，平常藏著），.glitching 時才出現，
-   位置、粗細、錯開量由 lobby.js 每一步亂數給；.tiny 是只有一條細切片的小閃。
-   ★ 迴圈全部 linear 或 steps（主站動效規則第五條）。 */
-.lb-gz {
-    position: absolute; pointer-events: none; overflow: hidden; border-radius: 50%;
-    -webkit-mask: radial-gradient(closest-side, #000 72%, transparent 100%);
-            mask: radial-gradient(closest-side, #000 72%, transparent 100%);
-}
-.lb-gz::before {
-    content: ''; position: absolute; inset: 0; mix-blend-mode: screen; z-index: 2;
-    background: linear-gradient(to bottom, transparent 0 44%, rgba(190, 225, 255, 0.07) 47%, rgba(255, 255, 255, 0.14) 49.5%, rgba(255, 60, 140, 0.08) 50.5%, rgba(190, 225, 255, 0.06) 53%, transparent 56% 100%);
-    background-size: 100% 320%;
-    animation: lbGzTrack 4.3s linear infinite;
-}
-@keyframes lbGzTrack { from { background-position: 0 100%; } to { background-position: 0 0; } }
-.lb-gz::after {
-    content: ''; position: absolute; inset: 0; z-index: 2;
-    background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 2px, rgba(0, 0, 0, 0.2) 2px 3px);
-    background-size: 100% 3px; mix-blend-mode: screen;
-    animation: lbGzRoll 0.6s linear infinite, lbGzFlick 2.9s steps(1, end) infinite;
-}
-@keyframes lbGzRoll { to { background-position: 0 3px; } }
-@keyframes lbGzFlick { 0%, 100% { opacity: 0.85; } 31% { opacity: 0.6; } 33% { opacity: 1; } 68% { opacity: 0.7; } 70% { opacity: 0.9; } }
-.lb-gn {
-    position: absolute; inset: 0; z-index: 1; opacity: 0.045; mix-blend-mode: screen;
-    background: var(--lb-noise, none) repeat; background-size: 96px 96px;
-    animation: lbGrain 0.42s steps(6, end) infinite;
-}
-@keyframes lbGrain { to { background-position: 517px 283px; } }
-.lb-slice {
-    position: absolute; inset: 0; visibility: hidden;
-    background: var(--lb-bg, none) no-repeat; background-size: var(--bgs, cover); background-position: var(--bgp, center);
-}
-/* 背景很暗，只錯開看不出來：切片調亮、再蓋一層色。s0 洋紅、s1 青（同一條帶子往反方向錯開＝RGB 分離），其他是亮一點的白噪。 */
-.lb-gz.glitching .lb-slice { visibility: visible; filter: brightness(2) saturate(1.5); box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, 0.06); }
-.lb-gz.glitching .lb-slice.s0 { mix-blend-mode: screen; box-shadow: inset 0 0 0 100vmax rgba(255, 0, 110, 0.34); }
-.lb-gz.glitching .lb-slice.s1 { mix-blend-mode: screen; box-shadow: inset 0 0 0 100vmax rgba(0, 220, 255, 0.3); }
-.lb-gz.glitching.tiny .lb-slice { filter: brightness(1.6) saturate(1.3); }
-.lb-gz.glitching .lb-gn { opacity: 0.2; }
-.lb-gz.glitching:not(.tiny) { filter: contrast(1.12) brightness(1.08); }
-.lb-gz.glitching::after { opacity: 1; animation-play-state: paused; }
+/* ---- 一鏡到底（2026-12-10）：天台底下那一段、遮擋層、風切線 ----
+   .lb-below：天台圖下緣再往下。先是一小段大樓外牆（跟遮擋層的 .lb-facade 同一個樣子），接著雲霧，最後一片白。
+     白的那一段就是下墜開場白光（.lb-flash）的第一格。
+   .lb-occ：貓翻過欄杆之後蓋在最上面的遮擋層（比 3D 貓的畫布 2147483002 再高一層）。裡面是同一張天台圖（只留欄杆以下，
+     lobby.js 用 clip-path 剪）＋大樓外牆。跟著鏡頭一起往上推（lobby.js 每一格把 .lb-half 的 transform 抄過來）。 */
+.lb-below { position: absolute; left: 0; right: 0; pointer-events: none;
+    background: linear-gradient(to bottom, #0b0f1c 0, #0b0f1c 14vh, #1a1033 22vh, rgba(120, 232, 255, 0.55) 32vh, #ffd6f4 42vh, #fff 52vh, #fff 100%); }
+.lb-occ { position: fixed; inset: 0; z-index: 2147483003; pointer-events: none; overflow: hidden; }
+.lb-occ-w { position: absolute; inset: 0; will-change: transform; }
+.lb-facade { position: absolute; left: 0; right: 0; height: 18vh;
+    background: repeating-linear-gradient(90deg, rgba(0, 240, 255, 0.07) 0 2px, transparent 2px 38px),
+                linear-gradient(to bottom, #0b0f1c 0, #0b0f1c 14vh, rgba(11, 15, 28, 0) 18vh); }
+/* 鏡頭往下追得最快的那一段：幾條直的風切線往上刷過去（我們在往下掉） */
+.lb-wind { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.2s linear;
+    background-image: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255, 255, 255, 0.16) 46px 48px, transparent 48px 115px,
+                      rgba(0, 240, 255, 0.14) 115px 117px, transparent 117px 190px, rgba(255, 140, 220, 0.14) 190px 192px);
+    background-size: 100% 240px; }
+.lb-wind.on { opacity: 0.9; animation: lbWind 0.24s linear infinite; }
+@keyframes lbWind { from { background-position: 0 0; } to { background-position: 0 -240px; } }
 
 /* ---- 黑貓（序列圖：一張橫的長條，每格一個正方形）----
    格數與速度由 lobby.js 依動作寫進 --frames／--dur。
@@ -307,16 +279,14 @@ html.lobby-on:root::view-transition-new(root) { animation: none; }
 
 /* ---- 兩道門：減少動態／省電 ----
    減少動態：不跑、不跳、不掉，選了就淡出（lobby.js 也會走另一條路）。
-   省電：雨、霓虹閃、掃描帶、訊號干擾、裂縫裡的轉動與電弧停掉；跑過去跳進洞、下墜是「選了哪一個」的回饋，保留。 */
-html.fx-lite .lb-rain { display: none; }
-html.fx-lite .lb-name, html.fx-lite .lb-label, html.fx-lite .lb-gz::before, html.fx-lite .lb-gz::after, html.fx-lite .lb-gn, html.fx-lite .lb-hud::after,
+   省電：游標閃、風切線、裂縫裡的轉動與電弧停掉；跑過去躍出天台、下墜是「選了哪一個」的回饋，保留。 */
+html.fx-lite .lb-hud::after,
 html.fx-lite .lb-rift-halo, html.fx-lite .lb-rift-sky, html.fx-lite .lb-rift-sp { animation: none; }
-html.fx-lite .lb-slice { display: none; }
+html.fx-lite .lb-wind { display: none; }
 html.fx-lite #bcCat { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-    .lb-rain { display: none; }
-    .lb-name, .lb-label, .lb-gz::before, .lb-gz::after, .lb-gn, .lb-hud::after, .lb-rift-halo, .lb-rift-sky, .lb-rift-sp, .lb-cat, .lb-cat.bob, #bcCat { animation: none !important; }
-    .lb-slice { display: none; }
+    .lb-hud::after, .lb-rift-halo, .lb-rift-sky, .lb-rift-sp, .lb-cat, .lb-cat.bob, #bcCat { animation: none !important; }
+    .lb-wind { display: none; }
     #lobby.fade { opacity: 0; transition: opacity 0.27s cubic-bezier(0.4, 0, 1, 1); }
 }
 
@@ -334,7 +304,7 @@ html.fx-lite #bcCat { animation: none; }
 }
 .lb-act:hover, .lb-act:focus-visible { background: rgba(0, 240, 255, 0.18); outline: none; }
 .lb-login {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
+    position: absolute; left: 50%; top: 74%; transform: translate(-50%, -50%); z-index: 3;   /* 天台地板中間（畫面正中間是光閘，2026-12-10） */
     font-family: var(--lb-mono); font-size: 20px; letter-spacing: 0.3em; color: #fff;
     background: rgba(255, 42, 109, 0.85); border: 2px solid #ff2a6d; border-radius: 16px;
     padding: 14px 34px; cursor: pointer; box-shadow: 0 0 28px rgba(255, 42, 109, 0.6);
@@ -342,7 +312,7 @@ html.fx-lite #bcCat { animation: none; }
 .lb-login:hover, .lb-login:focus-visible { background: #ff2a6d; outline: none; }
 .lb-login[hidden] { display: none; }
 /* 沒登入：洞看得到但點了只會叫出登入，浮字變暗一點，看得出「現在還不能跳」。 */
-#lobby.lb-locked .lb-label { opacity: 0.45; }
+#lobby.lb-locked .lb-gate { opacity: 0.45; }
 #lobby.picked .lb-acts, #lobby.picked .lb-login, #lobby.falling .lb-acts { display: none; }
 /* 主站的登入視窗、第一次登入那一頁、吐司要蓋在大廳上面（大廳是 2147483001）。 */
 html.lobby-on #adminModal, html.lobby-on #welcomeModal, html.lobby-on #termsModal { z-index: 2147483005 !important; }

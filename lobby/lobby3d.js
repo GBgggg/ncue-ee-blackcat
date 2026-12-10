@@ -68,18 +68,19 @@ const TAILWRAP = { idle: 1, look: 1, groom: 1, wash: 1, scratch: 0.6, tilt: 1, y
                    wave: 1, meow: 1, blep: 1, bat: 1 };
 const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
 /* 坐著時尾巴偶爾慢慢掃一下（fidget）的節奏，各品種不同（AG #37 species_motion_spec.json，照真貓影片）：
-   [最低 Hz, 最高 Hz, 最小幅度, 最大幅度(rad), 睡著時幅度, 最短間隔 ms, 最長間隔 ms] */
+   [最低 Hz, 最高 Hz, 最小幅度, 最大幅度(rad), 睡著時幅度, 最短間隔 ms, 最長間隔 ms]
+   2026-12-10（AG #55，GB：尾巴還是轉太快）：頻率約降六成、幅度降三成、間隔拉長；fidget() 改 sin² 包絡，起止都是零速度。 */
 const TAIL_FIDGET = {
-    black:     [0.32, 0.58, 0.08, 0.16, 0.04, 5000, 14000],
-    white:     [0.32, 0.56, 0.07, 0.15, 0.04, 5500, 14000],
-    yellow:    [0.30, 0.55, 0.08, 0.15, 0.04, 5000, 14000],
-    orange:    [0.26, 0.46, 0.06, 0.12, 0.03, 6000, 15000],
-    calico:    [0.36, 0.64, 0.08, 0.16, 0.04, 4500, 12000],
-    ragdoll:   [0.25, 0.44, 0.06, 0.12, 0.03, 6000, 15000],
-    siamese:   [0.42, 0.70, 0.09, 0.17, 0.04, 3800, 10000],
-    mainecoon: [0.26, 0.46, 0.07, 0.14, 0.04, 5500, 14000],
-    cheetah:   [0.28, 0.48, 0.06, 0.13, 0.03, 6000, 15000],
-    pallas:    [0.24, 0.40, 0.05, 0.10, 0.03, 6500, 16000]
+    black:     [0.12, 0.22, 0.05, 0.10, 0.025,  7000, 18000],
+    white:     [0.12, 0.20, 0.05, 0.09, 0.025,  7500, 18000],
+    yellow:    [0.11, 0.20, 0.05, 0.09, 0.025,  7000, 18000],
+    orange:    [0.10, 0.17, 0.04, 0.08, 0.020,  8500, 20000],
+    calico:    [0.14, 0.24, 0.05, 0.10, 0.025,  6500, 16000],
+    ragdoll:   [0.09, 0.16, 0.04, 0.07, 0.020,  8500, 20000],
+    siamese:   [0.16, 0.26, 0.06, 0.11, 0.030,  5500, 14000],
+    mainecoon: [0.10, 0.17, 0.04, 0.08, 0.020,  8000, 19000],
+    cheetah:   [0.11, 0.18, 0.04, 0.08, 0.020,  8000, 19000],
+    pallas:    [0.09, 0.15, 0.03, 0.06, 0.020,  9000, 22000]
 };
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
@@ -530,7 +531,7 @@ class Cat3D {
     tailWrap(name, dt) {
         if (this.tail.length < 5 || this.tail.some((b) => !b)) return;
         const want = TAILWRAP[name] || 0;
-        this.wrapW = (this.wrapW || 0) + (want - (this.wrapW || 0)) * Math.min(1, dt * 3);
+        this.wrapW = (this.wrapW || 0) + (want - (this.wrapW || 0)) * Math.min(1, dt * 1.2);   // 2026-12-10 AG #55：坐下站起時尾巴約 1 秒慢慢收，原本 dt*3 像在甩
         if (this.wrapW < 0.01) return;
         /* 繞「貓自己的上方」轉（不是骨頭自己的軸）：尾巴本來平貼在地上，繞垂直軸轉才會一直貼著地面掃過去；
            用骨頭的本地軸轉的話，尾巴繞到前面時會往下垂、掛在牆邊外面。由根到尖一節一節做，每節都在上一節轉完的位置上再轉。 */
@@ -720,9 +721,10 @@ class Cat3D {
         }
         if (f.tail) {
             const t = (now - f.tail.t0) / 1000;
-            if (t > 3.5) f.tail = null;
+            if (t > 5.5) f.tail = null;
             else {
-                const a = f.tail.dir * f.tail.amp * Math.sin(2 * Math.PI * f.tail.hz * t) * Math.exp(-t * 1.0);
+                const env = Math.sin(Math.PI * t / 5.5);   // 起止速度都是 0，不會一觸發就「啪」地甩出去
+                const a = f.tail.dir * f.tail.amp * env * env * Math.sin(2 * Math.PI * f.tail.hz * t);
                 this.tailTip.forEach((b, i) => b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a * (0.5 + 0.35 * i))));
             }
         }

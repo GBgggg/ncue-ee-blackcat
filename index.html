@@ -1103,22 +1103,6 @@
             button:active, [data-action]:active, [data-tab]:active, .logo-menu-item:active { transform: none; }
         }
 
-        /* ---- 讀書計時的科目列：hover 的回饋收在那顆播放鈕上 ----
-           原本整列是 `hover:bg-slate-50`：指到列上的任何一個角落都是同一片灰，
-           而那片灰說不出「按下去會發生什麼」。這一列真正的動作只有一個
-           ——開始計時——那件事屬於左邊那顆播放鈕，回饋就該長在它身上。
-           ★ 只動 transform 與 box-shadow，**不動背景色**：`.bg-amber-500`
-             被主題整批改成墨彩而且帶 `!important`（見下面的階級徽章那幾條），
-             在這裡改顏色就得跟著寫 `!important`，等於把主題的規則抄第二份，
-             主題改色的那天這裡不會報錯，只會變成兩個顏色。
-           ★ `:focus-visible` 一起吃：鍵盤走到這一列時要看得出停在哪。 */
-        .subj-play { transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
-        .subj-start:hover .subj-play,
-        .subj-start:focus-visible .subj-play { transform: scale(1.08); box-shadow: 0 6px 14px -4px rgba(0,0,0,.45); }
-        @media (prefers-reduced-motion: reduce) {
-            .subj-start:hover .subj-play,
-            .subj-start:focus-visible .subj-play { transform: none; }
-        }
 
 
         /* ==========================================================
@@ -2876,92 +2860,296 @@
             border-left: 4px solid #0891b2; border-radius: 6px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
         }
 
-        /* ---- 全站按鈕：扁平霓虹按鈕（2026-11-26 第三版）----
-           第一、二版是 Gemini 畫的金屬框按鈕板（九宮格貼圖）；GB：「好醜，不要鐵鏽」→ 去鏽重畫 →「綠色很醜、外框再細一點、不要螺絲、
-           整個換成沒有金屬框的扁平霓虹按鈕」。扁平霓虹不需要貼圖：一條 1.5px 的燈管（邊框）＋外面一圈光暈（box-shadow），
-           純 CSS 畫，放大縮小都銳利，也不用下載圖。
-           按鈕是 Tailwind 一顆一顆寫的（300 多顆），照「顏色＝角色」分兩種：
-             亮著的（原本實心色）→ 燈管亮、有光暈。主要的綠／黑一律換成青色霓虹（不要綠色）；各分頁的代表色照舊（藍、琥珀、紫…），紅＝危險。
-             熄著的（淺灰、白底有框、取消那種淡字、不能按時的深灰）→ 灰色燈管、沒有光暈。
-           切換鈕（選中＝實心色、沒選＝淺灰）自然就是「亮著的那顆／熄著的那顆」。
-           白天燈管不發光：同一個顏色的細框＋淡淡的底色，像白天看到沒開的霓虹。
-           不換的：圓形按鈕（rounded-full）、清單那種整列可點的（text-left／justify-between）、分頁招牌、只有圖示的小按鈕、淡色底（bg-*-50）。
-           ⚠️ 字上不疊 text-shadow（使用者要求取消文字模糊，tests/quizplus.mjs 會擋），發光只能放在框上。
-           ⚠️ 按鈕清單用 :where() 不用 :is()：:is() 的權重＝清單裡最重的那個（.text-slate-400[class*=…][class*=…] 有 3 個），
-              會讓「全部按鈕」那條蓋過後面「深色＋亮著」那條，光暈整個不見（第一次就是這樣）。
-           ⚠️ #adminBtn 自己用 ID 寫了 border／box-shadow／clip-path 的 !important，要另外點名。 */
-        html.city-wall button.bg-emerald-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #0891b2; }
-        html.dark.city-wall button.bg-emerald-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #00f0ff; }
-        html.city-wall button.bg-slate-900:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #0891b2; }
-        html.dark.city-wall button.bg-slate-900:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #00f0ff; }
-        html.city-wall button.bg-teal-400:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #0891b2; }
-        html.dark.city-wall button.bg-teal-400:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #00f0ff; }
-        html.city-wall button.bg-teal-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #0891b2; }
-        html.dark.city-wall button.bg-teal-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #00f0ff; }
-        html.city-wall button.bg-sky-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #0284c7; }
-        html.dark.city-wall button.bg-sky-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #38bdf8; }
-        html.city-wall button.bg-blue-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #2563eb; }
-        html.dark.city-wall button.bg-blue-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #5b9bff; }
-        html.city-wall button.bg-blue-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #2563eb; }
-        html.dark.city-wall button.bg-blue-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #5b9bff; }
-        html.city-wall button.bg-indigo-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #4f46e5; }
-        html.dark.city-wall button.bg-indigo-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #8b8cff; }
-        html.city-wall button.bg-indigo-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #4f46e5; }
-        html.dark.city-wall button.bg-indigo-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #8b8cff; }
-        html.city-wall button.bg-violet-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #7c3aed; }
-        html.dark.city-wall button.bg-violet-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #b48cff; }
-        html.city-wall button.bg-violet-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #7c3aed; }
-        html.dark.city-wall button.bg-violet-600:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #b48cff; }
-        html.city-wall button.bg-fuchsia-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #c026d3; }
-        html.dark.city-wall button.bg-fuchsia-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #ff4fe0; }
-        html.city-wall button.bg-amber-400:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #b45309; }
-        html.dark.city-wall button.bg-amber-400:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #fcee0a; }
-        html.city-wall button.bg-amber-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #b45309; }
-        html.dark.city-wall button.bg-amber-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #fcee0a; }
-        html.city-wall button.bg-red-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #e11d48; }
-        html.dark.city-wall button.bg-red-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #ff3b6b; }
-        html.city-wall button.bg-rose-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #e11d48; }
-        html.dark.city-wall button.bg-rose-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { --neon: #ff3b6b; }
-        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn), html.city-wall #adminBtn {
-            border-radius: 8px !important; clip-path: none !important;   /* 全站按鈕預設的切角會把光暈切掉 */
-            border: 1.5px solid var(--neon) !important;
-            /* 白天：底色要夠實（92% 白）——按鈕常常直接疊在城市背景上，半透明的話字會跟後面的大樓糊在一起 */
-            background: color-mix(in srgb, var(--neon) 12%, rgba(255, 255, 255, 0.92)) !important;
-            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08) !important;
-            color: color-mix(in srgb, var(--neon) 80%, #0b1220) !important;
-            transition: box-shadow var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
-        }
-        html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
-            background: color-mix(in srgb, var(--neon) 10%, rgba(4, 8, 18, 0.55)) !important;
-            box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 70%, transparent), 0 0 16px color-mix(in srgb, var(--neon) 35%, transparent),
-                        inset 0 0 10px color-mix(in srgb, var(--neon) 22%, transparent) !important;
-            color: color-mix(in srgb, var(--neon) 45%, #fff) !important;
-        }
-        /* 熄著的燈管 */
-        html.city-wall button:where(.bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn), html.city-wall #adminBtn { --neon: #64748b; color: #475569 !important; background: rgba(255, 255, 255, 0.92) !important; }
-        html.dark.city-wall button:where(.bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn), html.dark.city-wall #adminBtn { --neon: #5b6b82; color: #cbd5e1 !important; background: rgba(8, 12, 24, 0.55) !important; }
-        /* 裡面的字、圖示跟著燈管的顏色（原本寫死 text-slate-600 之類的）。
-           ★ 2026-11-26 補 svg *：圖示的線是畫在 svg 裡的 path／rect 上（stroke＝currentColor 吃的是 path 自己的 color），
-             只把 svg 本身改成 inherit 不夠——path 還是會被上面「主要動作色上的字」那條 `… * { color: var(--accent-fill-ink) }` 刷成黃色，
-             淺色模式就是米白底上的亮黃圖示，幾乎看不到（GB：單字庫、內建、查字典那幾顆的圖示）。 */
-        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) :is(span, i, svg, svg *, b, strong, small, em), html.city-wall #adminBtn :is(span, i, svg, svg *) { color: inherit !important; }
-        /* ★ 2026-11-26：分頁頂端那條標題帶（.bg-slate-900.relative.overflow-hidden:not(#mainHeader)）裡的實心按鈕（新增單字冊、開始測驗、記一筆…）。
-             標題帶自己有一條「實心按鈕上的字跟 --accent-fill-ink」的規則，選擇器裡有 #mainHeader，特異度比上面的燈管規則高；
-             城市背景把按鈕換成淺底燈管之後，字還是那條給的黃（淺色模式 --accent-fill-ink 是黃），米白底上看不到。
-             這裡帶同一個 #mainHeader 再多幾個 class 壓回來：按鈕字＝燈管色，裡面的子元素跟著按鈕。 */
-        html.city-wall .bg-slate-900.relative.overflow-hidden:not(#mainHeader) button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { color: color-mix(in srgb, var(--neon) 80%, #0b1220) !important; }
-        html.dark.city-wall .bg-slate-900.relative.overflow-hidden:not(#mainHeader) button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) { color: color-mix(in srgb, var(--neon) 45%, #fff) !important; }
-        html.city-wall .bg-slate-900.relative.overflow-hidden:not(#mainHeader) button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) * { color: inherit !important; }
-        /* 滑過去：燈亮一點（熄著的那種會微微亮起來）；按下去往下沉 1px；不能按：整顆褪色 */
-        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):hover, html.city-wall #adminBtn:hover {
-            background: color-mix(in srgb, var(--neon) 18%, rgba(255, 255, 255, 0.94)) !important;
-            box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 45%, transparent) !important; }
+        /* ---- 全站按鈕：《邊緣行者》切角按鈕（2026-12-10 第四版，AG #63 #64）----
+           GB 2026-12-09 定案：背景、Logo 維持原樣，只換按鈕。夜晚＝第一季（賽博黃／洋紅／電光青），白天＝第二季（酸黃、粗墨框、硬影）。
+           第三版是扁平霓虹燈管（純 CSS），這版一樣純 CSS、零貼圖：45° 上左＋下右雙切角、6 邊框、左側 3px 強調條、filter 硬影。
+           照舊的規矩：顏色＝角色（主要／分頁代表色／危險／次要）；不換圓形、整列可點、分頁招牌；字上不疊 text-shadow；
+           不用 clip-path（會切掉 :focus-visible 外框）、不用 ::before/::after（.tap-44::after 是觸控擴大區）。
+           對比度：啟用中的 19 組（含 hover）都 ≥ 7:1，停用改中性灰、不靠 opacity。
+           ⚠️ 按鈕清單用 :where()，理由同第三版：:is() 會把權重拉到清單裡最重的那個。
+           ⚠️ #adminBtn 自己有 ID 的 !important 規則，要另外點名（下面每條都帶 html.city-wall #adminBtn）。 */
+        /* ---- 一、語意角色色票：依 Tailwind class 對應 Edgerunners S2（白天）與 S1（夜晚）---- */
 
-        html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):hover, html.dark.city-wall #adminBtn:hover { background: color-mix(in srgb, var(--neon) 18%, rgba(4, 8, 18, 0.6)) !important; }
-        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):active, html.city-wall #adminBtn:active { transform: translateY(1px); }
-        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed), html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed) {
-            border-color: #94a3b8 !important; color: #94a3b8 !important; background: transparent !important;
-            opacity: 0.55; box-shadow: none !important; transform: none; }
+        /* 1) 主要動作（Primary）：白天 S2 強墨酸黃 / 夜晚 S1 賽博黃＋洋紅硬影 */
+        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #f2c900;
+            --er-bg-h: #ffda1a;
+            --er-ink: #14141a;
+            --er-edge: #14141a;
+            --er-bar: #e6005c;
+            --er-sh: #14141a;
+            --er-filter: drop-shadow(3px 3px 0 #14141a);
+            --er-filter-h: drop-shadow(4px 4px 0 #14141a);
+            --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #fcee0a;
+            --er-bg-h: #fff55c;
+            --er-ink: #0a0816;
+            --er-edge: #0a0816;
+            --er-bar: #ff2a6d;
+            --er-sh: #ff2a6d;
+            --er-filter: drop-shadow(3px 3px 0 #ff2a6d);
+            --er-filter-h: drop-shadow(4px 4px 0 #ff2a6d) drop-shadow(0 0 8px rgba(252, 238, 10, 0.45));
+            --er-filter-a: drop-shadow(1px 1px 0 #ff2a6d);
+        }
+
+        /* 1b) 彰師電子（data-product="ncue"）主要動作與危險色分離：維持 Lucy 洋紅品牌辨識（AAA ≥ 7.0:1） */
+        html.city-wall[data-product="ncue"] button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #14141a;
+            --er-bg-h: #1c1c26;
+            --er-ink: #ff85b3;
+            --er-edge: #ff2a6d;
+            --er-bar: #ff2a6d;
+            --er-sh: #ff2a6d;
+            --er-filter: drop-shadow(3px 3px 0 #ff2a6d);
+            --er-filter-h: drop-shadow(4px 4px 0 #ff2a6d);
+            --er-filter-a: drop-shadow(1px 1px 0 #ff2a6d);
+        }
+        html.dark.city-wall[data-product="ncue"] button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #ff639b;
+            --er-bg-h: #ff82b0;
+            --er-ink: #0a0816;
+            --er-edge: #0a0816;
+            --er-bar: #00f0ff;
+            --er-sh: #00f0ff;
+            --er-filter: drop-shadow(3px 3px 0 #00f0ff);
+            --er-filter-h: drop-shadow(4px 4px 0 #00f0ff) drop-shadow(0 0 8px rgba(255, 99, 155, 0.50));
+            --er-filter-a: drop-shadow(1px 1px 0 #00f0ff);
+        }
+
+        /* 2) 分頁代表語意色（Sky / Blue / Indigo / Violet / Fuchsia / Amber，全數 AAA ≥ 7.0:1）*/
+        html.city-wall button.bg-sky-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #005f75; --er-bg-h: #004d60; --er-ink: #ffffff; --er-edge: #14141a; --er-bar: #f2c900;
+            --er-filter: drop-shadow(3px 3px 0 #14141a); --er-filter-h: drop-shadow(4px 4px 0 #14141a); --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button.bg-sky-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #00f0ff; --er-bg-h: #5cf7ff; --er-ink: #070a14; --er-edge: #070a14; --er-bar: #ff2a6d;
+            --er-filter: drop-shadow(3px 3px 0 #ff2a6d); --er-filter-h: drop-shadow(4px 4px 0 #ff2a6d) drop-shadow(0 0 8px rgba(0, 240, 255, 0.45)); --er-filter-a: drop-shadow(1px 1px 0 #ff2a6d);
+        }
+
+        html.city-wall button:where(.bg-blue-500, .bg-blue-600):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #1b46bf; --er-bg-h: #163aa3; --er-ink: #ffffff; --er-edge: #14141a; --er-bar: #00e5ff;
+            --er-filter: drop-shadow(3px 3px 0 #14141a); --er-filter-h: drop-shadow(4px 4px 0 #14141a); --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-blue-500, .bg-blue-600):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #1b46bf; --er-bg-h: #163aa3; --er-ink: #ffffff; --er-edge: #60a5fa; --er-bar: #00f0ff;
+            --er-filter: drop-shadow(3px 3px 0 rgba(0, 240, 255, 0.72)); --er-filter-h: drop-shadow(4px 4px 0 #00f0ff); --er-filter-a: drop-shadow(1px 1px 0 #00f0ff);
+        }
+
+        html.city-wall button:where(.bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #5b21b6; --er-bg-h: #4c1d95; --er-ink: #ffffff; --er-edge: #14141a; --er-bar: #f2c900;
+            --er-filter: drop-shadow(3px 3px 0 #14141a); --er-filter-h: drop-shadow(4px 4px 0 #14141a); --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #6d28d9; --er-bg-h: #5b21b6; --er-ink: #ffffff; --er-edge: #c084fc; --er-bar: #fcee0a;
+            --er-filter: drop-shadow(3px 3px 0 rgba(255, 42, 109, 0.78)); --er-filter-h: drop-shadow(4px 4px 0 #ff2a6d); --er-filter-a: drop-shadow(1px 1px 0 #ff2a6d);
+        }
+
+        html.city-wall button.bg-fuchsia-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #8e1699; --er-bg-h: #761080; --er-ink: #ffffff; --er-edge: #14141a; --er-bar: #f2c900;
+            --er-filter: drop-shadow(3px 3px 0 #14141a); --er-filter-h: drop-shadow(4px 4px 0 #14141a); --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button.bg-fuchsia-500:not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #a1005a; --er-bg-h: #87004b; --er-ink: #ffffff; --er-edge: #ff4fe0; --er-bar: #00f0ff;
+            --er-filter: drop-shadow(3px 3px 0 rgba(0, 240, 255, 0.72)); --er-filter-h: drop-shadow(4px 4px 0 #00f0ff); --er-filter-a: drop-shadow(1px 1px 0 #00f0ff);
+        }
+
+        html.city-wall button:where(.bg-amber-400, .bg-amber-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #f59e0b; --er-bg-h: #fbbf24; --er-ink: #14141a; --er-edge: #14141a; --er-bar: #e6005c;
+            --er-filter: drop-shadow(3px 3px 0 #14141a); --er-filter-h: drop-shadow(4px 4px 0 #14141a); --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-amber-400, .bg-amber-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #ffb703; --er-bg-h: #ffd147; --er-ink: #0a0816; --er-edge: #0a0816; --er-bar: #ff2a6d;
+            --er-filter: drop-shadow(3px 3px 0 #ff2a6d); --er-filter-h: drop-shadow(4px 4px 0 #ff2a6d); --er-filter-a: drop-shadow(1px 1px 0 #ff2a6d);
+        }
+
+        /* 3) 危險動作（Danger）：白天 S2 強墨深緋紅 / 夜晚 S1 霓虹洋紅＋青色硬影（全數 AAA ≥ 7.0:1） */
+        html.city-wall button:where(.bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #a80040;
+            --er-bg-h: #8f0036;
+            --er-ink: #ffffff;
+            --er-edge: #14141a;
+            --er-bar: #f2c900;
+            --er-filter: drop-shadow(3px 3px 0 #14141a);
+            --er-filter-h: drop-shadow(4px 4px 0 #14141a);
+            --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #ad0042;
+            --er-bg-h: #960039;
+            --er-ink: #ffffff;
+            --er-edge: #ff2a6d;
+            --er-bar: #fcee0a;
+            --er-filter: drop-shadow(3px 3px 0 #00f0ff);
+            --er-filter-h: drop-shadow(4px 4px 0 #00f0ff) drop-shadow(0 0 8px rgba(255, 42, 109, 0.55));
+            --er-filter-a: drop-shadow(1px 1px 0 #00f0ff);
+        }
+        html.dark.city-wall[data-product="ncue"] button:where(.bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            --er-bg: #a81010;
+            --er-bg-h: #910d0d;
+            --er-ink: #ffffff;
+            --er-edge: #ff5555;
+            --er-bar: #fcee0a;
+            --er-filter: drop-shadow(3px 3px 0 #fcee0a);
+            --er-filter-h: drop-shadow(4px 4px 0 #fcee0a) drop-shadow(0 0 8px rgba(255, 85, 85, 0.50));
+            --er-filter-a: drop-shadow(1px 1px 0 #fcee0a);
+        }
+
+        /* 4) 次要／未選中／取消／帳號鈕（Secondary）：白天 S2 日曬水泥米白 / 夜晚 S1 深靛機殼＋霓虹青框 */
+        html.city-wall button:where(.bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+        html.city-wall #adminBtn {
+            --er-bg: #fcf9f3;
+            --er-bg-h: #f1eadc;
+            --er-ink: #14141a;
+            --er-edge: #14141a;
+            --er-bar: #0099b8;
+            --er-filter: drop-shadow(2px 2px 0 rgba(20, 20, 26, 0.85));
+            --er-filter-h: drop-shadow(3px 3px 0 #14141a);
+            --er-filter-a: drop-shadow(1px 1px 0 #14141a);
+        }
+        html.dark.city-wall button:where(.bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+        html.dark.city-wall #adminBtn {
+            --er-bg: #0d0c1e;
+            --er-bg-h: #151833;
+            --er-ink: #e8f6ff;
+            --er-edge: #00f0ff;
+            --er-bar: #00f0ff;
+            --er-filter: drop-shadow(2px 2px 0 rgba(0, 240, 255, 0.28));
+            --er-filter-h: drop-shadow(2px 2px 0 rgba(0, 240, 255, 0.55)) drop-shadow(0 0 7px rgba(0, 240, 255, 0.38));
+            --er-filter-a: drop-shadow(1px 1px 0 rgba(0, 240, 255, 0.50));
+        }
+
+        /* ---- 二、共用幾何引擎：純 CSS 歐氏 45° 雙斜切＋完整 6 邊框＋左側 Trigger 燈條 ---- */
+        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+        html.city-wall #adminBtn {
+            --er-cut: 7px;
+            --er-bw: 2px;
+            --er-cd: calc(var(--er-cut) * 0.7071);
+            --er-cd2: calc(var(--er-cut) * 0.7071 + var(--er-bw));
+            border: 0 !important;
+            border-radius: 0 !important;
+            clip-path: none !important;
+            box-shadow: none !important;
+            color: var(--er-ink) !important;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            background-color: transparent !important;
+            background-image:
+                /* 4 條直線外框（精準對齊 45° 切角端點，絕不外溢） */
+                linear-gradient(var(--er-edge), var(--er-edge)),
+                linear-gradient(var(--er-edge), var(--er-edge)),
+                linear-gradient(var(--er-edge), var(--er-edge)),
+                linear-gradient(var(--er-edge), var(--er-edge)),
+                /* 左側 3px Trigger 強調條（退縮在邊框內側、切角之下） */
+                linear-gradient(var(--er-bar), var(--er-bar)),
+                /* 135° 主體不透明底色＋兩側 45° 斜切邊框＋真透明切角 */
+                linear-gradient(
+                    135deg,
+                    transparent 0 var(--er-cd),
+                    var(--er-edge) calc(var(--er-cd) + 0.5px) var(--er-cd2),
+                    var(--er-bg) calc(var(--er-cd2) + 0.5px) calc(100% - var(--er-cd2) - 0.5px),
+                    var(--er-edge) calc(100% - var(--er-cd2)) calc(100% - var(--er-cd) - 0.5px),
+                    transparent calc(100% - var(--er-cd)) 100%
+                ) !important;
+            background-position:
+                var(--er-cut) 0,
+                100% 0,
+                0 100%,
+                0 var(--er-cut),
+                var(--er-bw) calc(var(--er-cut) + 1px),
+                0 0 !important;
+            background-size:
+                calc(100% - var(--er-cut)) var(--er-bw),
+                var(--er-bw) calc(100% - var(--er-cut)),
+                calc(100% - var(--er-cut)) var(--er-bw),
+                var(--er-bw) calc(100% - var(--er-cut)),
+                3px calc(100% - var(--er-cut) - var(--er-bw) - 1px),
+                100% 100% !important;
+            background-repeat: no-repeat !important;
+            filter: var(--er-filter) !important;
+            transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+        }
+
+        /* 夜晚邊框略收細至 1.5px，讓霓虹輪廓更利落 */
+        html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+        html.dark.city-wall #adminBtn {
+            --er-bw: 1.5px;
+        }
+
+        /* ---- 三、子元素與圖示顏色繼承 ＋ Hero（#mainHeader）特異度保護 ---- */
+        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) :is(span, i, svg, svg *, b, strong, small, em),
+        html.city-wall #adminBtn :is(span, i, svg, svg *) {
+            color: inherit !important;
+        }
+        html.city-wall .bg-slate-900.relative.overflow-hidden:not(#mainHeader) button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) {
+            color: var(--er-ink) !important;
+        }
+        html.city-wall .bg-slate-900.relative.overflow-hidden:not(#mainHeader) button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn) * {
+            color: inherit !important;
+        }
+
+        /* ---- 四、互動狀態：Hover 浮起＋加亮、Active 壓進硬陰影、Disabled 熄燈 ---- */
+        @media (hover: hover) {
+            html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):not(:disabled):not(.cursor-not-allowed):hover,
+            html.city-wall #adminBtn:hover {
+                --er-bg: var(--er-bg-h);
+                transform: translate(-1px, -1px);
+                filter: var(--er-filter-h) !important;
+            }
+        }
+
+        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):not(:disabled):not(.cursor-not-allowed):active,
+        html.city-wall #adminBtn:active {
+            transform: translate(2px, 2px) scale(0.98);
+            filter: var(--er-filter-a) !important;
+        }
+
+        /* 停用態：移除硬影與左側指示條並改為中性灰階，不靠低 opacity 稀釋文字對比（實測皆 ≥ 6.0:1） */
+        html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed) {
+            --er-bg: #e5e3dd;
+            --er-ink: #475569;
+            --er-edge: #94a3b8;
+            --er-bar: transparent;
+            --er-filter: none;
+            opacity: 1;
+            transform: none !important;
+        }
+        html.dark.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed) {
+            --er-bg: #171626;
+            --er-ink: #9ca3af;
+            --er-edge: #4b5563;
+            --er-bar: transparent;
+            --er-filter: none;
+            opacity: 1;
+            transform: none !important;
+        }
+
+        /* 彰師電子的主要／危險色規則多帶一個 [data-product]，權重比上面的停用規則高；不能按時也要熄燈，這裡用同樣權重再壓一次 */
+        html.city-wall[data-product="ncue"] button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed) {
+            --er-bg: #e5e3dd; --er-ink: #475569; --er-edge: #94a3b8; --er-bar: transparent; --er-filter: none;
+        }
+        html.dark.city-wall[data-product="ncue"] button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn):is(:disabled, .cursor-not-allowed) {
+            --er-bg: #171626; --er-ink: #9ca3af; --er-edge: #4b5563; --er-bar: transparent; --er-filter: none;
+        }
+
+        /* ---- 五、兩道門（省電模式 / 減少動態）---- */
+        html.fx-lite.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+        html.fx-lite.city-wall #adminBtn {
+            --er-filter-h: var(--er-filter);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html.city-wall button:where(.bg-emerald-500, .bg-slate-900, .bg-teal-400, .bg-teal-500, .bg-sky-500, .bg-blue-500, .bg-blue-600, .bg-indigo-500, .bg-indigo-600, .bg-violet-500, .bg-violet-600, .bg-fuchsia-500, .bg-amber-400, .bg-amber-500, .bg-red-500, .bg-rose-500, .bg-slate-100, .bg-slate-200, .bg-slate-700, .bg-white.border, .bg-white.border-2, .border-2.border-slate-200, .text-slate-400[class*="hover:bg-slate-100"][class*="py-"]):not(.rounded-full):not(.text-left):not(.justify-between):not(.tab-btn),
+            html.city-wall #adminBtn {
+                transition: none;
+            }
+            html.city-wall button:hover,
+            html.city-wall button:active,
+            html.city-wall #adminBtn:hover,
+            html.city-wall #adminBtn:active {
+                transform: none;
+            }
+        }
 
         /* ---- 兩道門：減少動態、省電 → 背景完全不動（city.js 也不做視差與慣性） ---- */
         html.fx-lite .city-lay.sway, html.fx-lite .city-rail.mv::after, html.fx-lite #cityHud .chev i, html.fx-lite #cityHud.ding,
@@ -3613,12 +3801,15 @@
             <div id="home-user-schedule" class="bg-white rounded-[2rem] p-4 md:p-8 shadow-xl border-4 border-slate-100 mb-8 hidden">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
                     <div id="scheduleNowNext" class="flex-1 rounded-2xl px-4 py-3 bg-teal-50 border border-teal-100 text-sm font-bold text-slate-600 flex items-center gap-2"></div>
-                    <div class="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
                         <div class="flex gap-1 bg-slate-100 rounded-xl p-1">
                             <button data-action="set-schedule-mode" data-mode="read" class="sched-mode-opt px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5 pointer-events-none"></i> 閱讀</button>
                             <button data-action="set-schedule-mode" data-mode="edit" class="sched-mode-opt px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i> 編輯</button>
                         </div>
                         <button data-action="edit-slot-times" class="px-3 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-500 hover:bg-teal-50 hover:text-teal-600 transition-all flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 pointer-events-none"></i> 節次與時間</button>
+                        <!-- 寒暑假開關（2026-12-08 GB）：開著時不跳上課通知、計劃的今日軸與週月曆不放課。
+                             存在課表文件頂層的 vacation（scheduleExtra），換裝置也跟著；樣式由 updateVacationUI 換。 -->
+                        <button id="vacationBtn" data-action="toggle-vacation" aria-pressed="false" class="px-3 py-2 rounded-xl text-xs font-black bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-600 transition-colors flex items-center gap-1"><i data-lucide="sun" class="w-3.5 h-3.5 pointer-events-none"></i> 寒暑假</button>
                     </div>
                 </div>
                 <div class="overflow-x-auto scrollbar-hide schedule-scroll">
@@ -3645,8 +3836,9 @@
                  2026-12-08 GB 決定把讀書計時**併進計劃這一頁**，不再是另一個子分頁：
                  計劃列上有 ▶ 之後，「要做什麼」跟「現在在讀什麼」本來就是同一件事，
                  分兩頁只是讓人切來切去。整站還是只有一個計時器——就是這一個。
-                 上面是看板（今天讀了多久＋暫停／繼續／停止），中間是計劃，
-                 下面是科目與讀書紀錄（#home-user-study-more）。兩塊一起跟著登入狀態開關。
+                 上面是看板（今天讀了多久＋暫停／繼續／停止），下面是計劃，跟著登入狀態開關。
+                 ★ 2026-12-08 下午 GB 決定把「科目清單＋最近紀錄」那一張整張拿掉：
+                   開始計時**只剩計劃列上的 ▶**（startStudyFromPlan），不再有第二個入口。
                  ★ 畫面上的秒數是算出來的不是累加的，所以關掉分頁、鎖屏都不影響。 -->
             <div id="home-user-study" class="hidden">
                 <div class="bg-slate-900 relative overflow-hidden rounded-[2rem] p-5 md:p-6 mb-6 text-white shadow-2xl border-4 border-slate-800">
@@ -3664,8 +3856,7 @@
                             </p>
                         </div>
                         <!-- 控制項只有「跑起來之後」才有意義，所以**開始**不在這裡：
-                             開始計時整站只有一個入口，就是底下科目清單那一排
-                             （見 renderSubjectBank 的說明）。 -->
+                             開始計時的入口是計劃列上的 ▶（startStudyFromPlan）。 -->
                         <div class="flex gap-2 justify-center mt-4">
                             <button id="studyPauseBtn" data-action="study-pause"
                                     class="hidden tap-44 px-5 py-3 bg-white/10 text-white rounded-2xl font-bold hover:bg-white/20 transition text-sm flex items-center justify-center gap-2">
@@ -3712,29 +3903,13 @@
                     </div>
                     <p id="quickPlanPreview" class="text-xs font-bold text-slate-400 mt-2 min-h-[1.25rem] break-words"></p>
                 </div>
-                <!-- 兩種看法（2026-12-08，方案 D Phase 2a）：分區清單／今日軸。
+                <!-- 三種看法（2026-12-08，方案 D Phase 2a／2b）：分區清單／今日軸／週月曆。
                      記在這台裝置（localStorage），跟錯題複習的方式同一個理由。 -->
-                <div id="planViewToggle" class="flex gap-2 mb-4" role="group" aria-label="計劃的看法"></div>
+                <div id="planViewToggle" class="flex flex-wrap gap-2 mb-4" role="group" aria-label="計劃的看法"></div>
                 <div id="planTimeline" class="hidden"></div>
+                <div id="planCalendar" class="hidden"></div>
                 <div id="planList" class="space-y-3">
                     <div class="text-center py-8 text-slate-400 font-medium">載入中...</div>
-                </div>
-            </div>
-            <!-- 讀書計時的科目與紀錄（併進計劃頁之後放在計劃底下）。 -->
-            <div id="home-user-study-more" class="hidden">
-                <div class="bg-white rounded-[2rem] p-4 md:p-8 shadow-xl border-4 border-slate-100 mb-8">
-                    <!-- 科目與掛在底下的計劃。整塊由 renderSubjectBank() 填，
-                         因為它的內容同時受課表、計劃、與使用者自訂的清單影響——
-                         寫死在 HTML 的話三者任何一個變了都不會跟著動。
-                         ★ 那個「打字輸入科目」的欄位收進「編輯科目」裡了：
-                         主畫面上點一下科目就開始，整頁只有那一種開始方式。 -->
-                    <h3 class="text-xl font-black text-slate-800 flex items-center gap-2 mb-4">
-                        <i data-lucide="timer" class="w-5 h-5 text-amber-500"></i> 讀書計時
-                    </h3>
-                    <datalist id="studySubjectList"></datalist>
-                    <div id="studySubjectBank" class="mb-6"></div>
-                    <p class="text-xs font-bold text-slate-400 mb-5">關掉分頁或鎖屏都不會停——秒數是用開始時間算的，不是一秒一秒加上去的。</p>
-                    <div id="studyBody"></div>
                 </div>
             </div>
             </div><!-- /#home-sub-plan -->
@@ -6892,7 +7067,8 @@
                      style: ROLE_COLORS[currentUserRole] || ROLE_COLORS['見習生'] };
         }
         let userDisplayName ='無名小貓', userSchedule = {};
-        let scheduleExtra = {};   // 課表文件裡這一版不認得／另外管的頂層欄位（學期起訖日在這裡，見 rememberScheduleExtra）
+        let scheduleExtra = {};
+        let planCal = { off: 0, sel: '' };   // 週／月曆翻到哪、選哪一天（只放記憶體；見 renderPlanCalendar）   // 課表文件裡這一版不認得／另外管的頂層欄位（學期起訖日在這裡，見 rememberScheduleExtra）
         /* ★ 課表跟計劃是同一個坑：存檔是 setDoc 整包 `cells`，不是增量更新。
            課表沒有「載入空窗」（面板要等 loadPrivateSchedule 回來才顯示），
            但**讀失敗**那條路一樣會弄丟資料：原本讀不到就回 `{}`，
@@ -6963,7 +7139,6 @@
            ★ 名字刻意不叫 studySub：那個是**子分頁**（'plan'／'timer'），
            兩個東西差一個字母的話，改錯了不會報錯，只會有一頁打不開。 */
         let subjectBank = null;
-        let subjectBankEdit = false;   // 編輯模式（✕ 與新增欄位只在這時候出現）
 
         /* 倒數（只記日期）。跟計劃是兩件事，刻意分開存也分開顯示：
              計劃 — 某個時間點要做某件事，會通知，倒數到秒
@@ -8408,6 +8583,20 @@
          *    2026-08-26 之前那七十六筆技術版原文封存在 docs/更新紀錄-技術版.md。
          * ========================================================== */
         const CHANGELOG = [
+            {
+                date: '2026-12-10',
+                title: '大廳換成天台、按鈕換新、計劃多了週曆和月曆',
+                items: [
+                    ['大廳換成夜裡的天台', '從外面打開網站時，原本是街上五個發光的洞，現在換成一座夜裡的天台：遠方欄杆上站著五座光閘，每座寫著它是哪一個小黑貓。點一座，貓會跑到那座光閘前、壓低身子、跳過欄杆，鏡頭跟著往下追，貓從大樓下方再出現，接著就是原本那段往下掉的隧道。整段一鏡到底，中間不會黑一下。手機直著拿時五座排成前後兩排。'],
+                    ['全站按鈕換成《邊緣行者》風格', '按鈕換成切角的樣子：晚上是賽博黃、洋紅、電光青，白天是酸黃配粗黑框和硬陰影。每一顆按鈕上的字跟底色的對比都拉到很高，在戶外大太陽下也看得清楚；不能按的按鈕改成灰色，不再是半透明淡掉。'],
+                    ['貓的尾巴慢下來，跑、跳、往下掉的姿勢更好看', '坐著時尾巴改成偶爾慢慢掃一下，不會突然甩出去；坐下、站起來、趴下、伸懶腰時尾巴也不再猛甩。十種貓奔跑時耳朵立起來、背會一弓一伸；起跳時前腳往前伸、後腳蹬直；往下掉時四隻腳像在划水、尾巴隨風飄。'],
+                    ['計劃多了週曆和月曆', '計劃頁的看法多了第三種「週／月曆」。週曆在電腦上一天一格（手機上是一排七個日期，點一天看下面的內容），列出那天的課、排了時間的計劃（每週一三五這種重複的也會展開）、待排的截止日和倒數，有課的日子底下會寫空堂一共多久；月曆一次看整個月，手機上每格用小圓點表示有幾件事。點任何一天，下面會列出那天的內容，可以直接打勾、開始計時或編輯，也能按「＋ 這天加計劃」。左右箭頭翻週或翻月，「本週／本月」跳回來。'],
+                    ['讀書計時只剩計劃旁邊的 ▶', '計劃頁下面那張「讀書計時」（科目清單和最近紀錄）拿掉了，要開始計時就按計劃那一列旁邊的 ▶。上面那塊看板還在，照樣顯示今天和本週讀了多久，也可以暫停、停止；每筆計劃那一列會寫它累計讀了多久。以前的讀書紀錄都還在，只是不再列在這一頁。'],
+                    ['寒暑假開關', '課表右上角多了一顆「寒暑假」。放假時按一下：不會再跳上課通知，計劃的今日軸和週／月曆也不會把課排進去。開學再按一次就恢復。這個設定跟著帳號走，換手機或電腦也一樣（每台裝置第一次打開網站時會自動跟上）。'],
+                    ['手機收起鍵盤後，底部分頁列不再卡在畫面中間', '在手機上打完字收起鍵盤，底部那排分頁偶爾會停在畫面中間、下面還露出頁面。現在會等鍵盤真的收完才把分頁列放回來，並重新對齊到最底下。'],
+                    ['手機上的子分頁不再超出畫面', '「學習」上面那排子分頁（測驗、自學課程、解題）在比較窄的手機上，最後一顆會稍微超出畫面右邊。按鈕兩側留白收窄了一點，現在三顆都放得下。'],
+                ],
+            },
             {
                 date: '2026-12-08',
                 title: '待排、順延，複習有四種方式，題庫多了國考',
@@ -9965,11 +10154,26 @@
             if (e.target.matches && e.target.matches(KB_FIELD))
                 document.documentElement.classList.add('kb-open');
         });
-        document.addEventListener('focusout', () => setTimeout(() => {
+        /* ★ 2026-12-08 GB 回報（手機截圖）：底部那面牆（分頁列）浮到畫面中間，下面還看得到頁面。
+           上移的距離剛好是一個鍵盤高——iPhone 收鍵盤時，焦點先離開（kb-open 拿掉、牆又顯示），
+           但畫面（visual viewport）還沒縮回來；fixed 的牆就照「有鍵盤時」的位置畫上去，之後不捲動就一直卡在那。
+           改成兩件事：
+           ① 鍵盤**真的還在**（visualViewport 比整個視窗矮一截）就繼續藏著，等它真的收完；
+           ② 收完那一刻原地捲 0 格，逼 iOS 重算一次 fixed 的位置。
+           ★ 用 vv.height * vv.scale：兩指放大時 vv.height 也會變小，但那不是鍵盤。
+           Android 開鍵盤是整個視窗一起縮（innerHeight 也變），差值是 0，就只看焦點，跟以前一樣。 */
+        const kbVV = window.visualViewport || null;
+        const kbStillUp = () => !!kbVV && (window.innerHeight - kbVV.height * (kbVV.scale || 1)) > 120;
+        function syncKbOpen() {
+            const root = document.documentElement;
             const a = document.activeElement;
-            if (!(a && a.matches && a.matches(KB_FIELD)))
-                document.documentElement.classList.remove('kb-open');
-        }, 0));
+            const was = root.classList.contains('kb-open');
+            const on = !!(a && a.matches && a.matches(KB_FIELD)) || (was && kbStillUp());
+            root.classList.toggle('kb-open', on);
+            if (was && !on) requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY));
+        }
+        document.addEventListener('focusout', () => setTimeout(syncKbOpen, 0));
+        if (kbVV) kbVV.addEventListener('resize', syncKbOpen);
         if (typeof document !== 'undefined' && document.fonts && document.fonts.ready)
             document.fonts.ready.then(refreshNavInk).catch(() => {});
         /* ★ 分頁列**自己的寬度**變了也要重量（2026-10-09 使用者回報「一登入，主頁那個方框跑掉」）。
@@ -10468,6 +10672,11 @@
                 const c = userSchedule[`${day}-${id}`];
                 return c && c.courseName ? c : null;
             };
+            updateVacationUI();
+            if (isVacation()) {
+                box.innerHTML = `<i data-lucide="sun" class="w-4 h-4 text-amber-500"></i> 寒暑假模式：不跳上課通知，計劃也不排課（右邊的「寒暑假」按一下就關掉）`;
+                icons(); return;
+            }
             if (day < 1 || day > 5) {
                 box.innerHTML = `<i data-lucide="coffee" class="w-4 h-4 text-teal-500"></i> 週${WEEKDAY_NAMES[day]}愉快，今天沒有排課，好好休息`;
                 icons(); return;
@@ -10558,7 +10767,53 @@
         function termOf() {
             const ok = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
             const x = scheduleExtra || {};
-            return { termStart: ok(x.termStart) ? x.termStart : '', termEnd: ok(x.termEnd) ? x.termEnd : '' };
+            return { termStart: ok(x.termStart) ? x.termStart : '', termEnd: ok(x.termEnd) ? x.termEnd : '', vacation: isVacation() };
+        }
+        /* ---- 寒暑假開關（2026-12-08）----
+           ★ 只認 `=== true`：欄位壞掉或是別的值都當沒開，寧可多響一次也不要整學期安靜。
+           ★ 上課通知是推播伺服器每週照 items 發的；開著時 buildReminderItems 回空清單，
+             syncReminderSubscription 一送出去，伺服器那邊的課表提醒就清空了（計劃的提醒是另一張表，不受影響）。
+             關掉時再送一次完整的清單就回來了。Worker 不用改。 */
+        function isVacation() { return !!(scheduleExtra && scheduleExtra.vacation === true); }
+        function updateVacationUI() {
+            const b = $('vacationBtn');
+            if (!b) return;
+            const on = isVacation();
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.classList.toggle('bg-amber-500', on); b.classList.toggle('text-white', on);
+            b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-500', !on);
+        }
+        let vacationBusy = false;
+        async function toggleVacation() {
+            if (vacationBusy) return;
+            if (!scheduleLoaded) return showToast('讀不到雲端的課表，這次先不存（避免蓋掉原本的）');
+            const before = scheduleExtra, turnOn = !isVacation();
+            const next = { ...scheduleExtra };
+            if (turnOn) next.vacation = true; else delete next.vacation;
+            scheduleExtra = next;
+            vacationBusy = true;
+            try {
+                await savePrivateSchedule(userSchedule);
+                renderSchedule(); updateVacationUI();
+                if (typeof renderPlans === 'function') renderPlans();
+                await syncReminderSubscription();
+                try { localStorage.setItem('blackcat-vac-synced', turnOn ? '1' : '0'); } catch (e) {}
+                showToast(turnOn ? '寒暑假模式開了：不跳上課通知，計劃也不排課' : '寒暑假模式關了：上課通知恢復');
+            } catch (e) {
+                scheduleExtra = before; updateVacationUI();
+                console.warn('寒暑假開關存檔失敗', e);
+                showToast('儲存失敗…');
+            } finally { vacationBusy = false; }
+        }
+        /* 在別台裝置開／關的：這台的推播訂閱還是舊的清單。讀到課表時比一下，不一樣就重送一次。 */
+        function syncVacationReminders() {
+            updateVacationUI();
+            let last = null;
+            try { last = localStorage.getItem('blackcat-vac-synced'); } catch (e) {}
+            const now = isVacation() ? '1' : '0';
+            if (last === now || (last === null && now === '0')) return;
+            try { localStorage.setItem('blackcat-vac-synced', now); } catch (e) {}
+            syncReminderSubscription();
         }
         function openSlotTimeModal() {
             const t = termOf();
@@ -10683,6 +10938,7 @@
         // 把課表攤平成 Worker 看得懂的提醒清單，這樣 Worker 完全不需要碰 Firestore
         function buildReminderItems() {
             const items = [];
+            if (isVacation()) return items;   // 寒暑假：不跳上課通知（見 isVacation）
             for (let day = 1; day <= 5; day++) {
                 /* prev 記錄「上一節」的教室；null 代表上一節沒課。
                    ★ 中午（第 14 節）本來是永遠 null，現在它是一節正常的課：
@@ -11214,7 +11470,7 @@
             const winE = Number.isFinite(opts.winEnd) ? opts.winEnd : 23 * 60;
             const minGap = Number.isFinite(opts.minGap) ? opts.minGap : 30;
             const okDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
-            const inTerm = (!okDay(opts.termStart) || key >= opts.termStart) && (!okDay(opts.termEnd) || key <= opts.termEnd);
+            const inTerm = !opts.vacation && (!okDay(opts.termStart) || key >= opts.termStart) && (!okDay(opts.termEnd) || key <= opts.termEnd);
 
             /* 課：照節次表的順序走，同一區塊裡相鄰而且是同一堂的併成一塊 */
             const classes = [];
@@ -11857,7 +12113,7 @@
            ★ 畫成**一列一列照時間排**，不是照分鐘比例的絕對定位：手機上比例軸的一小時只有幾十像素，
              30 分鐘的課連標題都放不下；而照順序排的話衝堂的兩塊只是上下相鄰，不必分欄。
            ★ 計劃那一列直接用 planRowHTML（同一個打勾、▶、編輯），不另寫一份卡片。 */
-        const PLAN_VIEWS = [{ id:'list', label:'分區清單', icon:'list' }, { id:'today', label:'今日軸', icon:'clock' }];
+        const PLAN_VIEWS = [{ id:'list', label:'分區清單', icon:'list' }, { id:'today', label:'今日軸', icon:'clock' }, { id:'cal', label:'週／月曆', icon:'calendar-days' }];
         function planView() {
             let v = '';
             try { v = localStorage.getItem('blackcat-plan-view') || ''; } catch (e) {}
@@ -11952,7 +12208,7 @@
 
             const wd = new Date(t0).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' });
             const empty = !rows.length
-                ? `<div class="text-center py-8 text-sm text-slate-400 font-medium">今天還沒有課，也還沒有排時間的計劃。${tl.inTerm ? '' : '（今天不在學期內，課表不顯示）'}</div>` : '';
+                ? `<div class="text-center py-8 text-sm text-slate-400 font-medium">今天還沒有課，也還沒有排時間的計劃。${tl.inTerm ? '' : isVacation() ? '（寒暑假模式開著，課表不顯示）' : '（今天不在學期內，課表不顯示）'}</div>` : '';
             box.innerHTML = `<div class="text-xs font-black text-slate-400 mb-3">${escapeHTML(wd)}・課 ${tl.classes.length} 堂・計劃 ${tl.plans.length} 件・空堂 ${tl.gaps.filter(g => g.end > nowMin).length} 段</div>
                 <div class="space-y-2">${empty}${html}</div>${inboxHTML}`;
         }
@@ -11981,6 +12237,172 @@
             catch (e) { userPlans = before; renderPlans(); showToast('存檔失敗，請稍後再試'); }
         }
 
+        /* ---- 週／月曆（2026-12-08，方案 D Phase 2b）----
+           課表（照學期起訖日）＋排了時間的計劃（重複的展開）＋待排的截止日＋倒數，一格一天。
+           ★ 每一天的課、計劃、空堂都是拿 buildDayTimeline 算的——跟今日軸同一套規則（四點日界、連堂合併、
+             空堂只在有課的日子），不另寫一份「這天有什麼」。
+           ★ 一週從週一開始；月曆前後補滿整週（上個月／下個月的日子變淡）。
+           週／月存這台裝置（blackcat-plan-cal），翻到第幾週、選哪一天只放記憶體（planCal，宣告在狀態區）。 */
+        const PLAN_CAL_MODES = [{ id:'week', label:'週' }, { id:'month', label:'月' }];
+        function planCalMode() {
+            let v = '';
+            try { v = localStorage.getItem('blackcat-plan-cal') || ''; } catch (e) {}
+            return PLAN_CAL_MODES.some(x => x.id === v) ? v : 'week';
+        }
+        /* 要畫哪幾天（純函式）。anchor 是今天（日界之後的那個日期），off 是往前／後翻幾週或幾個月。 */
+        function planCalRange(mode, anchor, off) {
+            const a = new Date(anchor); a.setHours(0, 0, 0, 0);
+            off = Number(off) || 0;
+            if (mode === 'month') {
+                const first = new Date(a.getFullYear(), a.getMonth() + off, 1);
+                const lead = (first.getDay() + 6) % 7;            // 週一＝0
+                const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+                const from = new Date(first.getFullYear(), first.getMonth(), 1 - lead);
+                return { from, days: Math.ceil((lead + last) / 7) * 7, month: first.getMonth(), year: first.getFullYear() };
+            }
+            const from = new Date(a.getFullYear(), a.getMonth(), a.getDate() - (a.getDay() + 6) % 7 + off * 7);
+            return { from, days: 7, month: -1, year: from.getFullYear() };
+        }
+        /* 每一天有什麼（純函式，畫面跟測試共用）。
+           ★ 展開重複計劃的窗口從第一天的「四點」到最後一天隔天的四點：凌晨兩點的計劃算前一天，
+             跟今日軸、分區清單一致。 */
+        function buildPlanCalendar(range, cells, slots, plans, countdowns, term, todayKey) {
+            const from = new Date(range.from); from.setHours(DAY_START_H, 0, 0, 0);
+            const to = new Date(range.from); to.setDate(to.getDate() + range.days); to.setHours(DAY_START_H, 0, 0, 0);
+            const okDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+            const occ = [], dues = new Map(), cds = new Map();
+            for (const p of (plans || [])) {
+                if (!planHasTime(p)) {
+                    if (!p.done && okDay(p.due)) { if (!dues.has(p.due)) dues.set(p.due, []); dues.get(p.due).push({ ...p, occ: '', repeat: false, done: false }); }
+                    continue;
+                }
+                for (const o of planOccurrences(p, from.getTime(), to.getTime() - 1, 62)) occ.push(o);
+            }
+            for (const c of (countdowns || [])) {
+                if (!c || !okDay(c.date)) continue;
+                if (!cds.has(c.date)) cds.set(c.date, []);
+                cds.get(c.date).push({ id: c.id, title: c.title || '' });
+            }
+            const days = [];
+            for (let i = 0; i < range.days; i++) {
+                const d = new Date(range.from); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
+                const tl = buildDayTimeline(cells, slots, occ, d, term || {});
+                days.push({
+                    key: tl.key, date: d.getDate(), month: d.getMonth(), weekday: tl.weekday,
+                    inMonth: range.month < 0 || d.getMonth() === range.month,
+                    today: tl.key === todayKey, inTerm: tl.inTerm,
+                    classes: tl.classes.map(c => ({ start: c.start, end: c.end, name: c.name, loc: c.loc })),
+                    plans: tl.plans.map(x => ({ id: x.id, occ: x.occ, title: x.title, done: x.done, start: x.start, end: x.end, plan: x.plan })),
+                    dues: dues.get(tl.key) || [], countdowns: cds.get(tl.key) || [],
+                    freeMin: tl.gaps.reduce((s, g) => s + g.min, 0),
+                });
+            }
+            return days;
+        }
+        function setPlanCalMode(m) {
+            if (!PLAN_CAL_MODES.some(x => x.id === m)) return;
+            try { localStorage.setItem('blackcat-plan-cal', m); } catch (e) {}
+            planCal = { off: 0, sel: '' };
+            renderPlans();
+        }
+        function planCalNav(dir) {
+            const n = Number(dir) || 0;
+            planCal = { off: n ? planCal.off + n : 0, sel: '' };
+            renderPlans();
+        }
+        function planCalSelect(key) { planCal = { ...planCal, sel: String(key || '') }; renderPlans(); }
+        const PLAN_WD = ['日', '一', '二', '三', '四', '五', '六'];
+        function renderPlanCalendar(now) {
+            const box = $('planCalendar');
+            if (!box) return;
+            const mode = planCalMode();
+            const range = planCalRange(mode, dayBaseOf(now), planCal.off);
+            const days = buildPlanCalendar(range, userSchedule, timeSlots, userPlans, userCountdowns, termOf(), dayKeyOf(now));
+            const sel = days.find(d => d.key === planCal.sel) || days.find(d => d.today) || days.find(d => d.inMonth) || days[0];
+            const md = (d) => `${d.month + 1}/${d.date}`;
+            const title = mode === 'month' ? `${range.year} 年 ${range.month + 1} 月`
+                : `${md(days[0])}（一）– ${md(days[6])}（日）`;
+            const btn = (on) => `tap-44 px-3 py-1.5 rounded-xl text-sm font-black transition-colors ${on ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`;
+            const head = `<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-1">
+                        <button data-action="plan-cal-nav" data-dir="-1" class="${btn(false)}" aria-label="${mode === 'month' ? '上個月' : '上一週'}">‹</button>
+                        <button data-action="plan-cal-nav" data-dir="0" class="${btn(false)}">${mode === 'month' ? '本月' : '本週'}</button>
+                        <button data-action="plan-cal-nav" data-dir="1" class="${btn(false)}" aria-label="${mode === 'month' ? '下個月' : '下一週'}">›</button>
+                        <span class="ml-2 text-sm font-black text-slate-700">${escapeHTML(title)}</span>
+                    </div>
+                    <div class="flex gap-1" role="group" aria-label="週或月">${PLAN_CAL_MODES.map(m => { const on = m.id === mode; return `<button data-action="set-plan-cal-mode" data-mode="${escapeHTML(m.id)}" aria-pressed="${on ? 'true' : 'false'}" class="${btn(on)}">${escapeHTML(m.label)}</button>`; }).join('')}</div>
+                </div>`;
+            /* 一天裡的東西照時間排成一串小條：課（灰）、計劃（青，做完劃掉）、截止（橘）、倒數（藍）。 */
+            const chips = (d) => [
+                ...d.countdowns.map(c => ({ t: -2, cls: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500', s: '★ ' + c.title })),
+                ...d.dues.map(p => ({ t: -1, cls: 'bg-orange-100 text-orange-700', dot: 'bg-orange-500', s: '截止 ' + (p.title || '') })),
+                ...d.classes.map(c => ({ t: c.start, cls: 'bg-slate-200 text-slate-600', dot: 'bg-slate-400', s: fmtHM(c.start) + ' ' + (c.name || '課') })),
+                ...d.plans.map(x => ({ t: x.start, cls: x.done ? 'bg-teal-50 text-teal-400 line-through' : 'bg-teal-100 text-teal-800', dot: x.done ? 'bg-teal-200' : 'bg-teal-500', s: fmtHM(x.start) + ' ' + (x.title || '') })),
+            ].sort((a, b) => a.t - b.t);
+            const ring = (d) => d.key === sel.key ? 'ring-2 ring-slate-800' : '';
+            let grid;
+            if (mode === 'week') {
+                /* ★ 手機（390px）七欄直條擠不下：改成一排七顆日期膠囊（帶小點），點一顆看下面那天的明細（AG #53 第二點）。
+                   桌機才畫七欄。兩份都從同一個 days 畫，選中的是同一個 sel。 */
+                const strip = `<div class="grid grid-cols-7 gap-1 sm:hidden">${days.map(d => {
+                    const cs = chips(d), isSel = d.key === sel.key;
+                    return `<button data-action="plan-cal-sel" data-key="${escapeHTML(d.key)}" aria-pressed="${isSel ? 'true' : 'false'}" aria-label="週${PLAN_WD[d.weekday]} ${escapeHTML(md(d))}，${cs.length} 項"
+                        class="rounded-xl border ${d.today ? 'border-teal-400 bg-teal-50' : 'border-slate-200 bg-white'} ${ring(d)} py-1.5 flex flex-col items-center gap-0.5">
+                        <span class="pointer-events-none text-[10px] font-black text-slate-400">${PLAN_WD[d.weekday]}</span>
+                        <span class="pointer-events-none text-sm font-black tabular-nums ${d.today ? 'text-teal-600' : 'text-slate-700'}">${d.date}</span>
+                        <span class="pointer-events-none flex flex-wrap justify-center gap-0.5 min-h-[0.375rem]">${cs.slice(0, 4).map(c => `<span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>`).join('')}</span>
+                    </button>`; }).join('')}</div>`;
+                grid = strip + `<div class="grid grid-cols-7 gap-2 max-sm:hidden">${days.map(d => {
+                    const cs = chips(d), isSel = d.key === sel.key;
+                    return `<button data-action="plan-cal-sel" data-key="${escapeHTML(d.key)}" aria-pressed="${isSel ? 'true' : 'false'}"
+                        class="text-left rounded-2xl border-2 ${d.today ? 'border-teal-400' : 'border-slate-200'} ${ring(d)} bg-white p-2 flex flex-col gap-1 min-h-[11rem] hover:bg-slate-50">
+                        <span class="pointer-events-none text-xs font-black ${d.today ? 'text-teal-600' : 'text-slate-500'}">週${PLAN_WD[d.weekday]} <span class="tabular-nums">${md(d)}</span>${d.today ? '・今天' : ''}</span>
+                        ${cs.map(c => `<span class="pointer-events-none block truncate rounded-md px-1.5 py-0.5 text-[11px] font-bold ${c.cls}">${escapeHTML(c.s)}</span>`).join('')}
+                        ${!cs.length ? '<span class="pointer-events-none text-[11px] font-bold text-slate-300">沒有安排</span>' : ''}
+                        ${d.classes.length && d.freeMin ? `<span class="pointer-events-none mt-auto text-[10px] font-black text-emerald-600">空堂 ${escapeHTML(fmtDurMin(d.freeMin))}</span>` : ''}
+                    </button>`; }).join('')}</div>`;
+            } else {
+                grid = `<div class="grid grid-cols-7 gap-1">${['一','二','三','四','五','六','日'].map(w => `<div class="text-center text-[11px] font-black text-slate-400 pb-1">${w}</div>`).join('')}${days.map(d => {
+                    const cs = chips(d), isSel = d.key === sel.key;
+                    return `<button data-action="plan-cal-sel" data-key="${escapeHTML(d.key)}" aria-pressed="${isSel ? 'true' : 'false'}" aria-label="${escapeHTML(md(d))}，${cs.length} 項"
+                        class="text-left rounded-xl border ${d.today ? 'border-teal-400 bg-teal-50' : 'border-slate-200 bg-white'} ${ring(d)} ${d.inMonth ? '' : 'opacity-40'} p-1 min-h-[3.5rem] sm:min-h-[5.5rem] flex flex-col gap-0.5 hover:bg-slate-50">
+                        <span class="pointer-events-none text-xs font-black tabular-nums ${d.today ? 'text-teal-600' : 'text-slate-600'}">${d.date}</span>
+                        <span class="pointer-events-none flex max-sm:hidden flex-col gap-0.5">${cs.slice(0, 2).map(c => `<span class="block truncate rounded px-1 text-[10px] font-bold ${c.cls}">${escapeHTML(c.s)}</span>`).join('')}${cs.length > 2 ? `<span class="text-[10px] font-black text-slate-400">+${cs.length - 2}</span>` : ''}</span>
+                        <span class="pointer-events-none flex sm:hidden flex-wrap gap-0.5">${cs.slice(0, 4).map(c => `<span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>`).join('')}</span>
+                    </button>`; }).join('')}</div>`;
+            }
+            /* 選到的那一天：課、計劃（planRowHTML，同一套打勾／▶／編輯）、截止、倒數，再加一顆「這天加計劃」。 */
+            const rows = [
+                ...sel.countdowns.map(c => `<div class="rounded-2xl bg-sky-50 border-2 border-sky-200 px-4 py-2 text-sm font-black text-sky-700">★ 倒數：${escapeHTML(c.title)}</div>`),
+                ...sel.dues.map(p => `<div><div class="text-[11px] font-black text-orange-600 mb-1">今天截止（待排）</div>${planRowHTML(p, now)}</div>`),
+                ...[...sel.classes.map(c => ({ t: c.start, h: `<div class="flex gap-2"><span class="w-12 shrink-0 text-right pt-2 text-xs font-black tabular-nums text-slate-600">${fmtHM(c.start)}</span>
+                        <div class="flex-1 min-w-0 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-2"><span class="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 mr-1">課表</span><span class="font-black text-slate-800">${escapeHTML(c.name || '（沒填課名）')}</span>${c.loc ? `<span class="text-xs font-bold text-slate-400 ml-2">${escapeHTML(c.loc)}</span>` : ''}</div></div>` })),
+                    ...sel.plans.map(x => ({ t: x.start, h: `<div class="flex gap-2"><span class="w-12 shrink-0 text-right pt-2 text-xs font-black tabular-nums text-slate-600">${fmtHM(x.start)}</span><div class="flex-1 min-w-0">${planRowHTML(x.plan, now)}</div></div>` }))]
+                    .sort((a, b) => a.t - b.t).map(r => r.h),
+            ];
+            const detail = `<section class="mt-4">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-sm font-black text-slate-700">${escapeHTML(md(sel))}（${PLAN_WD[sel.weekday]}）${sel.today ? '・今天' : ''}${sel.inTerm ? '' : `<span class="text-xs font-bold text-slate-400 ml-1">${isVacation() ? '寒暑假' : '學期外'}</span>`}</span>
+                        <button data-action="plan-cal-add" data-key="${escapeHTML(sel.key)}" class="tap-44 px-3 py-1.5 rounded-xl text-xs font-black text-teal-700 border-2 border-teal-300 hover:bg-teal-50">＋ 這天加計劃</button>
+                    </div>
+                    <div class="space-y-2">${rows.length ? rows.join('') : '<div class="text-center py-6 text-sm text-slate-400 font-medium">這天沒有課，也沒有排計劃。</div>'}</div>
+                </section>`;
+            box.innerHTML = head + grid + detail;
+        }
+        /* 「＋ 這天加計劃」：開新增視窗，時間預填那天 09:00–10:00（今天的話是下一個整點）。 */
+        function addPlanOnDay(key) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+            if (!m) return;
+            openPlanModal(null, 'today');
+            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 9, 0, 0, 0);
+            const now = new Date();
+            if (dayKeyOf(now.getTime()) === key) { d.setTime(now.getTime()); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); }
+            const pad = (n) => String(n).padStart(2, '0');
+            const local = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+            if ($('planNoTime')) { $('planNoTime').checked = false; updatePlanNoTimeUI(); }
+            setVals({ planAt: local(d), planEnd: local(new Date(d.getTime() + 3600000)) });
+        }
+
         function renderPlans() {
             const box = $('planList');
             if (!box) return;
@@ -11990,8 +12412,10 @@
             if (tg) tg.innerHTML = PLAN_VIEWS.map(v => { const on = v.id === view; return `<button data-action="set-plan-view" data-view="${escapeHTML(v.id)}" aria-pressed="${on ? 'true' : 'false'}"
                 class="tap-44 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-1.5 transition-colors ${on ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">${lu(v.icon, 'w-4 h-4 pointer-events-none')}${escapeHTML(v.label)}</button>`; }).join('');
             if ($('planTimeline')) $('planTimeline').classList.toggle('hidden', view !== 'today');
-            box.classList.toggle('hidden', view === 'today');
+            if ($('planCalendar')) $('planCalendar').classList.toggle('hidden', view !== 'cal');
+            box.classList.toggle('hidden', view !== 'list');
             if (view === 'today') { renderPlanTimeline(Date.now()); icons(); }
+            if (view === 'cal') { renderPlanCalendar(Date.now()); icons(); }
             const note = $('planReminderNote');
             if (note) note.textContent = classReminderOn
                 ?'到時間會用通知提醒你，App 關著也會響。拖曳可以把計劃搬到別的區塊（手機長按一下再拖）。'
@@ -13218,39 +13642,6 @@
             return out;
         }
 
-        /* 計時那一頁的看板：一排科目，每個科目底下掛著填了同一個科目的計劃。
-           ★ 沒填科目的計劃**不會消失**，它們收在 `loose`（畫面上的「其他計劃」）。
-           ★ 填了科目、但那個科目不在清單裡的，會自己長出一列並標成 `extra`。
-           不這樣做的話，使用者把某個科目從清單裡刪掉之後，掛在它底下的計劃
-           就一起從這一頁消失了——而計劃表那邊還好好地列著，兩頁對不起來。
-           ★ 第三個參數 `timed` 是「今天有讀到、但不在清單裡」的科目名
-           （2026-08-20 加）。改版之後每一科的今日時數就長在這一排上，
-           原本那個「今天各科」的區塊拿掉了——不補這一條的話，
-           今天讀過、然後把科目從清單裡刪掉（或是舊紀錄裡的科目）的時間
-           會從畫面上整個消失，而總計裡還算著它，兩個數字對不起來。
-           ★ `ran` 是給測試看的：零筆資料的迴圈跟「分對了」長得一模一樣。 */
-        function studyBoard(subjects, plans, timed){
-            const rows = [], byName = new Map(), loose = [];
-            let ran = 0;
-            const add = (name, extra) => {
-                const n = String(name || '').trim();
-                if (!n || byName.has(n)) return byName.get(n) || null;
-                const row = { sub: n, extra: !!extra, plans: [] };
-                byName.set(n, row); rows.push(row);
-                return row;
-            };
-            for (const s of (subjects || [])) add(s, false);
-            for (const p of (plans || [])){
-                if (!p || p.done) continue;
-                ran++;
-                const name = String(p.subject || '').trim();
-                if (!name){ loose.push(p); continue; }
-                (byName.get(name) || add(name, true)).plans.push(p);
-            }
-            for (const s of (timed || [])) add(s, true);
-            return { rows, loose, ran };
-        }
-
         /* 某一筆計劃累計讀了多久（含正在跑的那一段）。
            ★ 把進行中那一段一起算進去：不算的話，使用者按了計時、
            盯著計劃那一列，數字整整半小時動也不動，看起來就像沒有在記。 */
@@ -13361,64 +13752,6 @@
         const effectiveSubjects = () => Array.isArray(subjectBank)
             ? subjectBank : scheduleSubjects(userSchedule);
 
-        /* 第一次編輯時把課表那份「固化」下來。
-           ★ 不固化就直接改的話，改的是每次重算出來的暫時陣列，
-           下次開站又被課表蓋回去——症狀是「我明明刪掉了，它又回來」。 */
-        function materializeSubjects(){
-            if (!Array.isArray(subjectBank)) subjectBank = effectiveSubjects().slice();
-            return subjectBank;
-        }
-        async function commitSubjects(){
-            renderSubjectBank(); renderStudy();
-            try { await saveStudy(); }
-            catch (e){ console.warn('科目清單存檔失敗', e); showToast('科目存不上雲端，先留在這台裝置'); }
-        }
-        function addSubject(){
-            const el = $('studySubNew');
-            const name = el ? el.value.trim().slice(0, 40) : '';
-            if (!name) return;
-            const list = materializeSubjects();
-            if (list.indexOf(name) >= 0) return showToast('已經有這個科目了');
-            if (list.length >= 40) return showToast('科目最多 40 個');
-            list.push(name);
-            if (el) el.value = '';
-            commitSubjects();
-        }
-        function removeSubject(name){
-            const list = materializeSubjects();
-            const i = list.indexOf(name);
-            if (i < 0) return;
-            list.splice(i, 1);
-            commitSubjects();
-        }
-        /* 從課表補進來。★ 是**補**不是覆蓋：覆蓋的話使用者自己加的科目
-           （自習、重補修、考古題）會被課表洗掉，而且不會有任何訊息。 */
-        function syncSubjectsFromSchedule(){
-            const list = materializeSubjects();
-            const add = scheduleSubjects(userSchedule).filter(n => list.indexOf(n) < 0);
-            if (!add.length) return showToast('課表上的課都已經在清單裡了');
-            list.push(...add);
-            showToast(`從課表補了 ${add.length} 個科目`);
-            commitSubjects();
-        }
-
-        function studySubjectOptions(){
-            const set = new Set();
-            for (const s of effectiveSubjects()) if (s) set.add(s);
-            /* ★ 從課表帶科目：這是「長在課表旁邊」才有的優勢，
-               專門做讀書計時的 App 沒有你的課表。
-               只當**建議**不當強制選項——換學期課表會變，綁死的話舊紀錄會對不上。 */
-            for (const k of Object.keys(userSchedule || {})){
-                const c = userSchedule[k];
-                if (c && c.courseName) set.add(c.courseName);
-            }
-
-            /* ★ 計劃的標題也是科目來源：「今天要讀什麼」多半已經寫在計劃裡了，
-               再打一次字是白做工。只收還沒打勾的——做完的不需要再讀一次。 */
-            for (const p of (userPlans || [])) if (p && !p.done && p.title) set.add(p.title);
-            for (const s of studySessions) if (s && s.sub) set.add(s.sub);
-            return [...set].slice(0, 60);
-        }
 
 
         /* `opts` 只有從計劃那一列按下來時才有：`{ sub, pid }`。
@@ -13428,8 +13761,8 @@
         function startStudy(opts){
             if (studyRun) return showToast('已經有一段在跑了，先按停止');
             /* ★ 2026-08-20：原本這裡還會去讀主畫面上那個自由輸入的科目欄位。
-               那個欄位收進「編輯科目」了（新增一個科目，再點它開始），
-               所以科目一律由呼叫端帶進來——畫面上沒有第二個地方能開始計時。 */
+               科目一律由呼叫端帶進來。2026-12-08 下午起呼叫端只剩計劃列的 ▶（startStudyFromPlan）
+               和自學影片底下那顆（ssTimer），科目清單那一張拿掉了。 */
             const sub = (opts && opts.sub) || '';
             studyRun = { start: Date.now(), sub: String(sub || '').slice(0, 40),
                          pausedMs: 0, pausedAt: 0, pauses: 0, beat: Date.now() };
@@ -13497,22 +13830,6 @@
                 showToast('存不上雲端，先留在這台裝置，等連線恢復會自動補上');
             }
         }
-        async function deleteStudySession(id){
-            const i = studySessions.findIndex(s => s && s.id === id);
-            if (i < 0) return;
-            const back = studySessions.slice();
-            studySessions.splice(i, 1);
-
-            studyDirty = true; persistStudyLocal(); renderStudy(); renderPlans();
-            try { await saveStudy(); showToast('已刪除'); }
-            catch (e){
-                /* ★ 存不回去就把畫面還原。留著「畫面上刪了、雲端還在」的狀態，
-                   下次重新整理它會自己跑回來，而使用者會以為是站在亂跳。 */
-                studySessions = back; renderStudy();
-                console.warn('刪除讀書紀錄失敗', e);
-                showToast('刪除失敗，請稍後再試');
-            }
-        }
 
         /* ---------- 畫面 ---------- */
         /* ★ 計時器只在「讀書計時那一塊真的看得到」時跑，跟計劃倒數同一個道理：
@@ -13528,11 +13845,8 @@
             if (visible && !studyTicker) studyTicker = setInterval(tickStudyClock, 1000);
             if (!visible && studyTicker){ clearInterval(studyTicker); studyTicker = null; }
         }
-        /* ★ 每秒只改**三個文字節點**，不重畫任何一塊 innerHTML：
-           科目那一排裡有計劃、有按鈕，整塊重畫的話焦點會掉、
-           長按選字會被打斷，而且每秒重排一次整頁。
-           ★ 三個都要改，缺一個的症狀都是「有一個數字卡住不動」：
-           看板上的今日總計、旁邊那一段的秒數、正在跑的那一列科目。 */
+        /* ★ 每秒只改**兩個文字節點**，不重畫任何一塊 innerHTML（每秒重排整頁太貴）：
+           看板上的今日總計、旁邊那一段的秒數。缺一個的症狀是「有一個數字卡住不動」。 */
         function tickStudyClock(){
             if (!studyRun) return;
             const seg = studyElapsed(studyRun, Date.now());
@@ -13540,121 +13854,12 @@
             const put = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
             put('studyClock', studyClock(t.day));
             put('studySegClock', studyClock(seg));
-            put('studyRunSubMs', studyClock(studySubMs(t, studyRun.sub)));
-        }
-        /* 這一科今天讀了多久（從即時統計裡查，含還在跑的那一段）。 */
-        function studySubMs(totals, sub){
-            const n = String(sub || '').trim() || '未分類';
-            for (const [k, ms] of ((totals && totals.bySub) || [])) if (k === n) return ms;
-            return 0;
         }
 
-
-        /* 科目那一排，以及掛在底下的計劃。
-           ★ 為什麼計劃在這裡而不是在計劃頁按「開始計時」：
-           使用者要開始讀書的時候，腦子裡想的是「我要讀哪一科」，
-           而不是「我要做哪一筆計劃」。把入口全部集中在這一頁，
-           整站也就只有一個地方會開始計時——兩個入口遲早會分岔。 */
-        function renderSubjectBank(){
-            const box = $('studySubjectBank');
-            if (!box) return;
-            const now = Date.now();
-            const t = studyLiveTotals(studySessions, studyRun, now);
-            /* 今天有讀到、但不在清單裡的科目也要長出一列——見 studyBoard 的說明。 */
-            const board = studyBoard(effectiveSubjects(), userPlans, t.bySub.map(([n]) => n));
-            const edit = subjectBankEdit;
-            const PLAN_CAP = 6;
-
-            /* 一筆計劃在這裡長什麼樣。★ 一定要顯示累計時數：
-               這一頁是「開始」的地方，而使用者最想知道的是「這個我讀多久了」。 */
-            const planBtn = (p) => {
-                const ms = studyMsOfPlan(studySessions, studyRun, p.id, now);
-                const on = !!(studyRun && studyRun.pid === p.id);
-                return `<button data-action="study-plan" data-id="${escapeHTML(p.id)}"
-                        class="tap-44 w-full text-left px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${on ?'bg-amber-500 text-white border-amber-500' :'bg-white border-slate-100 text-slate-600 hover:border-amber-300'}">
-                        <span class="truncate flex items-center gap-1.5"><i data-lucide="${on ?'timer' :'play'}" class="w-3.5 h-3.5 shrink-0 pointer-events-none"></i>${escapeHTML(p.title)}</span>
-                        <span class="shrink-0 ${on ?'text-white' :'text-slate-400'}">${on ?'計時中' : (ms ? escapeHTML(fmtStudyDur(ms)) :'')}</span>
-                    </button>`;
-            };
-            /* ★ 截斷一定要說出來。默默只顯示前六筆的話，畫面看起來就像
-               「這個科目只有六筆計劃」——而使用者找不到的那一筆他會以為弄丟了。 */
-            const planList = (arr) => !arr.length ?'' : `
-                <div class="mt-2 pl-3 space-y-1.5">
-                    ${arr.slice(0, PLAN_CAP).map(planBtn).join('')}
-                    ${arr.length > PLAN_CAP ? `<div class="text-[10px] font-bold text-slate-300 pl-1">還有 ${arr.length - PLAN_CAP} 筆沒列出來，去「計劃」那一頁看</div>` :''}
-                </div>`;
-
-            /* 一列科目：左邊一顆圓形播放鈕、中間科目名、右邊今天讀了多久。
-               ★ 右邊那個數字一律用 `studyClock`（00:12:33）而不是「12 分鐘」：
-               正在跑的那一列每秒會跳，兩種寫法混在同一欄裡會變成
-               「有的在跳、有的是一句話」，而且跳的那一格寬度每分鐘變一次。
-               ★ 正在跑的那一列掛 `id="studyRunSubMs"`，讓每秒那一支找得到它——
-               整塊 innerHTML 重畫太貴（見 tickStudyClock 的說明）。 */
-            const rowHTML = (r) => {
-                const on = !!(studyRun && studyRun.sub === r.sub);
-                const live = on && !studyRun.pausedAt;
-                const ms = studySubMs(t, r.sub);
-                return `
-                <div class="rounded-2xl border ${on ?'border-amber-200 bg-amber-50/40' :'border-slate-100'} p-2">
-                    <div class="flex items-center gap-2">
-                        <button data-action="study-sub-start" data-sub="${escapeHTML(r.sub)}"
-                                class="subj-start tap-44 flex-1 min-w-0 text-left px-2 py-1.5 rounded-xl flex items-center gap-3">
-                            <span class="subj-play shrink-0 w-10 h-10 rounded-full flex items-center justify-center pointer-events-none bg-amber-500 text-white">
-                                <i data-lucide="${live ?'timer' : on ?'pause' :'play'}" class="w-5 h-5 pointer-events-none"></i>
-                            </span>
-                            <span class="flex-1 min-w-0 pointer-events-none">
-                                <span class="block truncate text-sm font-black text-slate-700">${escapeHTML(r.sub)}</span>
-                                ${(r.extra || on) ? `<span class="block text-[10px] font-bold ${on ?'text-amber-600' :'text-slate-400'}">${on ? (live ?'計時中' :'已暫停') :'不在課表上'}</span>` :''}
-                            </span>
-                            <span ${on ? 'id="studyRunSubMs" ' :''}class="shrink-0 text-sm font-black tabular-nums pointer-events-none ${ms ?'text-slate-500' :'text-slate-300'}">${escapeHTML(studyClock(ms))}</span>
-                        </button>
-                        ${edit ? `<button data-action="study-sub-del" data-sub="${escapeHTML(r.sub)}" aria-label="刪除科目 ${escapeHTML(r.sub)}"
-                                class="tap-44 shrink-0 p-2 rounded-xl text-slate-300 hover:text-red-500 hover:bg-slate-50"><i data-lucide="x" class="w-4 h-4 pointer-events-none"></i></button>` :''}
-                    </div>
-                    ${planList(r.plans)}
-                </div>`;
-            };
-
-            const empty = !board.rows.length && !board.loose.length;
-            box.innerHTML = `
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <div class="text-xs font-bold text-slate-400">科目（點一下就開始，計劃會掛在底下）</div>
-                    <button data-action="study-sub-edit"
-                            class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black ${edit ?'bg-slate-800 text-white' :'bg-slate-100 text-slate-500'}">${edit ?'完成' :'編輯科目'}</button>
-                </div>
-                ${empty ? `<div class="rounded-2xl border border-slate-100 px-4 py-6 text-center">
-                    <div class="text-sm font-bold text-slate-400">還沒有科目</div>
-                    <div class="text-xs font-medium text-slate-300 mt-1">科目預設從課表帶進來。課表還沒排的話，按「編輯科目」自己新增一個</div>
-                </div>` : `<div class="space-y-2">
-                    ${board.rows.map(rowHTML).join('')}
-                    ${board.loose.length ? `<div class="rounded-2xl border border-dashed border-slate-200 p-2">
-                        <div class="px-3 py-1 text-xs font-black text-slate-400">其他計劃（沒填科目）</div>
-                        ${planList(board.loose)}
-                    </div>` :''}
-                </div>`}
-                ${edit ? `<div class="mt-3">
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <!-- ★ 這個欄位就是原本主畫面上那個「讀什麼？」。
-                             建議清單（課表的課名、還沒打勾的計劃標題）跟著搬過來，
-                             所以臨時要讀一個課表上沒有的東西，在這裡打完再點它。 -->
-                        <input type="text" id="studySubNew" list="studySubjectList" maxlength="40" placeholder="新增一個科目（例：國文、數學、重補修）"
-                               class="flex-1 min-w-0 px-4 py-2.5 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-amber-500 font-bold text-sm" aria-label="新增一個科目">
-                        <div class="flex gap-2">
-                            <button data-action="study-sub-add" class="shrink-0 px-4 py-2.5 bg-slate-800 text-white rounded-2xl font-bold text-sm">新增</button>
-                            <button data-action="study-sub-sync" class="shrink-0 px-4 py-2.5 bg-slate-100 text-slate-600 rounded-2xl font-bold text-sm">從課表補</button>
-                        </div>
-                    </div>
-                    <p class="text-xs font-bold text-slate-400 mt-2">新增完按「完成」，回到清單點那一科就開始計時。</p>
-                </div>` :''}`;
-            icons();
-        }
 
         function renderStudy(){
-            renderSubjectBank();
-            /* 自學影片底下那顆「開始計時」跟著計時器的狀態換字（2026-10-09）。★ 要在下面那個 return 之前。 */
+            /* 自學影片底下那顆「開始計時」跟著計時器的狀態換字（2026-10-09）。 */
             ssTimerRefresh();
-            const list = $('studyBody');
-            if (!list) return;
             const now = Date.now();
             const running = !!studyRun, paused = !!(studyRun && studyRun.pausedAt);
             /* ★ 看板上的大數字是**今天**的總計，而且含還在跑的那一段（studyLiveTotals）。
@@ -13671,11 +13876,7 @@
             put('studyTodayLabel', `${dd.getMonth() + 1}/${dd.getDate()}（週${WEEKDAY_NAMES[dd.getDay()]}）`);
             put('studyWeekSum', `本週 ${fmtStudyDur(t.week)}`);
 
-            const dl = $('studySubjectList');
-            if (dl) dl.innerHTML = studySubjectOptions()
-                .map(s => `<option value="${escapeHTML(s)}"></option>`).join('');
-
-            /* 按鈕的顯示規則：沒在跑就一顆都沒有（開始的入口只有底下的科目清單）；
+            /* 按鈕的顯示規則：沒在跑就一顆都沒有（開始的入口是計劃列上的 ▶）；
                跑著有「暫停／繼續」與「停止」。 */
             const show = (id, on) => { const el = $(id); if (el) el.classList.toggle('hidden', !on); };
             show('studyPauseBtn',  running && !paused);
@@ -13683,47 +13884,13 @@
             show('studyStopBtn',   running);
 
             /* ★ 從計劃開始的那一段要講出來，不然使用者看到的只是一個科目名，
-               不知道這段時間會不會算到那筆計劃頭上。 */
-            const fromPlan = (running && studyRun.pid) ? '（算在同名的計劃上）' : '';
-            put('studyRunNote', !running ? '點下面的科目就開始計時'
+               不知道這段時間會不會算到那筆計劃頭上。
+               ★ 2026-12-08 下午拿掉「科目清單＋最近紀錄」那一張（GB 決定）：
+               各科時數不再列在這頁，每筆計劃自己那一列會寫累計讀了多久（studyMsOfPlan）。 */
+            const fromPlan = (running && studyRun.pid) ? '（算在這筆計劃上）' : '';
+            put('studyRunNote', !running ? '按計劃旁邊的 ▶ 開始計時'
                 : paused ? `已暫停（這一段暫停過 ${studyRun.pauses} 次）`
                          : (studyRun.sub ? `正在讀：${studyRun.sub}${fromPlan}` : '正在讀（沒填科目）'));
-
-            /* 今天／本週 ＋ 今天各科 ＋ 最近幾筆。
-               ★ 最近幾筆要看得到「暫停過幾次」與「截斷過」，
-               不然使用者只會看到一個變短的數字，不知道為什麼。 */
-            const recent = studySessions.slice(-8).reverse();
-            const hhmm = (ts) => { const d = new Date(ts); const p = (n) => String(n).padStart(2,'0');
-                                   return `${p(d.getHours())}:${p(d.getMinutes())}`; };
-            /* ★ 2026-08-20：這裡原本還有「今天／本週」兩張統計卡與「今天各科」。
-               三塊都拿掉了，但**數字沒有消失**：今天在看板的大數字上、
-               本週在看板右上角、各科長在科目那一排的右邊。
-               留著的話同一個數字會在同一頁出現兩次，而兩份遲早會有一份是舊的。 */
-            list.innerHTML = `
-                ${recent.length ? `<div>
-                    <div class="text-xs font-bold text-slate-400 mb-2">最近的紀錄</div>
-                    <div class="space-y-2">${recent.map(s => `
-                        <div class="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 px-4 py-2.5">
-                            <div class="min-w-0">
-                                <div class="text-sm font-black text-slate-700 truncate">${escapeHTML(s.sub || '未分類')}</div>
-                                <div class="text-xs font-bold text-slate-400">
-                                    ${escapeHTML(dayKeyOf(s.s))} ${escapeHTML(hhmm(s.s))}–${escapeHTML(hhmm(s.e))}
-                                    ${s.p ? ` · 暫停 ${s.p} 次` : ''}${s.cut ? ' · 已截斷' : ''}
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <span class="text-sm font-black text-slate-600">${escapeHTML(fmtStudyDur(s.ms))}</span>
-                                <button data-action="delete-study" data-id="${escapeHTML(s.id)}"
-                                        aria-label="刪除這筆讀書紀錄"
-                                        class="p-1.5 rounded-lg text-slate-300 hover:text-slate-500 hover:bg-slate-100 transition-colors">
-                                    <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
-                                </button>
-                            </div>
-                        </div>`).join('')}</div></div>`
-                  : emptyState({ text:'還沒有讀書紀錄',
-                                 hint:'點上面任何一個科目就開始算；關掉分頁或鎖屏都不會停' })}
-            `;
-            icons();
         }
 
         /* ==========================================================
@@ -15602,7 +15769,7 @@
         function subNavHTML(tab){
             const subs = TAB_SUBS[tab] || [];
             return subs.length < 2 ?'' : subs.map(s => `
-                <button data-action="set-study-sub" data-sub="${s}" class="study-sub-opt shrink-0 px-5 py-2.5 rounded-2xl text-sm font-black transition-all flex items-center gap-2"><i data-lucide="${SUB_META[s].icon}" class="w-4 h-4 pointer-events-none"></i> ${SUB_META[s].label}${SUB_META[s].beta ?'<span class="sub-beta pointer-events-none">beta</span>' :''}</button>
+                <button data-action="set-study-sub" data-sub="${s}" class="study-sub-opt shrink-0 px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition-all flex items-center gap-2"><i data-lucide="${SUB_META[s].icon}" class="w-4 h-4 pointer-events-none"></i> ${SUB_META[s].label}${SUB_META[s].beta ?'<span class="sub-beta pointer-events-none">beta</span>' :''}</button>
             `).join('');
         }
         function renderStudySubNav(tab){
@@ -24875,6 +25042,7 @@
                         // 課表改從私人區讀取；舊帳號若還留在個人資料裡會在這裡自動搬家
                         scheduleLoaded = false;
                         userSchedule = await loadPrivateSchedule(data, schedSnapP);
+                        if (classReminderOn) syncVacationReminders(); else updateVacationUI();
                         /* 使用時間的三份鏡像從這一份資料接回來（見 9.9）。
                            ★ 一定要接，不接就不准寫——本機空的直接寫下去
                              會把雲端的累計清成 0，而畫面上什麼都不會說。 */
@@ -24898,7 +25066,6 @@
                 $('home-user-plans').classList.remove('hidden');
                 $('home-user-countdowns').classList.remove('hidden');
                 $('home-user-study').classList.remove('hidden');
-                $('home-user-study-more').classList.remove('hidden');
                 $('displayUserName').textContent = userDisplayName;
 
                 renderSchedule();
@@ -25056,7 +25223,6 @@
                 $('home-user-plans').classList.add('hidden');
                 $('home-user-countdowns').classList.add('hidden');
                 $('home-user-study').classList.add('hidden');
-                $('home-user-study-more').classList.add('hidden');
                 userPlans = [];
                 userCountdowns = [];
                 /* ★ 讀書紀錄也是私人資料：留著的話下一個登入的人會在
@@ -25066,7 +25232,7 @@
                 studyLoaded = false; studyReady = Promise.resolve();
                 /* ★ 科目清單也要清：科目名稱是這一項最敏感的東西
                    （「重補修微積分」），留著的話下一個登入的人在同一台裝置上看得到。 */
-                subjectBank = null; subjectBankEdit = false;
+                subjectBank = null;
                 /* ★ 一起把「載好了」收掉。留著 true 的話，登出後（或下一個人
                    登入的空窗裡）的任何一次存檔，都會拿這份空清單覆蓋雲端。 */
                 plansLoaded = false;    plansReady = Promise.resolve();
@@ -25646,6 +25812,7 @@
 'back-to-vocab-folders': () => backToVocabFolders(),
 'edit-schedule':   (t) => openScheduleCellModal(t.dataset.cell),
 'edit-slot-times': () => openSlotTimeModal(),
+'toggle-vacation': () => toggleVacation(),
 'add-slot':        (t) => addSlotInModal(t.dataset.slotId),
 'drop-slot':       (t) => dropSlotInModal(t.dataset.slotId),
 'pick-schedule-course': (t) => {
@@ -25852,6 +26019,10 @@
 'unschedule-plan': (t) => unschedulePlan(t.dataset.id),
 'postpone-all-plans': () => postponeAllPlans(),
 'set-plan-view': (t) => setPlanView(t.dataset.view),
+'set-plan-cal-mode': (t) => setPlanCalMode(t.dataset.mode),
+'plan-cal-nav': (t) => planCalNav(t.dataset.dir),
+'plan-cal-sel': (t) => planCalSelect(t.dataset.key),
+'plan-cal-add': (t) => addPlanOnDay(t.dataset.key),
 'plan-add-in-gap': (t) => addPlanInGap(t.dataset.start, t.dataset.end),
 'plan-into-gap': (t) => planIntoGap(t.dataset.id),
 'toggle-plan': (t) => togglePlanDone(t.dataset.id, t.dataset.occ),
@@ -25860,18 +26031,12 @@
 'del-plan-sub': (t) => delPlanSub(t.dataset.i),
 
 /* ★ 'study-start'（主畫面上那顆「開始」）2026-08-20 拿掉了：
-   開始計時只剩科目那一排這一個入口，多一顆按鈕就是多一條會分岔的規則
+   2026-12-08 下午科目那一排也拿掉了，開始計時只剩計劃列的 ▶。多一顆按鈕就是多一條會分岔的規則
    （要不要帶科目、要不要帶計劃 id，兩邊各寫一次遲早只有一邊是對的）。 */
 'study-plan':     (t) => startStudyFromPlan(t.dataset.id),
-'study-sub-start':(t) => startStudy({ sub: t.dataset.sub }),
-'study-sub-edit': () => { subjectBankEdit = !subjectBankEdit; renderSubjectBank(); },
-'study-sub-add':  () => addSubject(),
-'study-sub-del':  (t) => removeSubject(t.dataset.sub),
-'study-sub-sync': () => syncSubjectsFromSchedule(),
 'study-pause':  () => pauseStudy(),
 'study-resume': () => resumeStudy(),
 'study-stop':   () => stopStudy(),
-'delete-study': (t) => deleteStudySession(t.dataset.id),
 'edit-countdown':   (t) => openCountdownModal(t.dataset.id),
 'delete-countdown': (t) => deleteCountdown(t.dataset.id),
 'set-study-sub': (t) => switchStudySub(t.dataset.sub),

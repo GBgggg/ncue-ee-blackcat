@@ -1,12 +1,16 @@
 /* ==========================================================
- * 大廳：夜街的路面上五個發光的大洞＝五個小黑貓（2026-10-22 第四版）
+ * 大廳：賽博天台上的五座光閘＝五個小黑貓（2026-12-10 第五版；第四版是夜街路面上的五個洞）
  *
- * 從外面打開首頁時，先出現一條 Blender 算好的夜街，鏡頭從高處往下看：路面裂開五個發光的洞，
- * 每個洞後緣立一塊電子看板（字是這裡畫上去的）。地上坐著一隻黑貓。
- * 點一個洞：貓跑過去跳進去，畫面跟著衝進洞裡，接著是所有產品共用的「下墜隧道」（循環影片），
- * 貓在畫面中間一起往下掉，掉到那個產品載好為止：
+ * 從外面打開首頁時，先出現一座夜裡的天台（Antigravity 畫的），遠端欄杆上站著五座全息光閘，
+ * 每座一張卡片寫站名。天台地板上坐著一隻黑貓。
+ * 點一座光閘（一鏡到底，AG #58 #59，參考《村與地下城》的轉場）：
+ *   貓跑到那座光閘前的欄杆 → 壓低身子 → 躍過欄杆，掉到大樓外面（先被矮牆與大樓擋住）→
+ *   鏡頭跟著往下追，貓從大樓下方再出現，穿過雲霧進到一片白光——白光就是下墜隧道開場的那一片，
+ *   接著是所有產品共用的「下墜隧道」（循環影片），貓在畫面中間一起往下掉，掉到那個產品載好為止：
  *   - 小黑貓：貓從隧道底掉出去，揭開首頁，接著貓從主頁上方掉下來（Companion 的出場）。
  *   - 其他產品：換頁交棒，新的那一頁接著掉；載好時貓旁邊裂開一道次元裂縫，貓被吸進去，再揭開那一頁。
+ * ★ 下墜本體（fallStart、隧道影片、白光、回憶照片、3D 翻滾）這一版一行都沒改（GB 的紅線）：
+ *   一鏡到底停在全白的那一格、貓剛好停在 fallLayout() 的位置，fallStart() 照舊接手。
  *
  * 為什麼這樣做（細節在 架構.md「大廳」各節）：
  *   - **背景與隧道是預先算好的圖與影片，不在網頁裡跑 3D 場景。** 網頁只負責疊起來動。
@@ -21,9 +25,9 @@
  *     sessionStorage 再換頁；新的那一頁一讀到就立刻畫出同一條隧道、同一隻在掉的貓，
  *     等自己載好才揭開。兩頁的畫面是同一個，看起來就是沒換過頁。
  *
- * ⚠️ 洞那張表（SIGNS）是主站 buildLogoMenu() 那張 items 的影子：
+ * ⚠️ 光閘那張表（SIGNS）是主站 buildLogoMenu() 那張 items 的影子：
  *   站名、網址、桌機限定要跟它一致。tests/lobby.mjs 會比對，漏改的症狀是
- *   「選單叫 A、看板叫 B」或「跳進去 404」，畫面上不會報錯。
+ *   「選單叫 A、光閘叫 B」或「跳下去 404」，畫面上不會報錯。
  * ========================================================== */
 (function () {
     'use strict';
@@ -54,37 +58,37 @@
        ⚠️ 不是 data-tab：主站很多地方在找 [data-tab]（分頁按鈕），<html> 帶著它就會被當成按鈕（見 applyTab 的註解）。 */
     function onHome() { return (H.getAttribute('data-cur-tab') || 'home') === 'home'; }
 
-    /* ---- 場景座標：從 Blender 的攝影機投影出來的（素材/大廳/scripts/lb_holes2.py 的 project()；怎麼重算見 素材/大廳/README.md）----
-       背景圖用 object-fit: cover 鋪滿畫面，所以這裡存的是「在原圖上的比例位置」（0～1），執行時再換算成螢幕座標。
-       改了 Blender 的攝影機或洞的位置，這張表要跟著重算。
-       洞：c＝洞口中心；l、r＝左右緣；n、f＝靠鏡頭那一邊與遠的那一邊（按鈕的橢圓就是這四點框出來的）；
-           h＝在洞口前緣站一隻貓時「序列圖一格（0.8m）」佔圖高的比例（照透視，遠的洞貓比較小）；
-           t＝字的錨點（洞中心正上方 1m，字的底邊中間放這裡）。
-       貓：[x, y, 高]——x、y 是一開始坐的地方（腳底中間），高同上。
-       ★ 照實際大小的話貓只剩一小點（一格 0.8m 見方、寫實版的貓坐著只佔三分之一），所以格子再放大 ENL 倍。 */
-    var ENL = 3.2;   // 2.4 時街上的貓只有 48px 高（720p），黑貓在暗的路面上幾乎看不到
+    /* ---- 場景座標（2026-12-10 第五版：賽博天台，AG #58 #59；取代柏油路上的五個洞）----
+       背景是一張畫好的天台（rooftop.webp，1376×768，Antigravity 生的），用 object-fit: cover 鋪滿畫面，
+       這裡存的是「在原圖上的比例位置」（0～1），執行時再換算成螢幕座標（mapper）。
+       rail（兩張圖各一組）：遠端那道欄杆。y＝中段欄杆頂；gap＝頂桿下面那條透空縫（看得到後面的城市，貓掉下去時從縫裡看得到一下）；
+             x0／x1＝兩根轉角柱，柱子外面的欄杆往鏡頭斜下來，到圖的兩邊是 edge。這幾個數字是在原圖上量的（放大、畫格線）。
+       footOff：貓跑到欄杆前站的地方＝欄杆頂再往下多少（矮牆底再往前一點）。直版矮牆佔的比例高很多（0.086 vs 0.044），共用會站到牆面上（AG #65）。
+       gates：五座光閘站在欄杆上。wide 用圖上的 x；tall（手機直放，2026-12-10 晚換成 AG #65 畫的 9:16 直版 rooftop-tall.webp）畫面窄，
+              五座排不下，改成兩排：前排三座站在欄杆上、後排兩座浮高一點（sx＝畫面寬的比例，row 1＝後排）。
+       cat：[x, y, 格子高]，一開始坐的地方（腳底中間），格子高是圖高的比例。at：貓跑到欄杆時的格子高（遠一點、小一點）。
+       tilt：3D 貓看起來被往下看幾度（圖的第 0、0.1、…、1 高度）。天台的鏡頭差不多是平視，只有腳下的地板稍微往下看。 */
     var SCENE = {
-        /* tilt：鏡頭在圖的第 0、0.1、…、1 高度往下看幾度（畫面中線；CamWide／CamTall 的 view_frame 算的，改了鏡頭要重算）。
-           3D 貓照這個轉（lobby3d.js 的 data-tilt），不然鏡頭從高處往下看、貓卻像從側面拍的。 */
-        wide: { src: 'street-wide.webp', w: 1920, h: 1080,
-                tilt: [-1.3, 4.8, 11.9, 19.9, 28.7, 38, 47.3, 56.1, 64.1, 71.2, 77.3],
-                cat: [0.5139, 0.8091, 0.0838],
-                holes: {
-                cat: { c: [0.2925, 0.6075], l: [0.18, 0.6075], r: [0.405, 0.6075], n: [0.2925, 0.71], f: [0.2925, 0.505], t: [0.2822, 0.5105], h: 0.0725 },
-                ncue: { c: [0.7225, 0.585], l: [0.615, 0.585], r: [0.83, 0.585], n: [0.7225, 0.69], f: [0.7225, 0.48], t: [0.7328, 0.4855], h: 0.0725 },
-                doc: { c: [0.5025, 0.4125], l: [0.43, 0.4125], r: [0.575, 0.4125], n: [0.5025, 0.47], f: [0.5025, 0.355], t: [0.5025, 0.3376], h: 0.0578 },
-                md: { c: [0.3275, 0.3], l: [0.265, 0.3], r: [0.39, 0.3], n: [0.3275, 0.345], f: [0.3275, 0.255], t: [0.3218, 0.2312], h: 0.0484 },
-                spice: { c: [0.6775, 0.2975], l: [0.61, 0.2975], r: [0.745, 0.2975], n: [0.6775, 0.345], f: [0.6775, 0.25], t: [0.6832, 0.2262], h: 0.0484 } } },
-        tall: { src: 'street-tall.webp', w: 1080, h: 1920,
-                tilt: [31.6, 36.8, 42.4, 48.3, 54.6, 61, 67.4, 73.7, 79.6, 85.2, 89.6],
-                cat: [0.5259, 0.851, 0.0496],
-                holes: {
-                cat: { c: [0.33, 0.707], l: [0.16, 0.707], r: [0.5, 0.707], n: [0.33, 0.797], f: [0.33, 0.617], t: [0.3176, 0.6726], h: 0.0474 },
-                ncue: { c: [0.684, 0.529], l: [0.535, 0.529], r: [0.833, 0.529], n: [0.684, 0.609], f: [0.684, 0.449], t: [0.6949, 0.4805], h: 0.0428 },
-                md: { c: [0.347, 0.3985], l: [0.222, 0.3985], r: [0.472, 0.3985], n: [0.347, 0.453], f: [0.347, 0.344], t: [0.3379, 0.3605], h: 0.039 },
-                spice: { c: [0.646, 0.2735], l: [0.528, 0.2735], r: [0.764, 0.2735], n: [0.646, 0.324], f: [0.646, 0.223], t: [0.6536, 0.2287], h: 0.0359 },
-                doc: { c: [0.4305, 0.174], l: [0.326, 0.174], r: [0.535, 0.174], n: [0.4305, 0.215], f: [0.4305, 0.133], t: [0.4268, 0.1307], h: 0.0332 } } }
+        wide: { src: 'rooftop.webp', w: 1376, h: 768,
+                rail: { y: 0.588, gap: [0.597, 0.61], x0: 0.20, x1: 0.79, edge: 0.66 }, footOff: 0.044,
+                tilt: [0, 0, 0, 1, 2, 4, 6, 9, 13, 17, 22],
+                cat: [0.5, 0.92, 0.25], at: 0.16,
+                gates: { cat: { x: 0.25 }, md: { x: 0.375 }, doc: { x: 0.5 }, spice: { x: 0.625 }, ncue: { x: 0.75 } } },
+        tall: { src: 'rooftop-tall.webp', w: 756, h: 1344,
+                rail: { y: 0.595, gap: [0.603, 0.615], x0: 0.132, x1: 0.87, edge: 0.62 }, footOff: 0.095,
+                tilt: [0, 0, 0, 1, 2, 4, 6, 9, 13, 17, 22],
+                cat: [0.5, 0.9, 0.2], at: 0.14,
+                gates: { cat: { sx: 0.19 }, md: { sx: 0.5 }, ncue: { sx: 0.81 }, spice: { sx: 0.34, row: 1 }, doc: { sx: 0.66, row: 1 } } }
     };
+    /* 光閘卡片上的小字（AG #57）。另開一張表，不動 SIGNS 的五欄（SIGNS 要跟主站 logo 選單對得上，tests/lobby.mjs 比對）。 */
+    var SIGN_SUBS = { cat: '課表・計劃・題庫', ncue: '系所課程・評價', md: '手寫筆記・PDF', spice: 'SPICE・波形・麵包板', doc: '報告排版・草稿' };
+    /* 欄杆頂在圖上的高度（x 是圖上的比例）：中段是平的，兩根轉角柱外面往鏡頭斜下來。 */
+    function railY(ix) {
+        var RAIL = SCENE[lay].rail;
+        if (ix < RAIL.x0) return RAIL.edge + (RAIL.y - RAIL.edge) * Math.max(0, ix) / RAIL.x0;
+        if (ix > RAIL.x1) return RAIL.y + (RAIL.edge - RAIL.y) * Math.min(1, (ix - RAIL.x1) / (1 - RAIL.x1));
+        return RAIL.y;
+    }
     /* 貓的序列圖：cat-<動作>.webp，一張橫條，每格正方形。[格數, 一輪幾秒] */
     /* ★ 2026-10-16 晚：坐著、東張西望、理毛、走路、側躺這五個是**從真貓影片做的動態捕捉**
          （維基共享資源上 CC0／公有領域的影片，用 SuperAnimal 姿勢辨識抓出每一格的關節，
@@ -431,7 +435,7 @@
     /* ======================================================
      * 大廳本體
      * ====================================================== */
-    var root, half, scene, hud, catEl, bgImg, lay, picked = false, done = false;
+    var root, half, scene, hud, catEl, bgImg, belowEl, lay, picked = false, done = false;
     var signEls = {};
 
     function pickLayout() { return W.innerWidth >= W.innerHeight ? 'wide' : 'tall'; }
@@ -472,7 +476,7 @@
         e.dataset.once = once ? '1' : '';
         e.dataset.rev = reverse ? '1' : '';
         e.dataset.t = String(++spriteSeq);
-        e.dataset.face = '';   // 換動作就回到那個動作預設的朝向（runTo／jumpIn 會再蓋掉）
+        e.dataset.face = '';   // 換動作就回到那個動作預設的朝向（runTo／crouch／leap 會再蓋掉）
         /* 換了序列圖要從第一格重來：把動畫拿掉、讓瀏覽器量一次版面、再放回去。 */
         e.style.animationName = 'none';
         void e.offsetWidth;
@@ -485,6 +489,7 @@
         done = true;
         hideSpin();
         if (root && root.parentNode) root.parentNode.removeChild(root);
+        if (occEl && occEl.parentNode) occEl.parentNode.removeChild(occEl);
         if (c3want && c3want.e === catEl) want3d(null);
         H.classList.remove('lobby-on', 'lobby-built');
         H.style.removeProperty('--lb-bg');
@@ -515,7 +520,7 @@
         root.id = 'lobby';
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
-        root.setAttribute('aria-label', '選一個洞跳下去');
+        root.setAttribute('aria-label', '選一座光閘跳下去');
         half = el('div', 'lb-half', root);
         scene = el('div', 'lb-scene', half);
 
@@ -526,43 +531,32 @@
            ★ 交棒過來的那一頁不看街景（直接是隧道），所以不用等它。 */
         if (mode !== 'arrive') { bgImg.onerror = abort; bgImg.src = DIR + SCENE[lay].src; }
 
-        var rainCv = mode !== 'arrive' ? el('canvas', 'lb-rain', scene) : null;   // 雨（rainStart，layout 之後才開始）
-        if (mode !== 'arrive') noiseTile();
+        /* 天台底下（圖的下緣再往下）：大樓外牆，接著雲霧、一片白光。平常在畫面外，跳下去鏡頭往下追時才看得到。 */
+        if (mode !== 'arrive') belowEl = el('div', 'lb-below', scene);
 
         if (mode !== 'arrive') SIGNS.forEach(function (s) {
             var k = s[0], off = s[3] && touch;
-            /* 洞：一顆橢圓的按鈕蓋在路面的洞口上；字：浮在洞口正上方的全息投影（2026-10-22 第五版，拿掉了看板）。
-               兩個都點得到，hover／focus 時一起亮。 */
-            /* 訊號干擾只在洞口裡面：.lb-gz 就是洞口那塊橢圓，裡面有掃描線、跟蹤帶、雜訊顆粒（.lb-gn）和六條切片
-               （切片的背景是同一張圖、對齊到原位；s0／s1 是 RGB 分離的洋紅與青）。 */
-            var gz = el('div', 'lb-gz', scene), gs = [];
-            for (var gi = 0; gi < 6; gi++) gs.push(el('div', 'lb-slice s' + gi, gz));
-            el('div', 'lb-gn', gz);
-            var hole = el('button', 'lb-hole' + (s[3] ? ' desk-only' : ''), scene);
-            hole.type = 'button';
-            hole.dataset.k = k;
-            hole.style.setProperty('--c', s[4]);
-            hole.setAttribute('aria-label', '跳進' + s[1]);
-            var board = el('div', 'lb-label' + (s[3] ? ' desk-only' : ''), scene);
-            board.style.setProperty('--c', s[4]);
-            board.setAttribute('aria-hidden', 'true');
-            var nm = el('span', 'lb-name', board); nm.textContent = s[1]; nm.dataset.t = s[1];
-            if (s[3]) el('span', 'lb-off', board).textContent = '用電腦開';
-            if (off) { hole.disabled = true; hole.setAttribute('aria-disabled', 'true'); }
-            var go = function () { pick(k); };
-            hole.addEventListener('click', go);
-            if (!off) board.addEventListener('click', go);
-            var hot = function (on) { hole.classList.toggle('hot', on); board.classList.toggle('hot', on); };
-            [hole, board].forEach(function (e) {
-                e.addEventListener('pointerenter', function () { hot(true); if (k !== PAGE) prefetch(s[2]); });
-                e.addEventListener('pointerleave', function () { hot(false); });
-            });
-            hole.addEventListener('focus', function () { hot(true); });
-            hole.addEventListener('blur', function () { hot(false); });
-            signEls[k] = { hole: hole, board: board, gz: gz, gs: gs };
+            /* 光閘：一整顆按鈕（光柱＋卡片＋欄杆上的發光底座），站在欄杆上。位置由 layout() 給（欄杆在那一點的高度）。 */
+            var gate = el('button', 'lb-gate' + (s[3] ? ' desk-only' : ''), scene);   // 手機後排另外加 .back（layout 給）
+            gate.type = 'button';
+            gate.dataset.k = k;
+            gate.style.setProperty('--c', s[4]);
+            gate.setAttribute('aria-label', '從這裡跳下去：' + s[1]);
+            el('span', 'lb-gbeam', gate);
+            var card = el('span', 'lb-gcard', gate);
+            var nm = el('span', 'lb-name', card); nm.textContent = s[1];
+            el('span', 'lb-sub', card).textContent = SIGN_SUBS[k] || '';
+            if (s[3]) el('span', 'lb-off', card).textContent = '用電腦開';
+            el('span', 'lb-gpad', gate);
+            if (off) { gate.disabled = true; gate.setAttribute('aria-disabled', 'true'); }
+            gate.addEventListener('click', function () { pick(k); });
+            var hot = function (on) { gate.classList.toggle('hot', on); };
+            gate.addEventListener('pointerenter', function () { hot(true); if (k !== PAGE) prefetch(s[2]); });
+            gate.addEventListener('pointerleave', function () { hot(false); });
+            gate.addEventListener('focus', function () { hot(true); });
+            gate.addEventListener('blur', function () { hot(false); });
+            signEls[k] = { gate: gate };
         });
-
-        if (mode === 'lobby') glitch();   // 洞的訊號干擾
 
         catEl = el('div', 'lb-cat', scene);
         preload(['idle', 'run', 'jumpdown', 'fall']);
@@ -581,14 +575,13 @@
         if (mode === 'lobby' && !reduce) streetLife();
 
         hud = el('div', 'lb-hud', root);
-        hud.textContent = mode === 'arrive' ? '下墜中' : '選一個洞跳下去';
+        hud.textContent = mode === 'arrive' ? '下墜中' : '選一座光閘跳下去';
         if (mode === 'lobby') buildActs();
 
         D.body.appendChild(root);
         H.classList.add('lobby-built');
         layout();
         W.addEventListener('resize', layout);
-        if (rainCv && !reduce) rainStart(rainCv);
 
         /* ★ 不主動把焦點放到洞上：開站時的程式聚焦在 Chrome 會被當成鍵盤焦點，第一個洞一進來就套著一圈虛線框。 */
         if (mode === 'arrive') {
@@ -603,199 +596,7 @@
         }
     }
 
-    /* 訊號干擾（只在洞口裡面，2026-10-22 第二版）：
-       一直都有：細掃描線、一條慢慢往下捲的「跟蹤帶」（像錄影帶）、雜訊顆粒——都只在洞口的橢圓裡（.lb-gz 就是洞口，遮罩邊緣在洞緣以內）。
-       不時：
-         · 大閃：每 1.4～3.4 秒挑一個洞，約 0.3 秒內換四次切片（每次位置、粗細、錯開量都不同），洋紅與青兩條同一位置往反方向錯開＝RGB 分離。
-         · 小閃：中間穿插一條細切片閃 70ms，比較常出現、很輕。
-       錯開量照洞的寬度算（遠的洞小、近的洞大），不會因為螢幕大小而顯得太猛或看不到。
-       上面的浮字不跟著閃（干擾只在洞裡）。減少動態、省電模式都不閃（每次輪到時才檢查，中途切換也跟得上）。 */
-    function glitchBurst(o, steps, small) {
-        var w = o.gz.offsetWidth || 100, n = 0;
-        (function step() {
-            if (done || n++ >= steps) {
-                o.gz.classList.remove('glitching', 'tiny');
-                o.gs.forEach(function (e) { e.style.clipPath = ''; e.style.transform = ''; });
-                return;
-            }
-            var y0 = 8 + Math.random() * 74;
-            o.gs.forEach(function (e, i) {
-                if (small && i > 0) { e.style.clipPath = 'inset(100% 0 0 0)'; return; }
-                // s0／s1 是同一條帶子的洋紅、青兩份（RGB 分離），其他各自隨機
-                var y = i < 2 ? y0 : 6 + Math.random() * 82, h = small ? 1 + Math.random() * 2.5 : (i < 2 ? 2 + Math.random() * 7 : 0.8 + Math.random() * 5);
-                var dx = (small ? 0.015 : 0.02 + Math.random() * 0.07) * w * (i === 1 ? 1 : i === 0 ? -1 : (Math.random() < 0.5 ? -1 : 1));
-                e.style.clipPath = 'inset(' + y.toFixed(1) + '% 0 ' + Math.max(0, 100 - y - h).toFixed(1) + '% 0)';
-                e.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
-            });
-            o.gz.classList.add('glitching');
-            o.gz.classList.toggle('tiny', !!small);
-            setTimeout(step, small ? 70 : 55 + Math.random() * 40);
-        })();
-    }
-    function glitch() {
-        setTimeout(function () {
-            if (done || picked || !root) return;
-            if (!reduce && !H.classList.contains('fx-lite')) {
-                var ks = Object.keys(signEls), o = signEls[ks[Math.floor(Math.random() * ks.length)]];
-                if (o && o.gz && !o.gz.classList.contains('glitching')) {
-                    if (Math.random() < 0.45) glitchBurst(o, 4 + Math.floor(Math.random() * 2), false);
-                    else glitchBurst(o, 1, true);
-                }
-            }
-            glitch();
-        }, 700 + Math.random() * 1500);
-    }
-
-    /* 雜訊顆粒：一張 96px 的灰階雜訊，產生一次、存成 #lobby 的 --lb-noise，洞裡的 .lb-gn 拿來鋪。 */
-    function noiseTile() {
-        try {
-            var c = D.createElement('canvas'); c.width = c.height = 96;
-            var x = c.getContext && c.getContext('2d'); if (!x) return;
-            var im = x.createImageData(96, 96), p = im.data;
-            for (var q = 0; q < p.length; q += 4) { var v = Math.random() * 255; p[q] = p[q + 1] = p[q + 2] = v; p[q + 3] = 255; }
-            x.putImageData(im, 0, 0);
-            root.style.setProperty('--lb-noise', 'url(' + c.toDataURL() + ')');
-        } catch (e) {}
-    }
-
-    /* ---- 雨（2026-10-22 第二版：用 canvas 一滴一滴畫，取代兩層斜線）----
-       第一版是兩層固定間距的斜線往下流，一眼就看得出是同一張花紋在重複。這一版每一滴是真的「在空中某個高度往下掉」：
-       ★ 透視：鏡頭從高處往下看，垂直往下掉的東西在畫面上會朝同一個點（天底點 V）收過去，不是平行往下。
-         V 用場景表算：每個洞的 c（洞中心）與 t（洞中心正上方 1m）連成一條「垂直線」，五條線的交點就是 V（最小平方）。
-         同一條線上，高度 h 的點投影在 V + (g − V)·Hc/(Hc − h)，Hc 是「鏡頭的等效高度」，也從 t 量出來。
-       ★ 遠近：雨滴越高（越靠近鏡頭）越粗、越亮、拖得越長；落地時在柏油上濺出一圈漣漪，
-         漣漪是被透視壓扁的橢圓（扁的比例取洞口的長寬比，洞是圓的），大小照當地「一公尺幾 px」。
-       ★ 掉進洞裡的雨不會在地面濺漣漪。
-       省電、減少動態：不畫（每 30 格檢查一次，中途切換也跟得上）。掉進洞之後（.falling）也停。 */
-    function rainGeo() {
-        var S = SCENE[lay], m = mapper(), hs = [];
-        Object.keys(S.holes).forEach(function (k) {
-            var p = S.holes[k], c = m.p(p.c), t = m.p(p.t), l = m.p(p.l), r = m.p(p.r), n = m.p(p.n), f = m.p(p.f);
-            hs.push({ c: c, u: [t[0] - c[0], t[1] - c[1]], rx: (r[0] - l[0]) / 2, ry: (n[1] - f[1]) / 2,
-                      ppm: p.h * m.ih / 0.8, asp: (n[1] - f[1]) / Math.max(1, r[0] - l[0]) });
-        });
-        // 天底點：Σ(I − d dᵀ) V = Σ(I − d dᵀ) c
-        var a = 0, b = 0, d = 0, ex = 0, ey = 0;
-        hs.forEach(function (h) {
-            var L = Math.hypot(h.u[0], h.u[1]) || 1, dx = h.u[0] / L, dy = h.u[1] / L;
-            var m00 = 1 - dx * dx, m01 = -dx * dy, m11 = 1 - dy * dy;
-            a += m00; b += m01; d += m11; ex += m00 * h.c[0] + m01 * h.c[1]; ey += m01 * h.c[0] + m11 * h.c[1];
-        });
-        var det = a * d - b * b, V;
-        if (Math.abs(det) > 1e-6) V = [(d * ex - b * ey) / det, (a * ey - b * ex) / det];
-        if (!V || !isFinite(V[0]) || V[1] < W.innerHeight * 0.3) V = [W.innerWidth / 2, W.innerHeight * 6];   // 線幾乎平行：當成很遠
-        hs.forEach(function (h) {
-            var cv = Math.hypot(h.c[0] - V[0], h.c[1] - V[1]) || 1, k = Math.hypot(h.u[0], h.u[1]) / cv;   // t = V + (c − V)(1 + k)
-            h.Hc = Math.max(2.5, (1 + k) / k);   // 1 + k = Hc / (Hc − 1)
-        });
-        hs.sort(function (p, q) { return p.c[1] - q.c[1]; });
-        // 依畫面高度在洞與洞之間內插（超出範圍就用最近那個洞的值）
-        function at(y, key) {
-            if (y <= hs[0].c[1]) return hs[0][key];
-            for (var i = 1; i < hs.length; i++) if (y <= hs[i].c[1]) {
-                var u = (y - hs[i - 1].c[1]) / (hs[i].c[1] - hs[i - 1].c[1] || 1);
-                return hs[i - 1][key] + (hs[i][key] - hs[i - 1][key]) * u;
-            }
-            var z = hs[hs.length - 1], y0 = hs[hs.length - 2] || z;
-            // 比最近的洞還靠近鏡頭：ppm 照趨勢外插（越近越大），其他維持
-            if (key === 'ppm' && z.c[1] > y0.c[1]) return z.ppm * Math.min(2.2, 1 + (y - z.c[1]) / (z.c[1] - y0.c[1] || 1) * (z.ppm / y0.ppm - 1));
-            return z[key];
-        }
-        function inHole(x, y) {
-            for (var i = 0; i < hs.length; i++) {
-                var h = hs[i], qx = (x - h.c[0]) / h.rx, qy = (y - h.c[1]) / h.ry;
-                if (qx * qx + qy * qy < 0.9) return true;
-            }
-            return false;
-        }
-        return { V: V, at: at, inHole: inHole };
-    }
-    function rainStart(cv) {
-        var ctx = cv && cv.getContext && cv.getContext('2d');
-        if (!ctx || !W.requestAnimationFrame) return;
-        var G = null, drops = [], rips = [], dpr = 1, vw = 0, vh = 0, frame = 0, off = false, last = 0;
-        var WIND = 0.7, SPEED = 8.5, SHUTTER = 0.03;   // 風 m/s、雨滴終端速度 m/s、「快門」秒數（拖影長度）
-        function fit() {
-            dpr = Math.min(1.5, W.devicePixelRatio || 1); vw = W.innerWidth; vh = W.innerHeight;
-            cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-            cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
-            G = rainGeo();
-            var want = Math.round(Math.max(110, Math.min(380, vw * vh / 5200)) * (touch ? 0.6 : 1));
-            while (drops.length < want) drops.push(spawn({}, true));
-            drops.length = want;
-        }
-        function spawn(o, anyH) {
-            o.gx = -vw * 0.1 + Math.random() * vw * 1.2; o.gy = Math.random() * vh * 1.05;
-            var Hc = G.at(o.gy, 'Hc');
-            o.top = Math.min(7, Hc * 0.72);
-            o.h = anyH ? Math.random() * o.top : o.top * (0.75 + Math.random() * 0.25);
-            o.v = SPEED * (0.85 + Math.random() * 0.3);
-            o.tint = Math.random();
-            return o;
-        }
-        // 高度 h 的那一點投影到螢幕上：沿著「往天底點的那條線」放大
-        function proj(gx, gy, h, Hc) {
-            var s = Hc / Math.max(0.4, Hc - h), V = G.V;
-            return [V[0] + (gx - V[0]) * s, V[1] + (gy - V[1]) * s, s];
-        }
-        function splash(x, y) {
-            if (G.inHole(x, y) || rips.length > 90) return;
-            var ppm = G.at(y, 'ppm');
-            rips.push({ x: x, y: y, t: 0, R: ppm * (0.06 + Math.random() * 0.05), asp: G.at(y, 'asp'), two: Math.random() < 0.35 });
-        }
-        function tick(now) {
-            if (done || !cv.isConnected) return;
-            W.requestAnimationFrame(tick);
-            if ((frame++ % 30) === 0) {
-                var o2 = reduce || H.classList.contains('fx-lite') || (root && root.classList.contains('falling'));
-                if (o2 !== off) { off = o2; ctx.clearRect(0, 0, cv.width, cv.height); }
-                if (W.innerWidth !== vw || W.innerHeight !== vh) fit();
-            }
-            if (off) { last = 0; return; }
-            var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, vw, vh);
-            ctx.lineCap = 'round';
-            for (var i = 0; i < drops.length; i++) {
-                var o = drops[i];
-                o.h -= o.v * dt;
-                var ppm = G.at(o.gy, 'ppm'), wx = WIND * ppm;   // 風：落地點跟著往右飄
-                if (o.h <= 0) { if (Math.random() < 0.55) splash(o.gx, o.gy); spawn(o, false); continue; }
-                var Hc = G.at(o.gy, 'Hc');
-                var gx = o.gx + wx * (o.h / o.v);
-                var a = proj(gx, o.gy, o.h, Hc), b = proj(gx + wx * SHUTTER, o.gy, Math.min(o.top, o.h + o.v * SHUTTER), Hc);
-                if (a[0] < -20 || a[0] > vw + 20 || a[1] < -40 || b[1] > vh + 40) continue;
-                var near = (a[2] - 1);   // 0＝貼地、越大越靠近鏡頭
-                var al = Math.min(0.42, 0.10 + near * 0.35);
-                ctx.lineWidth = Math.min(2.4, 0.55 + near * 1.6 + ppm * 0.004);
-                ctx.strokeStyle = o.tint < 0.1 ? 'rgba(120,235,255,' + al + ')' : o.tint < 0.17 ? 'rgba(255,120,190,' + (al * 0.9) + ')' : 'rgba(200,222,255,' + al + ')';
-                ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(a[0], a[1]); ctx.stroke();
-            }
-            // 漣漪：0.5 秒內擴大、變淡；開頭 60ms 有一點亮的水花
-            for (var j = rips.length - 1; j >= 0; j--) {
-                var r = rips[j]; r.t += dt;
-                var u = r.t / 0.5;
-                if (u >= 1) { rips.splice(j, 1); continue; }
-                var e = 1 - Math.pow(1 - u, 2.2), rr = r.R * (0.15 + e);
-                ctx.lineWidth = 0.8;
-                ctx.strokeStyle = 'rgba(190,215,255,' + (0.22 * (1 - u)) + ')';
-                ctx.beginPath(); ctx.ellipse(r.x, r.y, rr, rr * r.asp, 0, 0, Math.PI * 2); ctx.stroke();
-                if (r.two && u > 0.2) {
-                    ctx.strokeStyle = 'rgba(190,215,255,' + (0.14 * (1 - u)) + ')';
-                    var r2 = r.R * (u - 0.2) * 0.9;
-                    ctx.beginPath(); ctx.ellipse(r.x, r.y, r2, r2 * r.asp, 0, 0, Math.PI * 2); ctx.stroke();
-                }
-                if (r.t < 0.06) {
-                    ctx.fillStyle = 'rgba(235,245,255,' + (0.5 * (1 - r.t / 0.06)) + ')';
-                    ctx.beginPath(); ctx.ellipse(r.x, r.y - r.R * 0.12, r.R * 0.14, r.R * 0.14 * Math.max(0.5, r.asp), 0, 0, Math.PI * 2); ctx.fill();
-                }
-            }
-        }
-        fit();
-        W.requestAnimationFrame(tick);
-    }
-
-    /* 使用者還在挑的時候，街上的貓不要一直同一個動作：坐一下、東張西望、舔舔爪子。 */
+    /* 使用者還在挑的時候，天台上的貓不要一直同一個動作：坐一下、東張西望、舔舔爪子。 */
     function streetLife() {
         setTimeout(function () { preload(['look', 'groom']); }, 2500);
         var seq = ['look', 'idle', 'groom', 'idle'], k = 0, wait = 6500;
@@ -845,6 +646,14 @@
         catEl.style.top = (y - size) + 'px';
     }
 
+    /* 光閘在螢幕上的位置：x、欄杆在那一點的高度 y（底座就站在這裡）、後排往上浮多少 lift。
+       ★ 手機直放用畫面寬的比例（圖只露中間一小段，用圖上的 x 會擠在一起或跑出畫面），高度一樣照欄杆。 */
+    function gateAt(k, m) {
+        var S = SCENE[lay], g = S.gates[k], vw = W.innerWidth;
+        var x = g.sx != null ? g.sx * vw : m.x(g.x);
+        var ix = (x - m.x(0)) / (S.w * m.s);
+        return { x: x, y: m.y(railY(ix)), lift: g.row ? Math.min(W.innerHeight * 0.13, 110) : 0, ix: ix };
+    }
     function layout() {
         if (!root || done) return;
         var nl = pickLayout();
@@ -854,28 +663,26 @@
             H.style.setProperty('--lb-bg', bgUrl(DIR + SCENE[lay].src));
         }
         var m = mapper(), S = SCENE[lay];
+        root.dataset.lay = lay;
+        /* 卡片寬度照「同一排相鄰兩座的間距」給（橫放的手機只有 390px 高，五座的間距剩一百出頭，固定寬度會疊在一起） */
+        var gp = {}, gap = 1e9;
+        SIGNS.forEach(function (s) { var g = gateAt(s[0], m), r = g.lift ? 1 : 0; (gp[r] = gp[r] || []).push(g.x); });
+        Object.keys(gp).forEach(function (r) { var xs = gp[r].sort(function (p, q) { return p - q; }); for (var i = 1; i < xs.length; i++) gap = Math.min(gap, xs[i] - xs[i - 1]); });
+        root.style.setProperty('--gw', Math.max(84, Math.min(172, gap * 0.94)).toFixed(0) + 'px');
         SIGNS.forEach(function (s) {
-            var o = signEls[s[0]], p = S.holes[s[0]];
-            if (!o || !p) return;
-            var l = m.p(p.l), r = m.p(p.r), f = m.p(p.f), n = m.p(p.n);
-            o.hole.style.left = l[0] + 'px'; o.hole.style.width = (r[0] - l[0]) + 'px';
-            o.hole.style.top = f[1] + 'px'; o.hole.style.height = (n[1] - f[1]) + 'px';
-            /* 干擾範圍＝洞口本身（稍微內縮），遮罩在洞緣以內就淡掉——干擾只在洞裡，不跑到柏油上（GB 2026-10-22）。
-               切片背景用整張圖的大小、往回移到這塊的位置，平常完全對齊原圖。 */
-            var gw = (r[0] - l[0]) * 0.96, gh = (n[1] - f[1]) * 0.96, gx = l[0] + (r[0] - l[0]) * 0.02, gy = f[1] + (n[1] - f[1]) * 0.02;
-            var gz = o.gz.style;
-            gz.left = gx + 'px'; gz.top = gy + 'px'; gz.width = gw + 'px'; gz.height = gh + 'px';
-            gz.setProperty('--bgs', (S.w * m.s) + 'px ' + (S.h * m.s) + 'px');
-            gz.setProperty('--bgp', (m.x(0) - gx) + 'px ' + (m.y(0) - gy) + 'px');
-            /* 字：底邊中間對齊錨點 t（洞中心正上方 1m）；直版鏡頭幾乎朝下，1m 高投影出來還在洞口裡，
-               所以底邊最低只到洞的遠緣 f（字永遠在洞的上方、不蓋住洞）。字級跟洞一樣寬（遠的洞字小），但不小於 13px。 */
-            var t = m.p(p.t), w = r[0] - l[0];
-            o.board.style.left = t[0] + 'px'; o.board.style.top = Math.min(t[1], f[1] - w * 0.04) + 'px';
-            o.board.style.fontSize = Math.max(13, Math.min(w * 0.24, (w * 1.2) / s[1].length)) + 'px';
+            var o = signEls[s[0]];
+            if (!o) return;
+            var g = gateAt(s[0], m);
+            o.gate.style.left = g.x.toFixed(1) + 'px';
+            o.gate.style.top = g.y.toFixed(1) + 'px';
+            o.gate.style.setProperty('--lift', g.lift.toFixed(0) + 'px');
+            o.gate.classList.toggle('back', g.lift > 0);
         });
+        /* 天台底下那一段：從圖的下緣開始（超寬螢幕圖會被上下裁掉，下緣在畫面外），往下一個半畫面高。 */
+        if (belowEl) { belowEl.style.top = m.y(1).toFixed(1) + 'px'; belowEl.style.height = (W.innerHeight * 1.7).toFixed(0) + 'px'; }
         if (catEl && catEl.parentNode === scene && !picked) {
             var c = S.cat;
-            placeCat(m.x(c[0]), m.y(c[1]), c[2] * ENL * m.ih);
+            placeCat(m.x(c[0]), m.y(c[1]), c[2] * m.ih);
         }
         if (fallOn) fallLayout();
     }
@@ -914,7 +721,7 @@
         if (actsEl) actsEl.querySelector('.lb-act-auth').textContent = on ? '登出' : '登入';
         if (loginBig) loginBig.hidden = on;
         if (root) root.classList.toggle('lb-locked', !on);
-        if (hud && !picked && mode === 'lobby') hud.textContent = on ? '選一個洞跳下去' : '先登入，才能跳下去';
+        if (hud && !picked && mode === 'lobby') hud.textContent = on ? '選一座光閘跳下去' : '先登入，才能跳下去';
     }
     function askLogin() {
         W.__lbWantLogin = true;
@@ -922,8 +729,12 @@
     }
     W.addEventListener('blackcat:auth', function () { paintAuth(); });
 
-    /* ---- 點了一個洞（2026-10-22，取代「鏡頭飛進店裡」）----
-       貓跑到洞口、跳進去；畫面往洞裡衝下去，接著是所有產品共用的下墜隧道（影片循環，載多久掉多久），貓在畫面中間一起掉。
+    /* ---- 點了一座光閘（2026-12-10 第五版，一鏡到底；第四版是跑到洞口跳進去、畫面往洞裡衝）----
+       三拍，中間不黑屏、不藏貓（AG #58 #59）：
+         一、跑到那座光閘前的欄杆（緩起緩停），鏡頭往那邊帶一點。
+         二、在欄杆前壓低身子 0.18 秒（3D 貓蹲低扭屁股；序列圖借趴姿），光柱充能。
+         三、躍過欄杆、掉到大樓外面：先被矮牆與大樓擋住，鏡頭往下追，貓從大樓下方再出現，進到一片白光。
+       白光那一格就是下墜開場（.lb-flash）的第一格，fallStart() 照舊接手；貓停的位置＝fallLayout() 放的位置。
        選小黑貓：這一頁載好就從隧道底掉出去、揭開首頁，貓再從主頁上方掉下來（Companion.enter）。
        選別的：掉一下就換頁（交棒），新的那一頁一開始就是同一條隧道、同一隻貓；載好時貓旁邊裂開一道次元裂縫，貓被吸進去，再揭開那一頁。 */
     function pick(k) {
@@ -934,23 +745,26 @@
         if (!s || (s[3] && touch)) return;
         picked = true;
         root.classList.add('picked');
-        signEls[k].hole.classList.add('chosen'); signEls[k].board.classList.add('chosen');
+        signEls[k].gate.classList.add('chosen');
         arm();
         if (k !== PAGE) prefetch(s[2]);
-        if (reduce) {   // 減少動態：不跑、不掉，選了就走
+        if (reduce) {   // 減少動態：不跑、不跳、不掉，選了就走
             if (k === PAGE) within(readyP, 20000).then(function () { fadeOut(); });
             else go(s);
             return;
         }
         hud.textContent = '跳';
         fallVideo();   // 先開始抓影片
-        var p = SCENE[lay].holes[k], m = mapper();
-        var n = m.p(p.n), c = m.p(p.c), hs = p.h * ENL * m.ih;
-        runTo(n[0], n[1] - hs * 0.04, hs).then(function () {
-            return jumpIn(c[0], c[1], hs);
+        var m = mapper(), g = gateAt(k, m), rs = SCENE[lay].at * m.ih;
+        /* 站的地方：欄杆前的地板上（矮牆底下再往前一點；兩側斜的那段牆比較低，照欄杆高度往下推同樣的量） */
+        var foot = m.y(railY(g.ix) + SCENE[lay].footOff);
+        var lead = (W.innerWidth / 2 - g.x) * 0.08;   // 鏡頭往那座光閘帶一點（不縮放：3D 貓量的是自己的大小，祖先一縮放就對不上）
+        runTo(g.x, foot, rs, lead).then(function () {
+            return crouch(k);
         }).then(function () {
-            return dive(c[0], c[1], s[4]);
+            return leap(g, lead);
         }).then(function () {
+            if (done) return;
             fallStart();
             if (k === PAGE) Promise.all([within(readyP, 20000), wait(1600)]).then(function () { dropOut(); });
             else wait(900).then(function () { go(s); });
@@ -965,7 +779,7 @@
         location.href = s[2];
     }
 
-    /* 跑到洞口：位置與格子大小一起內插（越遠的洞貓越小，照透視）。 */
+    /* 每一格呼叫 step(u)，u 從 0 到 1。大廳收掉了（done）就直接結束。 */
     function frames(dur, step) {
         return new Promise(function (res) {
             var t0 = 0;
@@ -979,41 +793,110 @@
             requestAnimationFrame(f);
         });
     }
-    function runTo(x, y, size) {
+    function easeIO(u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+    function camAt(x, y) { half.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)'; }
+
+    /* 一、跑到欄杆前：位置與格子大小一起內插（越遠越小，照透視），緩起緩停；鏡頭同時往那邊帶 lead。 */
+    function runTo(x, y, size, lead) {
         var a = catAt, dx = x - a.x, dist = Math.hypot(dx, y - a.y);
         catEl.style.transform = dx < 0 ? 'scaleX(-1)' : '';
         setSprite(catEl, 'run');
         if (dist > 1) catEl.dataset.face = headingTo(dx, y - a.y);
-        var dur = Math.max(0.45, Math.min(1.6, dist / ((a.size + size) * 1.1)));
+        var dur = Math.max(0.45, Math.min(1.4, dist / ((a.size + size) * 1.1)));
         return frames(dur, function (u) {
-            placeCat(a.x + dx * u, a.y + (y - a.y) * u, a.size + (size - a.size) * u);
+            var e = easeIO(u);
+            placeCat(a.x + dx * e, a.y + (y - a.y) * e, a.size + (size - a.size) * e);
+            camAt((lead || 0) * e, 0);
         });
     }
-    /* 跳進洞：往洞中間拋物線，越掉越小（掉進去了），最後縮到看不見。3D 貓讀的是格子大小，所以也跟著縮。 */
-    function jumpIn(x, y, size) {
-        var a = { x: catAt.x, y: catAt.y, size: catAt.size };
+    /* 二、欄杆前壓低身子：3D 貓蹲低扭屁股（lobby3d.js 的 crouch），序列圖借趴姿（ALIAS），光閘的光柱同時充能變白。 */
+    function crouch(k) {
         var face = catEl.dataset.face;
-        setSprite(catEl, 'jumpdown', true);   // 往下跳進洞
-        /* 跳的時候維持跑來的方向（洞口中心幾乎都在前緣的正後方），不要半空中突然轉成側身 */
+        setSprite(catEl, 'crouch');
         if (face) catEl.dataset.face = face;
-        return frames(0.5, function (u) {
-            var k = u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55;
-            placeCat(a.x + (x - a.x) * u, a.y + (y - a.y) * u - size * 0.55 * 4 * u * (1 - u) + size * 0.25 * u * u,
-                     Math.max(1, a.size * (0.15 + 0.85 * k)));
-        });
+        signEls[k].gate.classList.add('charge');
+        return wait(180);
     }
-    /* 往洞裡衝：整個街景以洞口為中心放大、變暗，洞的顏色蓋上來。 */
-    function dive(x, y, color) {
-        if (c3want && c3want.e === catEl) want3d(null);
-        catEl.style.visibility = 'hidden';
-        half.style.transformOrigin = x.toFixed(0) + 'px ' + y.toFixed(0) + 'px';
-        var a = half.animate([{ transform: 'scale(1)', filter: 'brightness(1) blur(0)' }, { transform: 'scale(7)', filter: 'brightness(0.35) blur(4px)' }],
-            { duration: 620, easing: 'cubic-bezier(0.55, 0, 0.9, 0.6)', fill: 'forwards' });
-        var glow = el('div', 'lb-glow', root);
-        glow.style.setProperty('--c', color);
-        glow.style.setProperty('--gx', x.toFixed(0) + 'px'); glow.style.setProperty('--gy', y.toFixed(0) + 'px');
-        var g = glow.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards' });
-        return Promise.all([a.finished, g.finished]).catch(function () {}).then(function () { root.dataset.glow = '1'; });
+
+    /* 三、躍過欄杆、掉到大樓外面，鏡頭往下追（一鏡到底）。
+       ★ 世界是 .lb-half：天台圖、光閘、貓都在裡面，鏡頭往下＝整層往上推（只動 transform）。
+         天台下緣接著 .lb-below：一小段大樓外牆，然後雲霧、一片白。推到底時畫面整片白。
+       ★ 貓翻過欄杆之後要「在大樓後面」：3D 貓畫在大廳外面的一張小畫布上（z-index 比大廳高），在大廳裡排順序擋不住牠。
+         所以那一刻在最上面（比 3D 貓再高一層）蓋一張「遮擋層」：同一張天台圖，只留欄杆頂桿和欄杆以下（頂桿下面那條透空縫留空，
+         貓掉下去時從縫裡看得到一下），再加那一小段大樓外牆。跟底下的圖一模一樣，蓋上去看不出來；序列圖貓、3D 貓都會被擋住。
+         遮擋層跟著鏡頭一起往上推，大樓外牆的下緣掃過貓的時候，貓就從大樓下方出現了。
+       ★ 停下來的那一格：畫面全白、貓在 fallLayout() 會放的位置與大小——fallStart() 接手時什麼都不會跳。 */
+    var occEl = null, windEl = null;
+    function occluder(m) {
+        var RAIL = SCENE[lay].rail;
+        var vw = W.innerWidth, vh = W.innerHeight;
+        var o = el('div', 'lb-occ'), w = el('div', 'lb-occ-w', o);
+        var im = el('img', 'lb-bg', w); im.alt = ''; im.src = bgImg.currentSrc || bgImg.src;
+        var X = function (ix) { return m.x(ix).toFixed(1); }, Y = function (iy) { return m.y(iy).toFixed(1); };
+        var bot = Math.max(vh, m.y(1)).toFixed(1);
+        /* 欄杆以下（含兩側斜下來的那段）；中段頂桿下面的透空縫挖掉（evenodd）。 */
+        var outer = 'M ' + X(0) + ' ' + Y(RAIL.edge) + ' L ' + X(RAIL.x0) + ' ' + Y(RAIL.y) + ' L ' + X(RAIL.x1) + ' ' + Y(RAIL.y) +
+                    ' L ' + X(1) + ' ' + Y(RAIL.edge) + ' L ' + X(1) + ' ' + bot + ' L ' + X(0) + ' ' + bot + ' Z';
+        var gx0 = m.x(RAIL.x0 + 0.01).toFixed(1), gx1 = m.x(RAIL.x1 - 0.01).toFixed(1);
+        var hole = ' M ' + gx0 + ' ' + Y(RAIL.gap[0]) + ' L ' + gx1 + ' ' + Y(RAIL.gap[0]) + ' L ' + gx1 + ' ' + Y(RAIL.gap[1]) + ' L ' + gx0 + ' ' + Y(RAIL.gap[1]) + ' Z';
+        im.style.clipPath = "path(evenodd, '" + outer + hole + "')";
+        if (!im.style.clipPath) {   // 不認得 path() 的瀏覽器：退成不挖縫的多邊形
+            im.style.clipPath = 'polygon(' + [[0, RAIL.edge], [RAIL.x0, RAIL.y], [RAIL.x1, RAIL.y], [1, RAIL.edge]].map(function (q) { return X(q[0]) + 'px ' + Y(q[1]) + 'px'; }).join(', ') +
+                ', ' + X(1) + 'px ' + bot + 'px, ' + X(0) + 'px ' + bot + 'px)';
+        }
+        var f = el('div', 'lb-facade', w);
+        f.style.top = m.y(1).toFixed(1) + 'px';
+        D.body.appendChild(o);
+        return o;
+    }
+    function leap(g, lead) {
+        var vw = W.innerWidth, vh = W.innerHeight, m = mapper();
+        var a = { x: catAt.x, y: catAt.y, size: catAt.size }, face = catEl.dataset.face;
+        /* 終點＝fallLayout() 的位置與大小（貓在隧道裡：畫面中間、短邊的兩成） */
+        var es = Math.min(vw, vh) * 0.2, ex = vw / 2, ey = vh * 0.36 + es * 0.42;
+        var P = Math.max(vh, m.y(1)) - vh + vh * 1.55;      // 鏡頭往下追多遠：推到 .lb-below 全白的那一段
+        var apex = m.y(SCENE[lay].rail.y) - a.size * 0.12;            // 腳翻過欄杆頂的最高點
+        var behind = false, falling = false;
+        setSprite(catEl, 'jumpup', true);
+        if (face) catEl.dataset.face = face;
+        if (!H.classList.contains('fx-lite')) { windEl = el('div', 'lb-wind', root); }
+        hud.textContent = '躍出天台';
+        return frames(1.15, function (u) {
+            /* 鏡頭：前 28% 不動（看貓起跳），之後越追越快 */
+            var pan = u < 0.28 ? 0 : Math.pow((u - 0.28) / 0.72, 1.55), ty = -P * pan;
+            camAt(lead * (1 - pan), ty);
+            /* 貓的腳（世界座標，也就是天台圖上的位置）：先往上翻過欄杆，過了最高點加速往下掉 */
+            var y, x, sz;
+            if (u < 0.24) {
+                var k = Math.sin(u / 0.24 * Math.PI / 2);
+                y = a.y + (apex - a.y) * k; x = a.x; sz = a.size * (1 - 0.08 * k);
+            } else {
+                var q = (u - 0.24) / 0.76;
+                y = apex + (ey + P - apex) * Math.pow(q, 1.45);
+                x = a.x + (ex - lead * (1 - pan) - a.x) * easeIO(q);
+                sz = a.size * 0.92 + (es - a.size * 0.92) * pan;
+            }
+            if (!behind && u >= 0.24) {   // 翻過最高點：之後在大樓後面
+                behind = true;
+                occEl = occluder(m);
+                hud.textContent = '下墜中';
+            }
+            if (occEl) occEl.firstChild.style.transform = half.style.transform;
+            if (!falling && u >= 0.34) {   // 開始掉：換成下墜的動作，3D 貓開始在立體空間裡翻滾（跟隧道裡同一套）
+                falling = true;
+                catEl.style.transform = '';
+                setSprite(catEl, 'fall');
+                catEl.classList.add('bob');
+                catEl.dataset.tumble = '1';
+            }
+            if (windEl) windEl.classList.toggle('on', u > 0.4 && u < 0.92);
+            placeCat(x, y, sz);
+        }).then(function () {
+            camAt(0, -P);
+            if (occEl && occEl.parentNode) occEl.parentNode.removeChild(occEl);
+            if (windEl && windEl.parentNode) windEl.parentNode.removeChild(windEl);
+            occEl = windEl = null;
+        });
     }
 
     /* ---- 下墜隧道：一支所有產品共用的循環影片（Blender 算的，素材/大廳/scripts/fall.py）＋畫面中間的貓 ----
@@ -1045,7 +928,7 @@
     function fallSrc(l, av1) { return DIR + 'fall-' + (l || lay) + (av1 ? '.av1' : '') + '.mp4'; }
     /* 2026-11-30：--lb-bg 一定要寫絕對網址。url() 放在 CSS 變數裡時，相對路徑是照「用到 var() 的那張樣式表」
        （/lobby/lobby.css）去解析的，'lobby/street-wide.webp' 會變成 /lobby/lobby/street-wide.webp → 404
-       （訊號干擾的 .lb-slice 切片整個載不到）。用 <a> 讓瀏覽器照目前頁面換成絕對網址，舊瀏覽器也支援。 */
+       （當時洞裡訊號干擾的切片整個載不到）。用 <a> 讓瀏覽器照目前頁面換成絕對網址，舊瀏覽器也支援。 */
     function bgUrl(p) { var a = D.createElement('a'); a.href = p; return 'url("' + a.href + '")'; }
     function fallPoster(l) { return DIR + 'fall-' + (l || lay) + '.webp'; }
     function fallVideo(l) {
