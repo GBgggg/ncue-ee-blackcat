@@ -147,8 +147,31 @@
          掛上 html.city-wall（電腦的分頁列也搬到牆上）。細節在那支的檔頭。 -->
     <script src="lobby/city.js"></script>
     <script>
+        /* ★ 2026-12-11 晚（iPhone 整頁停在舊版，AG #75）：
+           一、updateViaCache:'none'：檢查新版 sw.js 時不吃 HTTP 快取（GitHub Pages 送 max-age=600）。
+           二、裝成 App 的人很少真的「重新開」：從背景切回來就問一次有沒有新版（一分鐘最多一次）。
+           三、新版接手（controllerchange）時，原本就有舊版在管的話，底下跳一條「有新版了，點一下重新整理」。
+               不自動重整：使用者可能正在打字。第一次裝（原本沒有 controller）不跳。 */
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+            const hadSW = !!navigator.serviceWorker.controller;
+            let swReg = null, swAsked = 0, swBar = null;
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+                .then((r) => { swReg = r; swAsked = Date.now(); }).catch(() => {}));
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden || !swReg || Date.now() - swAsked < 60000) return;
+                swAsked = Date.now();
+                swReg.update().catch(() => {});
+            });
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadSW || swBar) return;
+                const bar = swBar = document.createElement('button');
+                bar.type = 'button';
+                bar.textContent = '小黑貓有新版了，點一下重新整理';
+                bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:2147483000;'
+                    + 'padding:10px 16px;border-radius:14px;border:0;background:#0f172a;color:#fff;font:700 14px/1.3 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100vw - 24px)';
+                bar.addEventListener('click', () => location.reload());
+                (document.body || document.documentElement).appendChild(bar);
+            });
         }
     </script>
     <!-- ★ lucide 從 `unpkg.com/lucide@latest` 搬進 vendor/，這不是為了省流量。
@@ -3835,7 +3858,7 @@
 
             <!-- 主頁的子分頁列（計劃／課表／任務／貓咪），由 renderStudySubNav() 產生。
                  兩個 Hero 刻意留在外面：那是問候語，不屬於任何一個子分頁。 -->
-            <div class="study-sub-row flex gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
+            <div class="study-sub-row flex gap-1.5 sm:gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
 
             <!-- ======== 任務 ========
                  ★ 2026-08-20 搬進子分頁列**裡面**（原本壓在整個 #page-home 的最上面）。
@@ -4532,7 +4555,7 @@
                  ★ 原本這裡跟 #page-quiz 各寫死一份四顆按鈕的清單。兩份要一模一樣，
                  而不一樣不會報錯——只會變成「從學習點進去有四顆、從測驗點進去有三顆」。
                  拆出英文分頁之後每個大分頁的子分頁還不同，寫死等於維護三份。 -->
-            <div class="study-sub-row flex gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
+            <div class="study-sub-row flex gap-1.5 sm:gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
             <div id="study-sub-course">
             <div id="page-self-study-main">
                 <div class="bg-slate-900 rounded-[2rem] p-4 md:p-6 mb-6 text-white shadow-2xl relative overflow-hidden border-4 border-slate-800">
@@ -4690,7 +4713,7 @@
             <!-- 跟 #page-self-study 那一列是同一段程式產生的（renderStudySubNav）。
                  測驗與單字庫的內容仍留在這個 page-section，由 switchStudySub()
                  決定顯示哪一個 page-section，使用者感覺是同一頁。 -->
-            <div class="study-sub-row flex gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
+            <div class="study-sub-row flex gap-1.5 sm:gap-2 mb-6 overflow-x-auto scrollbar-hide pb-1"></div>
             <div id="quiz-sub-kahoot">
             <!-- 清單／詳解是同一個子分頁裡的兩個畫面，跟單字庫那邊
                  （page-vocabulary-main / -details）同一個形狀。 -->
@@ -8735,10 +8758,19 @@
         const CHANGELOG = [
             {
                 date: '2026-12-11',
+                title: '修好手機一直停在舊版、角落小貓在計劃頁不見',
+                items: [
+                    ['手機不會再一直停在舊版', '有些 iPhone（尤其是加到主畫面的）網站更新之後還是一直開到很久以前的舊版，重開也一樣。原因是手機在背景下載新版時，只要其中一個檔案沒抓完，整個新版就裝不起來。現在只有首頁一定要抓到，其他檔案抓不到就先跳過、用到時再補；從背景切回來也會主動檢查有沒有新版。下載到新版時畫面下方會跳一條「小黑貓有新版了，點一下重新整理」。'],
+                    ['角落的小貓在主頁四個小分頁都看得到', '上一版說好小貓在計劃、課表、任務、貓咪都會出現，但其實只有課表看得到，一進主頁（預設是計劃）就不見了。現在四個小分頁都在，切換小分頁時也不會重新掉下來一次。'],
+                    ['手機上主頁的四顆小分頁不再被切掉', '比較窄的手機上，主頁上面「計劃、課表、任務、貓咪」最右邊那顆會被切掉一點。按鈕間距收窄了，四顆都放得下。'],
+                ],
+            },
+            {
+                date: '2026-12-11',
                 title: '分頁重排、計劃回到主頁、學習拆成自學和測驗、設定分成小分頁',
                 items: [
                     ['上面的分頁重新排過', '上面的大分頁現在由左到右是：主頁、自學、測驗、英文、理財。原本的「學習」拆成兩頁：「自學」放自學課程和解題，「測驗」放你的測驗。「計劃」不再是一個大分頁，回到主頁裡面。'],
-                    ['主頁有四個小分頁：計劃、課表、任務、貓咪', '打開主頁，上面一排小分頁由左到右是計劃、課表、任務、貓咪，第一個看到的就是計劃。貓咪那一頁還在做，現在先寫「施工中」。角落那隻小貓在主頁四個小分頁都會出現。'],
+                    ['主頁有四個小分頁：計劃、課表、任務、貓咪', '打開主頁，上面一排小分頁由左到右是計劃、課表、任務、貓咪，第一個看到的就是計劃。貓咪那一頁還在做，現在先寫「施工中」。'],
                     ['計劃一打開先看今日軸', '計劃的看法順序改成今日軸、分區清單、週／月曆，一打開預設就是今日軸（以前存過別的看法也會先回到今日軸，之後切到哪一個就記哪一個）。'],
                     ['分區清單只放沒有時間的事，倒數日也併進來', '分區清單現在只放「要做但不排幾點」的事：每一筆只能設截止日，不能排時間；照截止日排，越早到期越上面。原本主頁的「倒數」併進來了，每一區都有「＋ 倒數」，倒數日也能拖到別區改優先。清單最下面會寫今日軸上還有幾件，按一下就切過去。'],
                     ['今日軸上的計劃一定要有時間', '在今日軸新增計劃一定要填開始時間，不填不能存。過了日子還沒做完的會排在今日軸最上面，兩筆以上可以按「全部順延」。'],
@@ -16146,7 +16178,7 @@
         function subNavHTML(tab){
             const subs = TAB_SUBS[tab] || [];
             return subs.length < 2 ?'' : subs.map(s => `
-                <button data-action="set-study-sub" data-sub="${s}" class="study-sub-opt shrink-0 px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition-all flex items-center gap-2"><i data-lucide="${SUB_META[s].icon}" class="w-4 h-4 pointer-events-none"></i> ${SUB_META[s].label}${SUB_META[s].beta ?'<span class="sub-beta pointer-events-none">beta</span>' :''}</button>
+                <button data-action="set-study-sub" data-sub="${s}" class="study-sub-opt shrink-0 px-3 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition-all flex items-center gap-1.5 sm:gap-2"><i data-lucide="${SUB_META[s].icon}" class="w-4 h-4 pointer-events-none"></i> ${SUB_META[s].label}${SUB_META[s].beta ?'<span class="sub-beta pointer-events-none">beta</span>' :''}</button>
             `).join('');
         }
         function renderStudySubNav(tab){

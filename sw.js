@@ -11,7 +11,7 @@
  */
 /* 改了 CORE 就要改版本號，否則 install 時 addAll 的清單不會重跑，
    新加的檔案永遠不會進預快取。 */
-const CACHE = 'blackcat-v243';
+const CACHE = 'blackcat-v244';
 /* ★★ 推播金鑰的快取。下面 activate 那段會刪掉「不是這一版 CACHE」的
    所有快取，**這個一定要排除掉**——洗掉的話，頁面下次訂閱會帶一把新鑰匙
    上去，Worker 認得是舊的那把於是回 403，症狀是
@@ -35,7 +35,9 @@ const SHARE_MAX      = 25 * 1024 * 1024;   // 超過就不收（手機原圖多�
    只有離線、或 service worker 已經接管的時候點過去才會白畫面，
    而且只有把網站裝成 App 的人遇得到。
    `tests/mainsmoke.mjs` 會拿發布腳本的 git add 清單來比對這一行。 */
-const CORE = ['./', './index.html', './logomain.jpg', './manifest.json',
+/* ★ 2026-12-11 晚：拿掉 './'。它跟 './index.html' 是同一份 2MB 的檔案，換版時被抓兩次；
+     './' 沒預存也沒關係：第一次開會等網路（剛換版本來就該拿新的），離線時退回 './index.html'（見 fetch 那段）。 */
+const CORE = ['./index.html', './logomain.jpg', './manifest.json',
               './logoncueee.jpg',           // 彰師電子的 logo（ncue.html 用）
               /* 2026-12-02 五個子站各自一張（Antigravity 設計、GB 定案的霓虹線稿版）。錯題本、電路、文書三頁的 favicon 與頁首用。 */
               './logomd.jpg', './logospice.jpg', './logodoc.jpg',
@@ -137,13 +139,22 @@ const CORE = ['./', './index.html', './logomain.jpg', './manifest.json',
    「改了忘記換版本號」的機會。 */
 const PUSH_API = 'https://blackcat-quote.cctsai03.workers.dev';
 
+const MUST = ['./index.html'];   // 安裝時一定要抓到的（離線開站就靠它）
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     /* ★ 2026-10-22：每個檔案都用 cache:'reload' 抓（跳過瀏覽器自己的 HTTP 快取）。
        GitHub Pages 每個檔案送 max-age=600：發布前後十分鐘內開過網站的話，普通的 addAll 會從 HTTP 快取拿到**舊的** lobby.js，
        存進新版的快取裡，之後「先給快取」就一直是舊的，要等到下一次改版（使用者發布大廳第四版後看到的還是舊的店內轉場）。
        HTML 那段早就是 cache:'reload'，這裡漏了。 */
-    caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
+    /* ★★ 2026-12-11 晚（GB 的 iPhone Safari 卡在 11/19 的 v201 整整三週，AG #75 追到）：
+       以前是一次 addAll 整份 CORE（約 30 個檔、8MB），**全有全無**——手機上只要一個檔超時、
+       或抓到一半切走 App，新版 service worker 就裝不起來，舊的那一版一直留著，之後每一次發布都一樣裝不起來。
+       現在只有首頁本身（MUST）必須成功；其餘一個一個抓，抓不到的跳過，等用到時 fetch 那段會補進快取。 */
+    caches.open(CACHE).then(async (c) => {
+      await c.addAll(MUST.map((u) => new Request(u, { cache: 'reload' })));
+      await Promise.allSettled(CORE.filter((u) => !MUST.includes(u)).map((u) => c.add(new Request(u, { cache: 'reload' }))));
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -287,21 +298,31 @@ self.addEventListener('fetch', (e) => {
            ★ 代價：網路很慢的那一次，看到的可能是上一版；下一次開就會是新版。
              以前的行為是「網路多慢就等多慢」，訊號差的時候整個白畫面等十幾秒。
            ★ 快取裡沒有（第一次來、或剛換版 activate 把舊快取清掉）就照舊一路等網路。 */
+    /* ★★ 2026-12-11 晚：存快取不再擋在「回給頁面」前面（AG #75）。
+       11/19 那版是 `await put(copy)` 之後才 `return res`：put 要讀完整份 2MB 才算完，
+       所以 net 要等整份下載＋寫進磁碟才 resolve，手機上幾乎一定超過 HTML_WAIT → 永遠先給快取那份（舊版）；
+       而在 Safari 上 clone 出來的兩股，一股（res）沒人讀、另一股（copy）寫快取，可能互卡住，
+       寫不進去又被 catch 吞掉 → 快取裡的舊版永遠蓋不掉。這就是 iPhone 卡在 11/19 的那一半原因（另一半見 install）。
+       現在：拿到回應的標頭就交給頁面（net 只等標頭），寫快取另外跑，用 waitUntil 撐到寫完。
+       快取那份先回的話，網路那份的 res 沒人要了，把那一股取消掉，別讓它拖住 copy。 */
+    let putDone = Promise.resolve();
     const net = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
-      .then(async (res) => {
+      .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
-          try { await (await caches.open(CACHE)).put(htmlKey, copy); } catch (err) { /* 存不進去就算了 */ }
+          putDone = caches.open(CACHE).then((c) => c.put(htmlKey, copy)).catch(() => { /* 存不進去就算了 */ });
         }
         return res;
       });
-    e.waitUntil(net.catch(() => {}));
+    e.waitUntil(net.then(() => putDone).catch(() => {}));
     e.respondWith((async () => {
       const cached = await caches.match(htmlKey);
       if (!cached) return net.catch(() => caches.match('./index.html'));
       const late = new Promise((r) => setTimeout(() => r(null), HTML_WAIT));
       const res = await Promise.race([net.catch(() => null), late]);
-      return res || cached;
+      if (res) return res;
+      net.then((r) => { try { if (r && r.body && r.body.cancel) r.body.cancel(); } catch (err) {} }).catch(() => {});
+      return cached;
     })());
     return;
   }
@@ -309,7 +330,9 @@ self.addEventListener('fetch', (e) => {
   // 靜態資源：快取優先，同時在背景抓新版寫回快取
   e.respondWith(
     caches.match(req).then((cached) => {
-      const network = fetch(req).then((res) => putInCache(req, res)).catch(() => cached);
+      /* 背景那一問用 no-cache（2026-12-11 晚）：不然發布後十分鐘內會被 GitHub Pages 的 max-age=600 擋下來，
+         拿到舊的 lobby3d.js／cat.glb 又寫回快取。no-cache 沒改的話只回 304，很省。 */
+      const network = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then((res) => putInCache(req, res)).catch(() => cached);
       return cached || network;
     })
   );

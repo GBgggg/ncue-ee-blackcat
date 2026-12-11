@@ -1693,15 +1693,14 @@
             kick();
         }
 
-        /* ★ 2026-11-26 GB：「貓咪只出現在首頁的課表頁，其他地方隱藏」——主頁的其他子分頁（任務、讀書計時、倒數…）也不出現。 */
-        function onSchedule() {
-            var e = D.getElementById('home-sub-schedule');
-            return onHome() && (!e || !e.classList.contains('hidden'));
-        }
-        /* 只在主頁的課表出現；鍵盤彈出時先藏起來（不重演出場）；從別的分頁切回課表時重新從上面掉下來。 */
+        /* ★ 2026-12-11 晚 GB：「貓咪在主頁的 4 個小分頁都會出現」（計劃、課表、任務、貓咪）。
+           取代 11-26 的「只在課表」：那一版用 #home-sub-schedule 有沒有 hidden 來判斷，
+           主頁預設子分頁換成計劃之後，一進主頁就看不到貓（AG #74 抓到）。
+           所以只看大分頁：在主頁就出現，主頁裡切子分頁不重演出場；切到別的大分頁才藏、切回主頁再從上面掉下來。
+           鍵盤彈出時先藏起來（不重演出場）。 */
         function place() {
             if (!btn) return;
-            var home = onSchedule();
+            var home = onHome();
             if (!home && grab) { clearTimeout(grab.holdT); grab = null; unhold(); }
             btn.style.display = home && !H.classList.contains('kb-open') ? '' : 'none';
             if (home && !shown) { shown = true; enter(); }
@@ -1916,8 +1915,6 @@
                 }
             });
             mo.observe(H, { attributes: true, attributeFilter: ['class', 'data-cur-tab'] });
-            var sub = D.getElementById('home-sub-schedule');
-            if (sub) mo.observe(sub, { attributes: true, attributeFilter: ['class'] });
         }
         function remove() {
             clearTimeout(timer); clearTimeout(scrollT); clearTimeout(watchT);

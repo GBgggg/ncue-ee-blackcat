@@ -1,4 +1,4 @@
-/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 26252a8b7702ea61 */
+/* tw.css：由 tools/mktw.mjs 從 publicnew.html 產生（tailwindcss 3.4.17），不要手改。指紋 e4b14d05472bf77a */
 *, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -3879,6 +3879,10 @@ video {
 
   .sm\:items-center {
     align-items: center;
+  }
+
+  .sm\:gap-2 {
+    gap: 0.5rem;
   }
 
   .sm\:self-auto {
