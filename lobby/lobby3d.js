@@ -64,23 +64,24 @@ const CLIP = { crawl: 'walk', crouch: 'walk', pounce: 'jumpdown', held: 'hang' }
 const POSE = { crawl: 0.8, crouch: 1.5 };
 /* 坐著的尾巴：哪些動作要擺（權重）、每一節繞貓的垂直軸轉幾弧度、往哪邊（-1＝貓的左邊）。
    值是在測試頁從正上方看調的：-1 搭這組數字，尾巴從屁股往左側平伸、尾端那一勾被抵掉；轉更多會整條塞到身體底下看不到。 */
+/* 2026-12-11 AG #67：補 liedown／loafdown。沒寫＝0，坐（1）→ 趴下過場（0）→ 趴（0.7）會先往右甩再甩回來，等於甩兩次。 */
 const TAILWRAP = { idle: 1, look: 1, groom: 1, wash: 1, scratch: 0.6, tilt: 1, yawn: 1, land: 0.5, loaf: 1, sleep: 1, lie: 0.7,
-                   wave: 1, meow: 1, blep: 1, bat: 1 };
+                   liedown: 0.85, loafdown: 1, wave: 1, meow: 1, blep: 1, bat: 1 };
 const TAIL_BEND = [0.25, 0.3, 0.2, 0.1, 0];
 /* 坐著時尾巴偶爾慢慢掃一下（fidget）的節奏，各品種不同（AG #37 species_motion_spec.json，照真貓影片）：
    [最低 Hz, 最高 Hz, 最小幅度, 最大幅度(rad), 睡著時幅度, 最短間隔 ms, 最長間隔 ms]
    2026-12-10（AG #55，GB：尾巴還是轉太快）：頻率約降六成、幅度降三成、間隔拉長；fidget() 改 sin² 包絡，起止都是零速度。 */
-const TAIL_FIDGET = {
-    black:     [0.12, 0.22, 0.05, 0.10, 0.025,  7000, 18000],
-    white:     [0.12, 0.20, 0.05, 0.09, 0.025,  7500, 18000],
-    yellow:    [0.11, 0.20, 0.05, 0.09, 0.025,  7000, 18000],
-    orange:    [0.10, 0.17, 0.04, 0.08, 0.020,  8500, 20000],
-    calico:    [0.14, 0.24, 0.05, 0.10, 0.025,  6500, 16000],
-    ragdoll:   [0.09, 0.16, 0.04, 0.07, 0.020,  8500, 20000],
-    siamese:   [0.16, 0.26, 0.06, 0.11, 0.030,  5500, 14000],
-    mainecoon: [0.10, 0.17, 0.04, 0.08, 0.020,  8000, 19000],
-    cheetah:   [0.11, 0.18, 0.04, 0.08, 0.020,  8000, 19000],
-    pallas:    [0.09, 0.15, 0.03, 0.06, 0.020,  9000, 22000]
+const TAIL_FIDGET = {   // 2026-12-11 AG #67：再降一檔（最快的暹羅峰值約 14°/s）
+    black:     [0.08, 0.14, 0.04, 0.08, 0.020,  8000, 20000],
+    white:     [0.08, 0.13, 0.04, 0.07, 0.020,  8500, 20000],
+    yellow:    [0.07, 0.13, 0.04, 0.07, 0.020,  8000, 20000],
+    orange:    [0.06, 0.11, 0.03, 0.06, 0.015, 10000, 22000],
+    calico:    [0.09, 0.15, 0.04, 0.08, 0.020,  7500, 18000],
+    ragdoll:   [0.06, 0.10, 0.03, 0.06, 0.015, 10000, 22000],
+    siamese:   [0.10, 0.17, 0.05, 0.09, 0.025,  6500, 16000],
+    mainecoon: [0.06, 0.11, 0.03, 0.06, 0.015,  9500, 22000],
+    cheetah:   [0.07, 0.12, 0.03, 0.06, 0.015,  9500, 22000],
+    pallas:    [0.06, 0.10, 0.025, 0.05, 0.015, 11000, 24000]
 };
 const TAIL_SIDE = -1;
 const LOOKS = { idle: 1, look: 1, lie: 1, land: 1, loaf: 1 };   // 這幾個動作頭可以轉去看游標
@@ -115,7 +116,7 @@ function layeredGeometry(g, n) {
     return out;
 }
 
-function furMaterial(skinned, h, baseMap, furLen, layers) {
+function furMaterial(skinned, h, baseMap, furLen, layers, windU, windT, sizeK) {
     /* 鏡面反射壓低（specularIntensity）：毛層從側面看全是「掠射角」，標準材質在那裡反光接近 100%，
        背後的粉紅燈會把趴著的貓整片背照成紅的。
        ★ 2026-12-02 十種貓：有毛皮貼圖（baseMap）的用貼圖，黑貓（cat.glb 沒有貼圖）維持原本的近黑色；
@@ -132,10 +133,14 @@ function furMaterial(skinned, h, baseMap, furLen, layers) {
         sh.uniforms.uCyan = { value: CYAN };
         sh.uniforms.uRim = RIM;
         sh.uniforms.uSheen = SHEEN;
+        sh.uniforms.uWind = windU || { value: 0 };
+        sh.uniforms.uWindT = windT || { value: 0 };
+        sh.uniforms.uSizeK = { value: sizeK || 1 };
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', `#include <common>
                 attribute vec4 color;
                 uniform float uH; uniform float uLen;
+                uniform float uWind; uniform float uWindT; uniform float uSizeK;
                 #ifdef FUR_LAYERED
                     attribute float aH;
                 #endif
@@ -153,16 +158,41 @@ function furMaterial(skinned, h, baseMap, furLen, layers) {
                         comb = (skinMatrix * vec4(comb, 0.0)).xyz;
                     #endif
                     float L = color.a * 1.4 * uLen;
-                    transformed += (normalize(objectNormal) * 0.8 + comb * (0.25 + uH)) * uH * L;
+                    vec3 baseDir = normalize(objectNormal) * 0.8 + comb * (0.25 + uH);
+                    vec3 hairGrad = normalize(objectNormal) * 0.8 + comb * (0.25 + 2.0 * uH);
+                    vec3 furDisp = baseDir * uH * L;
+                    // 下墜空氣阻力（v4.1）：用 modelMatrix 轉置把世界正上方 (+Y) 換回模型／耳朵本地座標，
+                    // 並以 uSizeK 正規化波頻與風吹長度，確保 0.81x 兔猻～2.71x 獵豹全部等比自然不變形！
+                    if (uWind > 0.001 && uH > 0.0) {
+                        mat3 m3 = mat3(modelMatrix);
+                        vec3 wDir = normalize(vec3(m3[0].y, m3[1].y, m3[2].y) + vec3(0.0, 1e-5, 0.0));
+                        vec3 p1 = normalize(cross(wDir, abs(wDir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+                        vec3 p2 = cross(wDir, p1);
+                        vec3 pDisp = position * uSizeK;
+                        float along = dot(pDisp, wDir);
+                        float ph1 = along * 26.0 - uWindT * 24.0 + pDisp.x * 15.0;
+                        float ph2 = along * 44.0 - uWindT * 37.0 - pDisp.z * 19.0;
+                        vec3 flutter = (p1 * sin(ph1) + p2 * cos(ph2)) * 0.42 + wDir * (0.26 * sin(ph1 * 0.85));
+                        // 換算成螢幕等比公尺再夾控：獵豹(sizeK=0.5)與兔猻(sizeK=1.31)風吹幅度一致、絕不膨脹變形或裂點
+                        float dispL = L * uSizeK;
+                        float dispLw = clamp(dispL * 1.05, 0.0075 * color.a, 0.0126 * max(color.a, 0.25));
+                        float lw = dispLw / max(uSizeK, 0.25);
+                        float bend = uH * (0.46 + 0.54 * uH) * uWind;
+                        float bendD = (0.46 + 1.08 * uH) * uWind;
+                        vec3 wVec = wDir * 2.00 + flutter * 0.68;
+                        furDisp += (wVec * bend + normalize(objectNormal) * (0.28 * uH * uWind)) * lw;
+                        hairGrad += wVec * bendD * 1.1;
+                    }
+                    transformed += furDisp;
                     vRest = position; vL = color.a;
-                    // 這一層的毛往哪裡長（上面那條位移對 uH 微分），轉到鏡頭座標給光澤用
-                    vHair = normalMatrix * (normalize(objectNormal) * 0.8 + comb * (0.25 + 2.0 * uH));
+                    // 這一層的毛往哪裡長（含風吹方向），轉到鏡頭座標給光澤用
+                    vHair = normalMatrix * hairGrad;
                     // 這裡的法線跟視線差多少（輪廓上趨近 0），給片段著色器丟掉輪廓外層用
                     vNV = abs(normalize((modelViewMatrix * vec4(objectNormal, 0.0)).xyz).z);
                 }`);
         sh.fragmentShader = sh.fragmentShader
             .replace('#include <common>', `#include <common>
-                uniform vec3 uPink; uniform vec3 uCyan; uniform float uRim; uniform float uSheen;
+                uniform vec3 uPink; uniform vec3 uCyan; uniform float uRim; uniform float uSheen; uniform float uWind;
                 varying vec3 vRest; varying float vL; varying vec3 vHair; varying float vNV; varying float vHL;
                 #define uH vHL
                 float furR = 0.5;   // 這一根毛的亂數（光澤用它讓每根毛亮的位置差一點，才是一絲一絲的，不是一整片塑膠反光）
@@ -173,7 +203,8 @@ function furMaterial(skinned, h, baseMap, furLen, layers) {
                     /* ★ 輪廓上的外層直接丟掉（2026-12-02，十種貓）：長毛品種（緬因、布偶、兔猻）的毛長到 14mm，
                          側面輪廓上一層層殼會疊成看得出來的階梯直紋。越接近輪廓（vNV→0）只留越內層的毛。
                          一樣是硬切不用半透明（理由見下面 cov 那段）。 */
-                    if (uH > mix(0.3, 1.0, smoothstep(0.12, 0.5, vNV))) discard;
+                    // 強風下墜時放寬輪廓外層毛殼（0.3 -> 0.90），讓往上飄的毛尖清晰拉出空氣阻力輪廓
+                    if (uH > mix(mix(0.3, 0.90, uWind), 1.0, smoothstep(0.12, 0.5, vNV))) discard;
                     // 一根毛＝一個小格子；越外層留下來的毛越少、越細
                     /* ★ 毛邊（2026-11-26 GB：「黑貓身上毛邊」）。以前一根毛的格子是 1.9mm，貓在手機上一公尺才一兩百 px，
                          一根毛比一個像素還細；外層又只留零星幾根，畫出來是一圈亂跳的雜點、整隻貓像沾了灰，輪廓毛毛躁躁。
@@ -184,8 +215,8 @@ function furMaterial(skinned, h, baseMap, furLen, layers) {
                     float r = h13(c); furR = r;
                     vec3 j = (vec3(h13(c + 7.1), h13(c + 3.3), h13(c + 5.7)) - 0.5) * 0.5;
                     float d = length(f + j);
-                    float rad = 0.62 * (1.0 - 0.55 * uH) * (0.7 + 0.4 * r);
-                    float cov = smoothstep(rad, rad - 0.14, d) * step(uH, 0.55 + 0.5 * r);
+                    float rad = (0.62 + 0.06 * uWind) * (1.0 - (0.55 + 0.08 * uWind) * uH) * (0.7 + 0.4 * r);
+                    float cov = smoothstep(rad, rad - 0.14, d) * step(uH, 0.55 + 0.5 * r + 0.08 * uWind * (r - 0.35));
                     // ★ 硬切，不用半透明：畫布是透明背景，半透明的毛尖會讓底下的街景「加亮」透上來，
                     //   整隻貓泛粉紅（alphaToCoverage 也一樣，寫進畫布的 alpha 還是小於 1）
                     if (cov < 0.45) discard;
@@ -305,7 +336,9 @@ class Cat3D {
             if (!o.isMesh || !o.material || o.material.name !== 'W_Whisker') return;
             o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.4; o.material.depthWrite = false;
         });
+        this.wind = 0; this.windU = { value: 0 }; this.windT = { value: 0 }; this.fallAge = 0;
         this.buildFur(root);
+        this.buildAirStreaks();
         // 地上的影子：一片放射漸層的圓
         const sc = document.createElement('canvas'); sc.width = sc.height = 64;
         const g = sc.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
@@ -316,6 +349,7 @@ class Cat3D {
 
         this.yaw = THREE.MathUtils.degToRad(20);
         this.cur = null; this.curKey = '';
+        this.prevName = ''; this.chain = null; this.heldState = null; this.dropTilt = null;
         this.look = { x: 0, y: 0, t: -1e9 }; this.lookAmt = new THREE.Vector2();
         this.base = null;
         this.blinkT = performance.now() + 2500;
@@ -340,7 +374,7 @@ class Cat3D {
             const map = (b.material && b.material.map) || null;
             b.material = furMaterial(true, 0, map, furLen);
             /* 十六層殼合成一個物件、一次畫完（2026-12-02 省電；以前是十六個 SkinnedMesh、每格十七次 draw）。 */
-            const s = new THREE.SkinnedMesh(layeredGeometry(b.geometry, SHELLS), furMaterial(true, 1, map, furLen, SHELLS));
+            const s = new THREE.SkinnedMesh(layeredGeometry(b.geometry, SHELLS), furMaterial(true, 1, map, furLen, SHELLS, this.windU, this.windT, this.sizeK));
             s.name = b.name + '_fur';
             s.bind(b.skeleton, b.bindMatrix); s.frustumCulled = false; s.renderOrder = 1;
             s.position.copy(b.position); s.quaternion.copy(b.quaternion); s.scale.copy(b.scale);
@@ -349,9 +383,37 @@ class Cat3D {
         for (const e of ears) {
             const map = (e.material && e.material.map) || null;
             e.material = furMaterial(false, 0, map, furLen);
-            const s = new THREE.Mesh(layeredGeometry(e.geometry, SHELLS / 2), furMaterial(false, 1, map, furLen, SHELLS / 2));
+            const s = new THREE.Mesh(layeredGeometry(e.geometry, SHELLS / 2), furMaterial(false, 1, map, furLen, SHELLS / 2, this.windU, this.windT, this.sizeK));
             s.frustumCulled = false; s.renderOrder = 1; e.add(s);
         }
+    }
+
+    /* 下墜氣流線（v4.1）：18 條穿插在貓身前後、帶空氣繞流微彎弧度與兩端淡出的 3D 上升氣流絲線（單一 LineSegments draw call），平時隱藏。 */
+    buildAirStreaks() {
+        const N = 18, SEGS = 3;
+        const pos = new Float32Array(N * SEGS * 2 * 3), col = new Float32Array(N * SEGS * 2 * 3);
+        const seed = [];
+        for (let i = 0; i < N; i++) {
+            const ang = (i / N) * Math.PI * 2 + (i % 3) * 0.37;
+            const rad = 0.24 + ((i * 37) % 100) / 100 * 0.42;
+            const front = (i % 3 === 0);
+            seed.push({
+                x: Math.cos(ang) * rad,
+                z: (front ? 0.22 : -0.26) + ((i * 19) % 10) * 0.015,
+                y0: ((i * 53) % 100) / 100 * 2 - 1,
+                spd: 2.8 + ((i * 29) % 100) / 100 * 2.0,
+                len: 0.26 + ((i * 17) % 100) / 100 * 0.28,
+                tone: i % 4
+            });
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false });
+        const lines = new THREE.LineSegments(g, m);
+        lines.visible = false; lines.frustumCulled = false; lines.renderOrder = 3;
+        this.scene.add(lines);
+        this.airStreaks = { lines, g, m, pos, col, seed, segs: SEGS };
     }
 
     /* 讓 3D 貓跟著一個序列圖格子（lobby.js 的 .lb-cat 或 #bcCat）走。 */
@@ -387,20 +449,70 @@ class Cat3D {
         try { this.renderer.forceContextLoss(); } catch (e) {}
     }
 
-    play(name, once, reverse, spd) {
+    startClip(name, once, reverse, spd, fade) {
         const cn = CLIP[name] || name, clip = this.clips[cn];
-        if (!clip) return;
+        if (!clip) return null;
         const a = this.actions[cn] || (this.actions[cn] = this.mixer.clipAction(clip));
         const prev = this.cur;
         a.reset();
+        a.setEffectiveWeight(1);
         a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
         a.clampWhenFinished = true;
         a.timeScale = (reverse ? -1 : 1) / (spd || 1);
         if (reverse) a.time = clip.duration;
         if (name === 'crouch') { a.timeScale = 0; a.time = clip.duration * 0.15; }
         a.play();
-        if (prev && prev !== a) prev.crossFadeTo(a, /^jump|pounce/.test(name) || name === 'hang' || name === 'held' ? 0.1 : 0.25, false);
+        if (prev && prev !== a) prev.crossFadeTo(a, fade != null ? fade : (/^jump|pounce/.test(name) || name === 'hang' || name === 'held' ? 0.1 : 0.25), false);
         this.cur = a;
+        return clip;
+    }
+
+    play(name, once, reverse, spd) {
+        const prev = this.prevName;
+        this.prevName = name;
+        if (this.chain && this.chain.holdFor && this.chain.holdFor.test(name)) {
+            this.chain.next = { name, once, rev: reverse, spd };
+            return;
+        }
+        this.chain = null;
+        const setChain = (cn, revC, spdC, fadeIn, fadeOut, next, holdFor) => {
+            const c = this.startClip(cn, true, revC, spdC, fadeIn);
+            if (!c) return false;
+            this.chain = { cn, left: Math.max(0.05, c.duration * (spdC || 1) - (fadeOut || 0.08) * 0.5), fadeNext: fadeOut || 0.1, next, holdFor };
+            return true;
+        };
+        if (name === 'held' && prev && prev !== 'held' && this.clips.pickup) {
+            if (setChain('pickup', false, 0.85, 0.06, 0.08, { name, once, rev: reverse, spd })) return;
+        } else if (name === 'fall' && prev === 'held' && this.clips.throw_drop) {
+            if (this.heldState && (Math.abs(this.heldState.rot) > 0.5 || Math.abs(this.heldState.av) > 5)) {
+                this.dropTilt = { rot: this.heldState.rot, av: this.heldState.av * 0.28, t: 0, dur: 0.38 };
+            }
+            if (setChain('throw_drop', false, 0.88, 0.05, 0.10, { name, once, rev: reverse, spd })) return;
+        } else if (name === 'land' && prev === 'fall' && this.clips.drop_land) {
+            this.dropTilt = null;
+            if (setChain('drop_land', false, 1.0, 0.06, 0.12, null, /^(idle|look)$/)) return;
+        } else if (name === 'land' && prev === 'pounce' && this.clips.pounce_land) {
+            if (setChain('pounce_land', false, 1.0, 0.07, 0.12, null, /^(idle|look)$/)) return;
+        } else if (name === 'sleep' && prev === 'lie' && this.clips.curl) {
+            if (setChain('curl', false, 1.0, 0.12, 0.12, { name, once, rev: reverse, spd })) return;
+        } else if (name === 'liedown' && reverse && prev === 'sleep' && this.clips.curl) {
+            if (setChain('curl', true, 0.50, 0.08, 0.10, { name, once: true, rev: true, spd: 0.72 })) return;
+        } else if ((name === 'run' || name === 'gallop') && /^(idle|look|groom|wash|tilt|yawn|meow|wave|blep|bat|scratch)$/.test(prev) && this.clips.sprint_start) {
+            if (setChain('sprint_start', false, 0.75, 0.06, 0.08, { name, once, rev: reverse, spd })) return;
+        } else if (name === 'crawl' && prev === 'stand' && this.clips.stalk_drop) {
+            if (setChain('stalk_drop', false, 0.76, 0.08, 0.12, { name, once, rev: reverse, spd })) return;
+        }
+        this.startClip(name, once, reverse, spd);
+    }
+
+    stepChain(dt) {
+        if (!this.chain) return;
+        this.chain.left -= dt;
+        if (this.chain.left <= 0) {
+            const nx = this.chain.next, fn = this.chain.fadeNext;
+            this.chain = null;
+            if (nx) this.startClip(nx.name, nx.once, nx.rev, nx.spd, fn);
+        }
     }
 
     /* 讀格子的狀態：播哪個動作、在螢幕哪裡、多大、面向哪邊。 */
@@ -454,7 +566,7 @@ class Cat3D {
             /* 省電：角落那隻安靜坐著（沒在走、沒在跳、游標也沒在動）時改成每秒 20 格。
                大廳裡、或牠在動的時候維持 60 格——遊戲感就是靠這個。 */
             this.odd = ((this.odd | 0) + 1) % 3;
-            const calm = this.el.id === 'bcCat' && !/walk|run|stand|jump|land|liedown|loafdown|stretch|scratch|meerkat|crawl|crouch|pounce|held|knead|startle|wiggle|roll/.test(s.name) && performance.now() - this.look.t > 3000;
+            const calm = this.el.id === 'bcCat' && !this.chain && !this.dropTilt && this.wind < 0.02 && !/walk|run|stand|jump|land|liedown|loafdown|stretch|scratch|meerkat|crawl|crouch|pounce|held|knead|startle|wiggle|roll/.test(s.name) && performance.now() - this.look.t > 3000;
             if (calm && this.odd) return;      // 2026-12-02 省電：從每秒 30 格再降到 20 格（坐著只有呼吸，20 格看不出差別）
             this.draw(s, Math.min(this.clock.getDelta(), 0.08));
         };
@@ -485,7 +597,15 @@ class Cat3D {
         const cam = this.camera; cam.left = -ox; cam.right = W - ox; cam.top = oy; cam.bottom = oy - H; cam.updateProjectionMatrix();
         this.tilt.scale.setScalar(F / FRAME_M * this.sizeK);
         this.tilt.rotation.x = s.tilt;
-        this.tilt.rotation.z = THREE.MathUtils.degToRad(-s.rot);
+        let effRot = s.rot;
+        if (s.name === 'held') { this.heldState = { rot: s.rot, av: s.av }; this.dropTilt = null; }
+        else if (this.dropTilt) {
+            this.dropTilt.t += dt;
+            const u = this.dropTilt.t / this.dropTilt.dur;
+            if (u >= 1 || s.name !== 'fall') this.dropTilt = null;
+            else effRot = (this.dropTilt.rot + this.dropTilt.av * Math.min(this.dropTilt.t, 0.12)) * (1 - u) * (1 - u);
+        }
+        this.tilt.rotation.z = THREE.MathUtils.degToRad(-effRot);
         // 轉身：慢慢轉過去（走到一半掉頭會看到牠轉身），不是瞬間翻面
         const target = THREE.MathUtils.degToRad(s.face);
         this.yaw += (target - this.yaw) * Math.min(1, dt * (/^jump|pounce|held/.test(s.name) ? 14 : 6));
@@ -504,6 +624,7 @@ class Cat3D {
         this.hemi.intensity = 0.5 + 0.5 * (1 - this.night);
         RIM.value = 0.15 + 0.85 * this.night;
         SHEEN.value = 0.7 + 0.3 * this.night;
+        this.stepChain(dt);
         this.crouchPose(s.name, dt);
         this.mixer.update(dt);
         this.tailWrap(s.name, dt);
@@ -511,6 +632,7 @@ class Cat3D {
         this.lookAt(s, dt);
         this.heldSway(s);
         this.fidget(s);
+        this.applyAirDrag(s, dt, false);
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
         if (!this.drawn) { this.drawn = true; cv.style.visibility = ''; }
@@ -519,9 +641,12 @@ class Cat3D {
     /* 匍匐、蹲低：在主動作上疊「趴著」的姿勢，權重慢慢進出（不會啪一下壓扁）。 */
     crouchPose(name, dt) {
         if (!this.clips.lie) return;
-        const want = POSE[name] || 0;
+        const want = (this.chain && this.chain.cn === 'stalk_drop') ? 0 : (POSE[name] || 0);
         this.poseW = (this.poseW || 0) + (want - (this.poseW || 0)) * Math.min(1, dt * 7);
-        if (!this.lieA) { this.lieA = this.mixer.clipAction(this.clips.lie); this.lieA.setEffectiveWeight(0); this.lieA.play(); }
+        /* ★ 2026-12-11：疊加用的這份要用**複製**的動作檔。mixer.clipAction 對同一個 clip 會回傳同一個 action，
+             以前這裡跟真的播「趴著」（play('lie')）拿到的是同一個物件——這一行每格把權重設成 0，
+             結果貓一趴下就變回骨架預設的站姿（v243 以前就這樣，大廳與角落的「趴著」都中）。 */
+        if (!this.lieA) { this.lieA = this.mixer.clipAction(this.clips.lie.clone()); this.lieA.setEffectiveWeight(0); this.lieA.play(); }
         this.lieA.setEffectiveWeight(this.poseW < 0.01 ? 0 : this.poseW);
     }
     /* 坐著時把尾巴擺順（2026-11-26 GB：「尾巴奇怪的彎曲」）。
@@ -531,7 +656,7 @@ class Cat3D {
     tailWrap(name, dt) {
         if (this.tail.length < 5 || this.tail.some((b) => !b)) return;
         const want = TAILWRAP[name] || 0;
-        this.wrapW = (this.wrapW || 0) + (want - (this.wrapW || 0)) * Math.min(1, dt * 1.2);   // 2026-12-10 AG #55：坐下站起時尾巴約 1 秒慢慢收，原本 dt*3 像在甩
+        this.wrapW = (this.wrapW || 0) + (want - (this.wrapW || 0)) * Math.min(1, dt * 0.65);   // AG #55 dt*3→1.2；2026-12-11 AG #67 再放慢到 0.65（約 1.5 秒收放）
         if (this.wrapW < 0.01) return;
         /* 繞「貓自己的上方」轉（不是骨頭自己的軸）：尾巴本來平貼在地上，繞垂直軸轉才會一直貼著地面掃過去；
            用骨頭的本地軸轉的話，尾巴繞到前面時會往下垂、掛在牆邊外面。由根到尖一節一節做，每節都在上一節轉完的位置上再轉。 */
@@ -553,6 +678,10 @@ class Cat3D {
         if (name !== 'crouch' || !this.hips) return;
         const a = Math.sin(performance.now() / 1000 * 2 * Math.PI * 3.2) * 0.14;
         this.hips.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a));
+        /* 2026-12-11 AG #67：屁股一晃，掛在它底下的尾巴整條跟著 3.2 Hz 抖。tail1 反向轉回 75%。
+           ★ 用 premultiply 不是 AG 原稿的 multiply：tail1 的父骨頭就是 hips，要在 hips 的座標裡轉回去才抵得掉；
+             multiply 是繞 tail1 自己的 Z 軸，兩個軸不一樣，抵不掉還會多一個扭轉。 */
+        if (this.tail[0]) this.tail[0].quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -a * 0.75));
     }
 
     /* 隧道裡的翻滾（2026-11-17，取代序列圖＋CSS 平面旋轉）。
@@ -588,9 +717,101 @@ class Cat3D {
         RIM.value = 1; SHEEN.value = 1;
         this.mixer.update(dt);
         this.fidget(s);
+        this.applyAirDrag(s, dt, true);
         this.blink(s.name);
         this.renderer.render(this.scene, cam);
         if (!this.drawn) { this.drawn = true; cv.style.visibility = ''; }
+    }
+
+    /* 下墜空氣阻力（v4.1）：
+       - 隧道翻滾（tumble）達全速終端風（1.0）；牆上放手下墜隨重力加速漸增（0→0.85），落地 0.2s 內柔順回落。
+       - 驅動：GPU 16 層毛往上飄＋氣流抖動（uWind/uWindT）、尾端順著上升氣流上飄（tail3..5，不動 tail1 零螺旋槳）、
+         雙耳高頻氣流顫動、與穿插貓身前後的 3D 上升氣流絲線（airStreaks）。 */
+    applyAirDrag(s, dt, inTunnel) {
+        const falling = inTunnel || s.name === 'fall';
+        if (falling) this.fallAge += dt; else this.fallAge = 0;
+        const target = inTunnel ? 1.0 : (falling ? Math.min(0.85, 0.25 + this.fallAge * 1.65) : 0);
+        const rate = target > this.wind ? (inTunnel ? 8 : 6) : 9;
+        this.wind += (target - this.wind) * Math.min(1, dt * rate);
+        if (this.wind < 0.004) this.wind = 0;
+        this.windU.value = this.wind;
+        if (this.wind > 0) this.windT.value += dt * (0.85 + 0.55 * this.wind);
+        const w = this.wind, t = this.windT.value;
+
+        // 1. 雙耳氣流往後吹平＋左右非同步高頻抖動
+        if (w > 0.01 && this.ears.length) {
+            this.ears.forEach((b, i) => {
+                const fl = Math.sin(t * 23.0 + i * 2.1) * 0.095 + Math.sin(t * 38.0 + i * 0.7) * 0.045;
+                b.quaternion
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (0.16 + fl) * w))
+                    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (i ? 1 : -1) * (0.10 + fl * 0.5) * w));
+            });
+        }
+        // 2. 尾巴中後段（tail3..5）順著世界正上方氣流飄起＋尾尖微顫（不動 tail1，絕不產生螺旋槳旋轉！）
+        if (w > 0.01 && this.tail.length >= 5 && !this.tail.some((b) => !b)) {
+            this.tilt.updateMatrixWorld(true);
+            const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(0, 0, 1);
+            const dir = new THREE.Vector3(), ax = new THREE.Vector3();
+            const qw = new THREE.Quaternion(), pq = new THREE.Quaternion(), dq = new THREE.Quaternion();
+            const ks = [0, 0, 0.18, 0.32, 0.44], fls = [0, 0, 0.022, 0.048, 0.075];
+            for (let i = 2; i < 5; i++) {
+                const b = this.tail[i];
+                b.getWorldQuaternion(qw);
+                dir.set(0, 1, 0).applyQuaternion(qw);
+                ax.crossVectors(dir, up);
+                const sinA = ax.length();
+                dq.identity();
+                if (sinA > 1e-4) {
+                    ax.divideScalar(sinA);
+                    const ang = Math.asin(Math.min(1, sinA)) * ks[i] * w;
+                    dq.setFromAxisAngle(ax, ang);
+                }
+                const tipFl = Math.sin(t * 19.0 - i * 1.35) * fls[i] * w;
+                dq.premultiply(new THREE.Quaternion().setFromAxisAngle(fwd, tipFl));
+                b.parent.getWorldQuaternion(pq);
+                b.quaternion.copy(pq.invert().multiply(dq.multiply(qw)));
+                b.updateMatrixWorld(true);
+            }
+        }
+        // 3. 3D 深度分層上升氣流絲線（空氣繞流微彎弧度＋兩端淡出；隧道白光背景改用清透青／洋紅／靛紫氣流避免被白底吃掉）
+        const st = this.airStreaks;
+        if (st) {
+            st.lines.visible = w > 0.06;
+            if (st.lines.visible) {
+                const F = s.size || 128, sc = F * (inTunnel ? 0.72 : 0.54);
+                const cy = inTunnel ? 0 : F * 0.28;
+                const { pos, col, seed, segs } = st;
+                const fadeK = [0.15, 0.95, 1.0, 0.25];
+                for (let i = 0; i < seed.length; i++) {
+                    const sd = seed[i];
+                    const yc = (((sd.y0 + t * sd.spd) % 2) + 2) % 2 - 1;
+                    const len = sd.len * (0.65 + 0.55 * w);
+                    const sgn = sd.x >= 0 ? 1 : -1;
+                    const z = sd.z * sc;
+                    // 隧道中央為純白聖光：用晴空青／櫻洋紅／星靛紫氣流在白光與暗區都清晰（對齊 lobby.js:1145）
+                    const r = inTunnel ? (sd.tone === 0 ? 0.16 : sd.tone === 1 ? 0.98 : sd.tone === 2 ? 0.62 : 0.85) : 0.88;
+                    const g = inTunnel ? (sd.tone === 0 ? 0.86 : sd.tone === 1 ? 0.36 : sd.tone === 2 ? 0.56 : 0.95) : 0.94;
+                    const b = inTunnel ? (sd.tone === 0 ? 1.00 : sd.tone === 1 ? 0.68 : sd.tone === 2 ? 1.00 : 1.00) : 1.00;
+                    for (let k = 0; k < segs; k++) {
+                        const u0 = k / segs, u1 = (k + 1) / segs;
+                        const yn0 = yc - len * (1 - u0), yn1 = yc - len * (1 - u1);
+                        // 靠近貓身中央 (|y|<0.45) 時氣流微向外繞流，呈現真實空氣繞體阻力！
+                        const bow0 = sgn * 0.095 * Math.exp(-yn0 * yn0 * 5.5) * w;
+                        const bow1 = sgn * 0.095 * Math.exp(-yn1 * yn1 * 5.5) * w;
+                        const sh0 = Math.sin(t * 17.0 + i * 2.3 + u0 * 2.5) * 0.012 * w;
+                        const sh1 = Math.sin(t * 17.0 + i * 2.3 + u1 * 2.5) * 0.012 * w;
+                        const o = (i * segs + k) * 6;
+                        pos[o]     = (sd.x + bow0 + sh0) * sc; pos[o + 1] = cy + yn0 * sc; pos[o + 2] = z;
+                        pos[o + 3] = (sd.x + bow1 + sh1) * sc; pos[o + 4] = cy + yn1 * sc; pos[o + 5] = z;
+                        col[o]     = r * fadeK[k];     col[o + 1] = g * fadeK[k];     col[o + 2] = b * fadeK[k];
+                        col[o + 3] = r * fadeK[k + 1]; col[o + 4] = g * fadeK[k + 1]; col[o + 5] = b * fadeK[k + 1];
+                    }
+                }
+                st.g.attributes.position.needsUpdate = true;
+                st.g.attributes.color.needsUpdate = true;
+                st.m.opacity = (inTunnel ? 0.56 : 0.34) * w;
+            }
+        }
     }
 
     /* 被拎著擺的時候，頭跟尾巴不跟著身體一起轉（2026-12-03）。
@@ -625,13 +846,13 @@ class Cat3D {
         if (!this.head || !this.neck) return;
         this.base = [this.neck.quaternion.clone(), this.head.quaternion.clone()];
         const now = performance.now();
-        const ok = LOOKS[s.name] && now - this.look.t < 3000;
+        const ok = !this.chain && LOOKS[s.name] && now - this.look.t < 3000;
         let tx = 0, ty = 0;
         if (ok) {
             const hx = s.ax, hy = s.ay - s.size * 0.32;
             tx = THREE.MathUtils.clamp((this.look.x - hx) / (s.size * 1.6), -1, 1);
             ty = THREE.MathUtils.clamp((this.look.y - hy) / (s.size * 1.6), -1, 1);
-        } else if (LOOKS[s.name]) {
+        } else if (!this.chain && LOOKS[s.name]) {
             /* 沒人理牠的時候自己東張西望：每 3～11 秒隨便看一個方向 1～3.5 秒。
                真的貓坐著不會像雕像，聽到聲音就轉頭看一下再轉回來。 */
             const g = this.glance || (this.glance = { at: now + 2000 + Math.random() * 5000, until: 0, x: 0, y: 0 });
@@ -677,7 +898,8 @@ class Cat3D {
             if (b.slow) k = u < b.len ? Math.max(0.08, 1 - 0.92 * Math.sin(Math.PI * u / b.len)) : 1;
             else if (u < b.len || (b.two && u > b.len + 120 && u < 2 * b.len + 120)) k = 0.08;
         }
-        this.eyes.forEach((o, i) => { o.scale.copy(this.eyeScale[i]); if (k < 1) o.scale.multiplyScalar(k); });
+        const sq = (this.wind > 0.1 && k > 0.3) ? (1 - 0.24 * this.wind) : 1;
+        this.eyes.forEach((o, i) => { o.scale.copy(this.eyeScale[i]); if (k < 1) o.scale.multiplyScalar(k); if (sq < 1) o.scale.y *= sq; });
         const end = this.blinkT + (b.two ? 2 * b.len + 120 : b.len);
         if (now > end) {
             const r = Math.random();
