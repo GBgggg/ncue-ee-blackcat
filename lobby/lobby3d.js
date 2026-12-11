@@ -581,16 +581,18 @@ class Cat3D {
             // 翻滾時 yaw 一路累加了好幾圈：收回 ±180° 內，不然接下來角落那隻會原地倒轉好幾圈才面向前面
             this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
         }
-        /* 被拎著的時候整隻垂在抓點下面、還會左右擺：獵豹（vis 1.35）垂下來比 1.6 格長，擺到 50° 時腳和尾巴會被畫布切掉，
-           這時畫布放大（只有拎著的那幾秒，平常維持原本大小）。 */
-        const big = s.name === 'held' ? Math.max(1, this.vis || 1) : 0;
-        const W = Math.ceil(F * (big ? 2.4 * big : 1.7)), H = Math.ceil(F * (big ? 1.95 * big : 1.6));
+        /* 畫布依品種體型（vis）等比放寬（v4.2）：獵豹（vis 1.35）、緬因（1.22）側身奔撲／伸懶腰時
+           尾巴不再穿出畫布左右或上緣；被拎起（held）與剛放手下墜（fall / throw_drop）亦保留足夠上下餘裕不斬尾。 */
+        const pad = Math.max(1, this.vis || 1);
+        const big = s.name === 'held' ? pad : 0;
+        const drop = (!big && (s.name === 'fall' || (this.chain && this.chain.cn === 'throw_drop'))) ? pad : 0;
+        const W = Math.ceil(F * (big ? 2.4 * big : 2.0 * pad)), H = Math.ceil(F * (big ? 1.95 * big : (drop ? 2.15 * drop : 1.78 * pad)));
         const cv = this.canvas;
         if (cv._w !== W || cv._h !== H) { this.renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv._w = W; cv._h = H; }
         // 畫布跟著貓走：腳（或掛著時的前爪）落在畫布裡固定的位置
         /* 腳在畫布裡的位置：側面看時貓幾乎都在腳的上方（0.86）；越往下看，朝鏡頭那一半身體（頭或屁股）會投影到腳的下方，
-           腳要往上挪，不然面向鏡頭時頭會被畫布切掉。 */
-        const ox = W / 2, oy = s.ground ? H * (0.86 - 0.3 * Math.max(0, Math.sin(s.tilt) - Math.sin(TILT))) : H * 0.14;
+           腳要往上挪，不然面向鏡頭時頭會被畫布切掉；放手下墜過場則取 0.62 留出下方尾長空間。 */
+        const ox = W / 2, oy = drop ? H * 0.62 : (s.ground ? H * (0.86 - 0.3 * Math.max(0, Math.sin(s.tilt) - Math.sin(TILT))) : H * 0.14);
         cv.style.transform = 'translate3d(' + (s.ax - ox).toFixed(1) + 'px,' + (s.ay - oy).toFixed(1) + 'px,0)';
         cv.style.visibility = this.drawn ? '' : 'hidden';
         cv.style.opacity = s.opacity < 1 ? String(s.opacity) : '';
@@ -694,7 +696,7 @@ class Cat3D {
         const F = s.size, now = performance.now();
         if (!this.tumbleT0) this.tumbleT0 = now;
         const t = (now - this.tumbleT0) / 1000;
-        const W = Math.ceil(F * 1.8), H = W;
+        const W = Math.ceil(F * 2.05 * Math.max(1, this.vis || 1)), H = W;
         const cv = this.canvas;
         if (cv._w !== W || cv._h !== H) { this.renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv._w = W; cv._h = H; }
         const ox = W / 2, oy = H / 2;
@@ -748,9 +750,25 @@ class Cat3D {
             });
         }
         // 2. 尾巴中後段（tail3..5）順著世界正上方氣流飄起＋尾尖微顫（不動 tail1，絕不產生螺旋槳旋轉！）
+        //    v4.2 防穿模守衛：若翻滾到頭朝上／仰翻時，將目標風向投影到軀幹後方安全錐外，絕不把尾巴反折插進背／肚子裡。
         if (w > 0.01 && this.tail.length >= 5 && !this.tail.some((b) => !b)) {
             this.tilt.updateMatrixWorld(true);
-            const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(0, 0, 1);
+            const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(0, 0, 1), goal = up.clone();
+            if (this.neck) {
+                const bodyFwd = new THREE.Vector3(), hp = new THREE.Vector3();
+                this.neck.getWorldPosition(bodyFwd);
+                this.tail[0].getWorldPosition(hp);
+                bodyFwd.sub(hp);
+                if (bodyFwd.lengthSq() > 1e-6) {
+                    bodyFwd.normalize();
+                    const fd = goal.dot(bodyFwd);
+                    if (fd > -0.22) {
+                        goal.addScaledVector(bodyFwd, -0.22 - fd);
+                        if (goal.lengthSq() > 1e-5) goal.normalize();
+                        else goal.copy(bodyFwd).negate();
+                    }
+                }
+            }
             const dir = new THREE.Vector3(), ax = new THREE.Vector3();
             const qw = new THREE.Quaternion(), pq = new THREE.Quaternion(), dq = new THREE.Quaternion();
             const ks = [0, 0, 0.18, 0.32, 0.44], fls = [0, 0, 0.022, 0.048, 0.075];
@@ -758,7 +776,7 @@ class Cat3D {
                 const b = this.tail[i];
                 b.getWorldQuaternion(qw);
                 dir.set(0, 1, 0).applyQuaternion(qw);
-                ax.crossVectors(dir, up);
+                ax.crossVectors(dir, goal);
                 const sinA = ax.length();
                 dq.identity();
                 if (sinA > 1e-4) {

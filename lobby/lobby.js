@@ -364,6 +364,18 @@
          要測擋人那一段的加 ?gate。 */
     var AUTH_KEY = 'blackcat-authed';
     function authed() { try { return localStorage.getItem(AUTH_KEY) === '1'; } catch (e) { return true; } }
+    /* ★★ 保險絲（2026-12-12）：同一個分頁 30 秒內被送回大廳第 3 次，就不再送了，留在這一頁。
+       2026-12-11 晚上主站漏寫「已登入」記號，一個分頁在這裡跟大廳之間每秒來回一次，
+       燒掉一整天的 Firestore 額度。那個漏洞已經補了；這一條是給「下一個不知道哪裡又漏了」的時候用的——
+       寧可讓一個人停在沒有大廳擋著的頁面（那三頁自己也要登入才存得了東西），也不要無限轉圈。 */
+    function gateLooping() {
+        try {
+            var now = Date.now(), h = JSON.parse(sessionStorage.getItem('blackcat-gate-hops') || 'null');
+            var n = (h && now - h.t < 30000) ? h.n : 0;
+            sessionStorage.setItem('blackcat-gate-hops', JSON.stringify({ n: n + 1, t: now }));
+            return n >= 2;
+        } catch (e) { return false; }
+    }
     var gateOn = (function () {
         try { if (new URLSearchParams(location.search).has('gate')) return true; } catch (e) {}
         return !(W.navigator && W.navigator.webdriver);
@@ -394,7 +406,7 @@
             D.body.appendChild(bar);
         };
         try { if (D.body) showShareBar(); else D.addEventListener('DOMContentLoaded', showShareBar); } catch (e) {}
-    } else if (gateOn && !authed() && PAGE && PAGE !== 'cat' && PAGE !== 'ncue') {
+    } else if (gateOn && !authed() && PAGE && PAGE !== 'cat' && PAGE !== 'ncue' && !gateLooping()) {
         /* ★ 記住原本要去哪：同學傳來的電路分享連結（blackcatspice.html?c=…）被送回大廳之後，
              登入完要能回到那個電路，不然連結裡的電路就丟了（主站 noteGate 讀這一格）。 */
         try { sessionStorage.setItem('blackcat-return', location.pathname.split('/').pop() + location.search + location.hash); } catch (e) {}

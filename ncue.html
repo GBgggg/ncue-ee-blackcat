@@ -8757,6 +8757,16 @@
          * ========================================================== */
         const CHANGELOG = [
             {
+                date: '2026-12-12',
+                title: '修好登入後在錯題本／電路／文書和大廳之間一直來回跳',
+                items: [
+                    ['不會再在大廳和錯題本、電路、文書之間無限來回', '比較早註冊的帳號從錯題本、電路或文書進來時，會被送回大廳登入，登入完又被送回去、再被送回大廳，一直來回跳停不下來（12/11 晚上整個網站的資料庫額度就是這樣被用光，後來大家開資料都打不開）。現在登入完回到原本那一頁就會停住；萬一以後又出現類似的情況，30 秒內被送回大廳超過兩次也會自動停下來。'],
+                    ['資料打不開時說實話', '資料庫暫時查不到你的階級時（例如當天額度用完），開資料會寫「現在查不到你的階級，晚點再試」，不會再誤寫成「你的階級看不到這一份」。'],
+                    ['更新到新版更快', '有新版時，舊的那一版會在一秒內被換掉，不用再等十幾秒。'],
+                    ['3D 貓的尾巴不再穿進身體或被切掉', '獵豹、緬因這類大貓奔跑、撲、伸懶腰時尾巴不會被畫面邊緣切掉；睡覺捲起來、用尾巴暖爪、被拎著、從大廳掉下去翻滾時，尾巴也不會再穿進腿或背裡。'],
+                ],
+            },
+            {
                 date: '2026-12-11',
                 title: '修好手機一直停在舊版、角落小貓在計劃頁不見',
                 items: [
@@ -14951,8 +14961,11 @@
                 const r = await fetch(`${FILES_API}/${encodeURIComponent(fileId)}`, { headers: h });
                 if (!r.ok) {
                     closePdfView();
+                    /* 503＝Worker 查不到你的階級（多半是資料庫當天的免費額度用完，台灣下午四點重置）。
+                       ★ 不可以講成「階級看不到」：2026-12-12 就是這句話讓 GB 以為巫醫被降級了。 */
                     return showToast(r.status === 403 ?"你的階級看不到這一份"
                                    : r.status === 404 ?"這個檔案已經不在了"
+                                   : r.status === 503 ?"現在查不到你的階級（資料庫暫時忙不過來），晚點再試"
                                    :"開啟失敗…");
                 }
                 await renderPdfInto(box, new Uint8Array(await r.arrayBuffer()), status);
@@ -14983,7 +14996,8 @@
                 const h = await workerAuthHeader();
                 if (!h) return showToast("請先登入");
                 const r = await fetch(`${FILES_API}/${encodeURIComponent(pdfViewFile.fileId)}?dl=1`, { headers: h });
-                if (!r.ok) return showToast(r.status === 403 ?"你的階級只能在站內看" :"下載失敗…");
+                if (!r.ok) return showToast(r.status === 403 ?"你的階級只能在站內看"
+                                          : r.status === 503 ?"現在查不到你的階級（資料庫暫時忙不過來），晚點再試" :"下載失敗…");
                 const u = URL.createObjectURL(await r.blob());
                 const a = document.createElement('a');
                 a.href = u; a.download = pdfViewFile.name ||'資料.pdf';
@@ -25369,12 +25383,18 @@
             if (inn) lbGotoFlush();
             /* 從錯題本／電路／文書被送回大廳的人（例如點了同學傳的電路分享連結），登入後送回原本那一頁。
                ★ 只收同一個網站的三個頁面檔名，不收任意網址：這一格是頁面寫的，但不信任它長什麼樣子。 */
+            /* ★★ 2026-12-12（燒光 Firestore 一整天額度的那個 bug）：「已登入」的記號一定要在跳回去**之前**寫。
+               以前寫在下面，跳回錯題本／電路／文書那一行先 return，記號永遠沒寫上 →
+               那一頁的 lobby.js 看到「沒登入」又把人送回大廳 → 大廳又跳回去……一個分頁每秒來回一次，
+               每一圈都重跑一次登入（讀上百筆、寫一次使用時間、開 4～6 個即時監聽），
+               2026-12-11 晚上 21:30 起燒掉 243 萬次讀取、2 萬次寫入，額度用完之後連檔案櫃都查不到階級。
+               只要是 12/02 以前登入過（從來沒寫過這個記號）的舊帳號，從那三頁進來就會中。 */
+            try { localStorage.setItem('blackcat-authed', inn ? '1' : '0'); } catch (e) {}
             if (inn) {
                 let back = null;
                 try { back = sessionStorage.getItem('blackcat-return'); sessionStorage.removeItem('blackcat-return'); } catch (e) {}
                 if (back && /^(blackcatmd|blackcatspice|blackcatdoc)\.html([?#][^\s]*)?$/.test(back)) { location.replace(back); return; }
             }
-            try { localStorage.setItem('blackcat-authed', inn ? '1' : '0'); } catch (e) {}
             window.dispatchEvent(new CustomEvent('blackcat:auth', { detail: { in: inn } }));
             if (inn || !gateOn || googleHopInFlight) return;
             const L = window.BlackcatLobby;

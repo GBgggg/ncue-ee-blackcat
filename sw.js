@@ -11,7 +11,7 @@
  */
 /* 改了 CORE 就要改版本號，否則 install 時 addAll 的清單不會重跑，
    新加的檔案永遠不會進預快取。 */
-const CACHE = 'blackcat-v244';
+const CACHE = 'blackcat-v245';
 /* ★★ 推播金鑰的快取。下面 activate 那段會刪掉「不是這一版 CACHE」的
    所有快取，**這個一定要排除掉**——洗掉的話，頁面下次訂閱會帶一把新鑰匙
    上去，Worker 認得是舊的那把於是回 403，症狀是
@@ -139,7 +139,12 @@ const CORE = ['./index.html', './logomain.jpg', './manifest.json',
    「改了忘記換版本號」的機會。 */
 const PUSH_API = 'https://blackcat-quote.cctsai03.workers.dev';
 
-const MUST = ['./index.html'];   // 安裝時一定要抓到的（離線開站就靠它）
+const MUST = ['./index.html'];
+function fillRest() {
+  return caches.open(CACHE).then((c) =>
+    Promise.allSettled(CORE.filter((u) => !MUST.includes(u)).map((u) => c.add(new Request(u, { cache: 'reload' })))))
+    .catch(() => {});
+}   // 安裝時一定要抓到的（離線開站就靠它）
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -151,10 +156,11 @@ self.addEventListener('install', (e) => {
        以前是一次 addAll 整份 CORE（約 30 個檔、8MB），**全有全無**——手機上只要一個檔超時、
        或抓到一半切走 App，新版 service worker 就裝不起來，舊的那一版一直留著，之後每一次發布都一樣裝不起來。
        現在只有首頁本身（MUST）必須成功；其餘一個一個抓，抓不到的跳過，等用到時 fetch 那段會補進快取。 */
-    caches.open(CACHE).then(async (c) => {
-      await c.addAll(MUST.map((u) => new Request(u, { cache: 'reload' })));
-      await Promise.allSettled(CORE.filter((u) => !MUST.includes(u)).map((u) => c.add(new Request(u, { cache: 'reload' }))));
-    }).then(() => self.skipWaiting())
+    /* ★ 2026-12-12（AG #77）：install 只等首頁，其餘搬到 activate 之後在背景補（fillRest）。
+       GB 實測卡在 v201 的 iPhone：等 ~15 秒才換得過來，因為 install 要等剩下 27 檔約 6MB 抓完；
+       這段時間重新整理會打斷安裝。現在一秒內就接手、清掉舊快取。 */
+    caches.open(CACHE).then((c) => c.addAll(MUST.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -166,6 +172,8 @@ self.addEventListener('activate', (e) => {
         /* SHARE_CACHE 也不清：新版剛好在「圖放進去」跟「首頁來領」中間接手的話，圖會不見（見上面） */
         keys.filter((k) => k !== CACHE && k !== AUTH_CACHE && k !== SHARE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      /* 不 return：activate 的 waitUntil 會擋住所有 fetch，補快取不能擋在那裡。被系統提早收掉也沒關係，用到時 fetch 那段會補。 */
+      .then(() => { fillRest(); })
   );
 });
 
